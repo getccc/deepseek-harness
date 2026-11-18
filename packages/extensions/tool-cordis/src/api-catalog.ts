@@ -1690,6 +1690,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['{CredentialRefusedError} when the token is unknown, lapsed, reused, or the device is revoked.'],
       },
       {
+        signature: 'abstract rotateRefresh(request: RefreshRotationRequest): Promise<RefreshRotationResult>',
+        description: 'Spend the refresh token and install the signed successor digest in one commit. A repeat of the same signed rotation acknowledges the commit without issuing an access token.',
+        parameters: [{ name: 'request', description: 'the current token, its successor digest, and the device signature covering both.' }],
+        returns: 'the access token on commit, or the successor expiry on acknowledgement.',
+        throws: ['{CredentialRefusedError} when the family or proof is invalid, or the token was used for a different rotation.'],
+      },
+      {
         signature: 'abstract verifyAccessToken(token: string): Promise<AccessTokenClaims | undefined>',
         description: 'Resolve an access token to what it stands for.',
         parameters: [{ name: 'token', description: 'the plaintext access token a Runner presented.' }],
@@ -5130,11 +5137,11 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'whether it is bound, and to which device and family.',
       },
       {
-        signature: 'async accessToken(): Promise<string>',
-        description: 'An access token that will still be valid when it arrives, refreshing first when the stored one is close enough to lapsing to lose the race.\n\nConcurrent callers share one refresh. The Control Plane spends a refresh token on its first presentation and reads a second presentation as a replay that revokes the whole family, so the model catalog and the knowledge search waking together must not each exchange the token they both read.',
-        parameters: [],
+        signature: 'async accessToken(rejectedToken?: string): Promise<string>',
+        description: 'An access token that will still be valid when it arrives, refreshing first when the stored one is close enough to lapsing to lose the race.\n\nConcurrent callers share one refresh. The successor is saved before sending the exchange so the Runner can complete that rotation after an interruption.',
+        parameters: [{ name: 'rejectedToken', description: 'an access token refused by the Control Plane. Passing it forces refresh if it is still current.' }],
         returns: 'the access token to present to a company-resource entry.',
-        throws: ['{NotBoundError} when this computer holds no credential.', '{ControlPlaneRefusedError} when the refresh was refused, including after a replay revoked the family.', '{ControlPlaneUnreachableError} when the Control Plane could not be reached to refresh.'],
+        throws: ['{NotBoundError} when this computer holds no credential.', '{ControlPlaneRefusedError} when the refresh was refused. A definitive credential refusal clears the affected local credential.', '{ControlPlaneUnreachableError} when the exchange could not return a usable access token.'],
       },
       {
         signature: 'async changePassword(currentSecret: string, newSecret: string): Promise<void>',
@@ -9985,6 +9992,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'RefreshRequest',
     declaration: 'export interface RefreshRequest {\n    readonly familyId: FamilyId;\n    readonly refreshToken: string;\n    readonly deviceSignature: string;\n}',
+  },
+  {
+    name: 'RefreshRotationRequest',
+    declaration: 'export interface RefreshRotationRequest extends RefreshRequest {\n    readonly nextRefreshTokenHash: string;\n}',
+  },
+  {
+    name: 'RefreshRotationResult',
+    declaration: 'export type RefreshRotationResult = {\n    readonly kind: \'rotated\';\n    readonly refreshExpiresAt: number;\n    readonly accessToken: string;\n    readonly accessExpiresAt: number;\n} | {\n    readonly kind: \'committed\';\n    readonly refreshExpiresAt: number;\n};',
   },
   {
     name: 'RegisterModel',

@@ -31,11 +31,13 @@
 
 | 路径 | 它做什么 |
 |---|---|
-| `/team/open` | 已通过本地认证的浏览器进入应用，否则重定向到登录 |
+| `/team/open` | 浏览器持有 Cookie 且 Runner 已绑定时进入应用，否则跳转到登录 |
 | `/team/login` | 提供并接受账户密码表单 |
-| `/team/logout` | 忘掉团队凭据，再把本地 Cookie 清理由 `/lock` 完成 |
+| `/team/logout` | 忘掉团队凭据并使本地浏览器 Cookie 过期 |
 
 `/team/open` 不会根据已存团队凭据静默铸造浏览器 Session。新浏览器或已上锁的浏览器必须认证，这可以阻止共享电脑上的第二个浏览器仅通过打开端口就继承进程账户。
+
+Control Plane 确认设备凭据失效时，Runner 清除对应的登录状态，已打开的浏览器会回到本地登录表单。[本地退出流程](../../packages/team/team-local-login/README.zh.md#sign-out-clears-both-layers)。
 
 登录表单要求精确同源提交，接受有大小上限的 URL 编码请求体，并让密码错误、账户不存在、锁定和停用得到同一个拒绝。该页面由服务端渲染，因为本地 Session 建立前还无法加载应用资产。
 
@@ -108,17 +110,15 @@ async state(): Promise<TeamAccountState>
  * An access token that will still be valid when it arrives, refreshing first
  * when the stored one is close enough to lapsing to lose the race.
  *
- * Concurrent callers share one refresh. The Control Plane spends a refresh
- * token on its first presentation and reads a second presentation as a
- * replay that revokes the whole family, so the model catalog and the
- * knowledge search waking together must not each exchange the token they
- * both read.
+ * Concurrent callers share one refresh. The successor is saved before sending
+ * the exchange so the Runner can complete that rotation after an interruption.
+ * @param rejectedToken - an access token refused by the Control Plane. Passing it forces refresh if it is still current.
  * @returns the access token to present to a company-resource entry.
  * @throws {NotBoundError} when this computer holds no credential.
- * @throws {ControlPlaneRefusedError} when the refresh was refused, including after a replay revoked the family.
- * @throws {ControlPlaneUnreachableError} when the Control Plane could not be reached to refresh.
+ * @throws {ControlPlaneRefusedError} when the refresh was refused. A definitive credential refusal clears the affected local credential.
+ * @throws {ControlPlaneUnreachableError} when the exchange could not return a usable access token.
  */
-async accessToken(): Promise<string>
+async accessToken(rejectedToken?: string): Promise<string>
 
 /**
  * Replace the signed-in member's password with one they chose.

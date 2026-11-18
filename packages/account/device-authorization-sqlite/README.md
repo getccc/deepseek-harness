@@ -50,7 +50,7 @@ Redemption looks the code up by its own hash and then checks that the row is the
 
 ### Spent rows are kept
 
-A consumed refresh token stays in the table. Reuse detection is a lookup that finds a consumed row; deleting it would make a replay indistinguishable from a token that never existed.
+A consumed refresh token stays in the table so a lookup can detect reuse. The provider records consumption, inserts the next tokens, and records the successor digest for a Runner-prepared rotation in one SQLite transaction. Schema 3 migrates schema 2 in place and preserves existing credentials.
 
 ### Revocation is one operation
 

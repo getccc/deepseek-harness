@@ -48,11 +48,19 @@ function props(overrides: Partial<DirectProps> = {}): TeamAccountLauncherProps {
   } as TeamAccountLauncherProps
 }
 
-/** Stand in for the navigation the sign-in landing clears. */
+/** Supply the navigation and Host event seats for the local sign-in UI. */
 function provideNavigation(ctx: Context): { clearSession: ReturnType<typeof vi.fn> } {
   const uiWorkspace = { clearSession: vi.fn() }
   ctx.provide('uiWorkspace', uiWorkspace)
+  ctx.provide('remote', { $on: () => () => {} })
   return uiWorkspace
+}
+
+/** Route identity and password tests independently from the initial binding check. */
+function stubFetch(request: (url: string, init?: RequestInit) => unknown): void {
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => init?.method === 'HEAD'
+    ? Promise.resolve(new Response(null, { status: 204 }))
+    : request(url, init))
 }
 
 /** Declare the two slots this plugin fills, without the shells that own them. */
@@ -128,7 +136,7 @@ describe('Team local-login browser plugin', () => {
       ok: true,
       json: async () => ({ loginName: 'alice', displayName: 'Alice' }),
     })
-    vi.stubGlobal('fetch', fetch)
+    stubFetch(fetch)
 
     await ctx.plugin({ inject: [...inject], apply }).await()
     const entry = slots.entries('settings.launcher')[0]!
@@ -155,7 +163,7 @@ describe('Team local-login browser plugin', () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce({ ok: false, status: 401 })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ loginName: 4 }) })
-    vi.stubGlobal('fetch', fetch)
+    stubFetch(fetch)
     await ctx.plugin({ inject: [...inject], apply }).await()
     const injected = (slots.entries('settings.launcher')[0]!.inject as unknown as () => TeamAccountLauncherInjected)()
 
@@ -165,16 +173,72 @@ describe('Team local-login browser plugin', () => {
   })
 })
 
+describe('monitoring the Team sign-in', () => {
+  async function mountWatch(fetch: ReturnType<typeof vi.fn>) {
+    const ctx = new Context()
+    await ctx.plugin(SlotRegistry).await()
+    ctx.provide('locale', new LocaleRuntime(ctx))
+    declare(ctx.get('slots') as SlotRegistry)
+    ctx.provide('uiWorkspace', { clearSession: vi.fn() })
+    let recordChanged!: () => void
+    const unsubscribe = vi.fn()
+    ctx.provide('remote', {
+      $on: (_event: string, listener: () => void) => {
+        recordChanged = listener
+        return unsubscribe
+      },
+    })
+    const replace = vi.fn()
+    vi.stubGlobal('window', { location: { href: window.location.href, replace }, history: window.history })
+    vi.stubGlobal('fetch', fetch)
+    await ctx.plugin({ inject: [...inject], apply }).await()
+    return { ctx, replace, recordChanged, unsubscribe }
+  }
+
+  it('checks after reconnect and navigates once when the Runner confirms the binding is gone', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 })).mockRejectedValueOnce(new Error('offline'))
+    const page = await mountWatch(fetch)
+    try {
+      page.ctx.emit('connection/reset')
+      await expect.poll(() => fetch.mock.calls.length).toBe(2)
+      expect(page.replace).not.toHaveBeenCalled()
+      page.recordChanged()
+      page.recordChanged()
+      await expect.poll(() => page.replace.mock.calls).toEqual([['/team/open']])
+      page.recordChanged()
+      expect(fetch).toHaveBeenCalledTimes(4)
+    } finally {
+      await page.ctx.fiber.dispose()
+    }
+    expect(page.unsubscribe).toHaveBeenCalledOnce()
+  })
+
+  it('ignores sign-in checks that settle after the browser plugin is unloaded', async () => {
+    const response = Promise.withResolvers<Response>()
+    const rejected = Promise.withResolvers<Response>()
+    const fetch = vi.fn(() => response.promise).mockImplementationOnce(() => rejected.promise)
+    const page = await mountWatch(fetch)
+    page.recordChanged()
+    await page.ctx.fiber.dispose()
+    expect(fetch.mock.calls).toHaveLength(2)
+    rejected.reject(new Error('navigation aborted'))
+    response.resolve(new Response(null, { status: 401 }))
+    await Promise.allSettled([response.promise, rejected.promise])
+    expect(page.replace).not.toHaveBeenCalled()
+  })
+})
+
 describe('changing the password through the local Host', () => {
   /** The launcher's `changePassword` operation over a stubbed fetch. */
-  async function operation(fetch: ReturnType<typeof vi.fn>) {
+  async function operation(fetch: Parameters<typeof stubFetch>[0]) {
     const ctx = new Context()
     await ctx.plugin(SlotRegistry).await()
     ctx.provide('locale', new LocaleRuntime(ctx))
     const slots = ctx.get('slots') as SlotRegistry
     declare(slots)
     provideNavigation(ctx)
-    vi.stubGlobal('fetch', fetch)
+    stubFetch(fetch)
     await ctx.plugin({ inject: [...inject], apply }).await()
     const injected = (slots.entries('settings.launcher')[0]!.inject as unknown as () => TeamAccountLauncherInjected)()
     return { ctx, change: injected.changePassword }
@@ -248,7 +312,7 @@ describe('landing after a sign-in', () => {
     ctx.provide('locale', new LocaleRuntime(ctx))
     declare(ctx.get('slots') as SlotRegistry)
     const uiWorkspace = provideNavigation(ctx)
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
+    stubFetch(vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
     await ctx.plugin({ inject: [...inject], apply }).await()
     return { ctx, uiWorkspace }
   }
@@ -370,7 +434,7 @@ describe('the hero greeting', () => {
     const slots = ctx.get('slots') as SlotRegistry
     declare(slots)
     provideNavigation(ctx)
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    stubFetch(vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ loginName: 'test1', displayName: '测试一' }),
     }))

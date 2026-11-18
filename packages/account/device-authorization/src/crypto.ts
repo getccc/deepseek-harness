@@ -92,10 +92,14 @@ export function redeemSigningInput(transactionId: string, code: string): string 
  * The bytes a device signs to exchange a refresh token.
  * @param familyId - the credential family the refresh token belongs to.
  * @param refreshToken - the plaintext refresh token being presented.
+ * @param nextRefreshTokenHash - the digest this rotation installs, omitted for a server-generated successor.
  * @returns the string to sign, and to verify against.
  */
-export function refreshSigningInput(familyId: string, refreshToken: string): string {
-  return `dsh-device-refresh:${familyId}:${hashSecret(refreshToken)}`
+export function refreshSigningInput(familyId: string, refreshToken: string, nextRefreshTokenHash?: string): string {
+  const tokenHash = hashSecret(refreshToken)
+  return nextRefreshTokenHash === undefined
+    ? `dsh-device-refresh:${familyId}:${tokenHash}`
+    : `dsh-device-rotate:${familyId}:${tokenHash}:${nextRefreshTokenHash}`
 }
 
 /**

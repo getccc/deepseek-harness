@@ -13,7 +13,7 @@ import { DEVICE_PLATFORMS } from '@deepseek-ai/dsh-device-authorization'
  * Current physical schema. Monotonic: a database written by a newer build is
  * refused rather than migrated down.
  */
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 /** Application id reserved for DeepSeek Harness SQLite device-authorization databases. */
 export const DEVICE_AUTHORIZATION_SQLITE_APPLICATION_ID = 0x44534841 + 3
@@ -70,6 +70,7 @@ export interface RefreshRow {
   readonly created_at: number
   readonly expires_at: number
   readonly consumed_at: number | null
+  readonly successor_hash: string | null
 }
 
 /** One access-token row, as SQLite returns it. */
@@ -171,18 +172,41 @@ CREATE UNIQUE INDEX IF NOT EXISTS access_token_hash ON access_token (token_hash)
  * @throws when the file belongs to another application or a newer schema.
  */
 export function applySchema(db: DatabaseSync): void {
-  const appId = readPragma(db, 'application_id')
-  const version = readPragma(db, 'user_version')
-  if (appId !== 0 && appId !== DEVICE_AUTHORIZATION_SQLITE_APPLICATION_ID) {
-    throw new Error(`device-authorization-sqlite: database belongs to another application (application_id ${appId})`)
-  }
-  if (version !== 0 && version !== SCHEMA_VERSION) {
-    throw new Error(`device-authorization-sqlite: database schema ${version} is not supported by this build's ${SCHEMA_VERSION}`)
-  }
   db.exec('PRAGMA foreign_keys = ON')
-  db.exec(DDL)
-  db.exec(`PRAGMA application_id = ${DEVICE_AUTHORIZATION_SQLITE_APPLICATION_ID}`)
-  db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+  writeTransaction(db, () => {
+    const appId = readPragma(db, 'application_id')
+    const version = readPragma(db, 'user_version')
+    if (appId !== 0 && appId !== DEVICE_AUTHORIZATION_SQLITE_APPLICATION_ID) {
+      throw new Error(`device-authorization-sqlite: database belongs to another application (application_id ${appId})`)
+    }
+    if (version === SCHEMA_VERSION) return
+    if (version !== 0 && version !== 2) {
+      throw new Error(`device-authorization-sqlite: database schema ${version} is not supported by this build's ${SCHEMA_VERSION}`)
+    }
+    if (version === 0) db.exec(DDL)
+    db.exec(`ALTER TABLE refresh_token ADD COLUMN successor_hash TEXT REFERENCES refresh_token(token_hash)
+             CHECK (successor_hash IS NULL OR consumed_at IS NOT NULL)`)
+    db.exec(`PRAGMA application_id = ${DEVICE_AUTHORIZATION_SQLITE_APPLICATION_ID}`)
+    db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
+  })
+}
+
+/**
+ * Acquire the writer lock before reading and commit before returning the operation's result.
+ * @param db - the connection with no active transaction.
+ * @param operation - synchronous reads and writes on that connection.
+ * @returns the operation's result after commit.
+ */
+export function writeTransaction<T>(db: DatabaseSync, operation: () => T): T {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = operation()
+    db.exec('COMMIT')
+    return result
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK')
+    throw error
+  }
 }
 
 /**

@@ -26,11 +26,12 @@ The code is stored only as a hash, and redeeming it is refused unless the PKCE v
 
 The signed bytes name both the transaction and the code, so a signature captured from one redemption proves nothing about another. The code itself is not in the signed string — a leaked signature would otherwise carry the code that made it.
 
+<a id="refresh-token-families"></a>
 ## Refresh-token families
 
 Redemption opens a family and mints its first refresh and access token. Refreshing spends one refresh token and mints the next.
 
-**Presenting a spent refresh token revokes the whole family.** Either the token leaked or the Runner lost track of it, and the two cannot be told apart, so both are answered by making every credential in the family useless — a thief and the rightful holder end up equally unable to continue, which is the outcome that leaves the member no choice but to bind again.
+**Presenting a spent refresh token for a different exchange revokes the whole family.** When the device repeats a signed rotation with the same successor digest, the Control Plane confirms that the rotation committed. The acknowledgement carries only the successor's expiry, so a caller needs the successor plaintext and the device key to obtain another access token.
 
 ## Revocation reaches every family
 
@@ -106,6 +107,15 @@ abstract redeem(request: RedeemRequest): Promise<IssuedCredential>
  * @throws {CredentialRefusedError} when the token is unknown, lapsed, reused, or the device is revoked.
  */
 abstract refresh(request: RefreshRequest): Promise<IssuedCredential>
+
+/**
+ * Spend the refresh token and install the signed successor digest in one commit.
+ * A repeat of the same signed rotation acknowledges the commit without issuing an access token.
+ * @param request - the current token, its successor digest, and the device signature covering both.
+ * @returns the access token on commit, or the successor expiry on acknowledgement.
+ * @throws {CredentialRefusedError} when the family or proof is invalid, or the token was used for a different rotation.
+ */
+abstract rotateRefresh(request: RefreshRotationRequest): Promise<RefreshRotationResult>
 
 /**
  * Resolve an access token to what it stands for.

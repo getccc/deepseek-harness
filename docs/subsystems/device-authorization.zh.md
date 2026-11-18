@@ -26,11 +26,12 @@ Code 只以哈希存放，且除非 PKCE Verifier 哈希后等于开启该 Trans
 
 被签名的字节同时指名 Transaction 和 Code，因此从一次兑换中截获的签名对另一次毫无用处。Code 本身不在被签串里——否则一份泄露的签名会顺带携带造出它的那个 Code。
 
+<a id="refresh-token-families"></a>
 ## Refresh Token Family
 
 兑换开启一个 Family 并铸出它的第一对 Refresh 与 Access Token。刷新消费一个 Refresh Token 并铸出下一个。
 
-**出示一个已被消费的 Refresh Token 会吊销整个 Family。** 要么 Token 泄露了，要么 Runner 弄丢了它的记录，而这两者无法区分，因此都用同一种方式回答：让该 Family 中的每一份凭据失效——窃取者和正当持有者同样无法继续，而这个结果让成员别无选择，只能重新绑定。
+**用已消费的 Refresh Token 发起另一笔兑换会吊销整个 Family。** 设备重复提交同一个后继摘要和有效签名时，Control Plane 确认该次轮换已提交。确认只包含后继令牌的到期时间，因此调用者仍需持有后继令牌明文及设备密钥才能取得新的 Access Token。
 
 ## 撤销触及每一个 Family
 
@@ -106,6 +107,15 @@ abstract redeem(request: RedeemRequest): Promise<IssuedCredential>
  * @throws {CredentialRefusedError} when the token is unknown, lapsed, reused, or the device is revoked.
  */
 abstract refresh(request: RefreshRequest): Promise<IssuedCredential>
+
+/**
+ * Spend the refresh token and install the signed successor digest in one commit.
+ * A repeat of the same signed rotation acknowledges the commit without issuing an access token.
+ * @param request - the current token, its successor digest, and the device signature covering both.
+ * @returns the access token on commit, or the successor expiry on acknowledgement.
+ * @throws {CredentialRefusedError} when the family or proof is invalid, or the token was used for a different rotation.
+ */
+abstract rotateRefresh(request: RefreshRotationRequest): Promise<RefreshRotationResult>
 
 /**
  * Resolve an access token to what it stands for.

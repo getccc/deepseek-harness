@@ -104,7 +104,7 @@ export default class TeamKnowledge extends Knowledge {
     this.call = governedClient({
       fail: (reason, message) => new KnowledgeError(reason, message),
       reasons: KNOWN_REASONS,
-      fetch: controlPlaneFetch(ctx, config.controlPlaneCa),
+      fetch: controlPlaneFetch(ctx, config.controlPlaneCa, token => ctx.teamAccountClient.accessToken(token)),
       baseUrl: config.controlPlaneUrl,
       account: ctx.teamAccountClient,
     })

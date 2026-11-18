@@ -10,6 +10,8 @@ export const ACCOUNT_PATH = '/team/account'
 export const PASSWORD_PATH = '/team/account/password'
 /** Same-origin installed product version read by the unlocked Team client. */
 export const PRODUCT_PATH = '/team/product'
+/** Query parameter that asks the sign-in page to explain an expired login. */
+export const SESSION_EXPIRED_PARAM = 'session-expired'
 /**
  * Query parameter the sign-in redirect carries into the application.
  *

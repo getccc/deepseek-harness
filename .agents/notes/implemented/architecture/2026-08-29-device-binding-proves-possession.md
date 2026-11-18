@@ -20,7 +20,7 @@ Each one covers what the others cannot. Without the third, the member approves a
 
 **The signed bytes name the transaction and the code.** A signature captured from one redemption proves nothing about another. The code itself is not in the signed string — only its hash — because a leaked signature would otherwise carry the code that made it.
 
-**A replayed refresh token revokes its whole family.** Either the token leaked or the Runner lost track of it, and the exchange cannot tell those apart, so both are answered by making every credential in the family useless. This deliberately punishes the rightful holder along with a thief: the alternative, ignoring the replay, leaves a stolen token usable for as long as the family lives.
+**Using a spent refresh token for a new exchange revokes its whole family.** The exchange cannot distinguish a leaked token from a lost local record. A Runner can acknowledge its exact previously committed rotation using the signed successor digest. The acknowledgement carries no usable credentials. [Rotation recovery decision](../bug-fix/2026-11-18-team-refresh-recovery.md).
 
 **Revoking a device revokes every family it ever opened, in the same operation.** Readers check only the family, so a device left revoked with a live family would still obtain tokens.
 

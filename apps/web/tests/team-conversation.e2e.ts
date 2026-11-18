@@ -1,11 +1,16 @@
-/** The Team identity retains space before any model output, with web tools offered and no composer switch. */
+/** Team identity, model access, and the recorded conversation after an interrupted refresh. */
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
+import { MODEL_CATALOG_PATH } from '@deepseek-ai/dsh-model-gateway-http'
+import type {} from '@deepseek-ai/dsh-team-account-client'
 import type {} from '@deepseek-ai/dsh-tool-web'
+import { PASSWORD, startAccountControlPlane } from '../../../packages/team/team-account-client/tests/control-plane-fixture.ts'
 import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
@@ -14,22 +19,52 @@ import { saveFailureShot, writeComposerDraft } from './support.ts'
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const OVERLAY = fileURLToPath(new URL('./team-conversation.overlay.yml', import.meta.url))
 const EXPECTED = fileURLToPath(new URL('./expected/team-conversation/ui.expected.md', import.meta.url))
+const MODEL = { modelRef: 'fixture-model', displayName: 'Fixture model', inputModalities: ['text'] }
+const MODE = webSnapshotMode()
 
 describe('Team conversation layout', () => {
   let scaffold: WebScaffold | undefined
   let browser: Browser | undefined
   let page: Page | undefined
   let agent: Agent | undefined
+  let controlPlane: Awaited<ReturnType<typeof startAccountControlPlane>> | undefined
+  let overlayDir: string | undefined
   const entered = Promise.withResolvers<undefined>()
   const release = Promise.withResolvers<undefined>()
 
   beforeAll(async () => {
+    const overlays = [OVERLAY]
+    if (MODE !== 'record') {
+      controlPlane = await startAccountControlPlane()
+      const { context, origin, alice } = controlPlane
+      context.effect(() => context.webServer.register({
+        kind: 'exact', path: MODEL_CATALOG_PATH,
+        handler: async (request, response) => {
+          const token = request.headers.authorization?.replace(/^Bearer /u, '') ?? ''
+          const member = await context.deviceAuthorization.verifyAccessToken(token)
+          if (member?.principalId !== alice) { response.writeHead(401).end(); return }
+          response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ models: [MODEL] }))
+        },
+      }))
+      overlayDir = await mkdtemp(join(tmpdir(), 'dsh-team-refresh-web-'))
+      const accountOverlay = join(overlayDir, 'account.yml')
+      await writeFile(accountOverlay, JSON.stringify([
+        { id: 'team-account-client', config: {
+          controlPlaneUrl: origin, callbackUri: `${origin}/team/callback`, runnerVersion: '0.2.1-rc.2', refreshLeadMs: 3_600_000,
+        } },
+        { id: 'team-local-login', config: { applicationPath: '/', maxRequestBodyBytes: 16_384, locale: 'zh-CN' } },
+        { insert: [{
+          id: 'llm-http-transport', name: '@deepseek-ai/dsh-llm-http-transport-team', config: { controlPlaneUrl: origin },
+        }] },
+      ]))
+      overlays.push(accountOverlay)
+    }
     scaffold = await launchWebScaffold({
       replayFixture: join(ROOT, 'snapshots/web/chat-preset/session.v3.jsonl'),
       paceMs: 20,
       // Browser submissions add RPC and time-zone fields absent from the Host-authored recording.
       compareReplaySession: false,
-      extraOverlayPath: OVERLAY,
+      extraOverlayPath: overlays,
       extraInstallAnchors: [join(ROOT, 'packages/bundle/team/package.json')],
     })
     // Hold the real loop before its first request so the empty process seat is deterministic.
@@ -69,6 +104,10 @@ describe('Team conversation layout', () => {
     await page?.close().catch((error: unknown) => failures.push(error))
     await browser?.close().catch((error: unknown) => failures.push(error))
     await scaffold?.close().catch((error: unknown) => failures.push(error))
+    await Promise.resolve(controlPlane?.context.fiber.dispose()).catch((error: unknown) => failures.push(error))
+    if (overlayDir !== undefined) {
+      await rm(overlayDir, { recursive: true, force: true }).catch((error: unknown) => failures.push(error))
+    }
     if (failures.length > 0) throw new AggregateError(failures, 'Team conversation teardown failed')
   })
 
@@ -128,6 +167,23 @@ describe('Team conversation layout', () => {
     }
     await view.setViewportSize({ width: 1500, height: 940 })
     await view.emulateMedia({ colorScheme: 'light' })
+
+    if (controlPlane !== undefined) {
+      const account = scaffold!.ctx.teamAccountClient
+      const binding = await account.signIn('alice', PASSWORD)
+      const auth = controlPlane.context.deviceAuthorization
+      const rotate = auth.rotateRefresh.bind(auth)
+      const requests = vi.spyOn(auth, 'rotateRefresh').mockImplementationOnce(async (request) => {
+        await rotate(request)
+        throw new Error('lost committing response')
+      })
+      onTestFinished(() => { requests.mockRestore() })
+      expect(await scaffold!.ctx.llmHttpTransport.listModels()).toEqual([
+        { id: MODEL.modelRef, name: MODEL.displayName, inputModalities: MODEL.inputModalities },
+      ])
+      expect(await account.state()).toEqual(binding)
+      expect(requests).toHaveBeenCalledTimes(3)
+    }
     release.resolve(undefined)
     await agent!.whenIdle()
     const request = agent!.session.snapshotEvents().find(event => event.type === 'request/header')
@@ -136,6 +192,30 @@ describe('Team conversation layout', () => {
     expect(await view.getByRole('button', { name: /联网/u }).count()).toBe(0)
     const panels = await captureStableAria(view, '[data-sidebar-scrollport] > nav', scaffold!.workspaceCwd)
     const conversation = await captureStableAria(view, '[class*="centerCol"]', scaffold!.workspaceCwd)
-    await compareOrRefreshGolden(EXPECTED, `${panels}\n${conversation}`, webSnapshotMode())
+    await compareOrRefreshGolden(EXPECTED, `${panels}\n${conversation}`, MODE)
+
+    if (controlPlane !== undefined) {
+      const host = scaffold!
+      const account = host.ctx.teamAccountClient
+      const binding = await account.state()
+      const family = binding.familyId!
+      account.config.refreshLeadMs = 60_000
+      await view.unroute('**/team/account')
+      await controlPlane.context.deviceAuthorization.revokeFamily(family)
+      await Promise.all([
+        view.waitForURL('**/team/login?session-expired=1'),
+        expect(host.ctx.llmHttpTransport.listModels()).rejects.toThrow('model catalog answered HTTP 401'),
+      ])
+      expect(await view.getByRole('alert').textContent()).toBe('登录已失效，请重新登录')
+      expect(await view.getByLabel('账户', { exact: true }).evaluate(input => input === document.activeElement)).toBe(true)
+      expect((await view.request.get(new URL('/team/account', host.baseUrl).href)).status()).toBe(401)
+
+      await view.getByLabel('账户', { exact: true }).fill('alice')
+      await view.getByLabel('密码', { exact: true }).fill(PASSWORD)
+      await view.getByRole('button', { name: '登录', exact: true }).click()
+      await view.getByRole('button', { name: '新建对话', exact: true }).waitFor()
+      expect(await account.state()).toMatchObject({ bound: true, member: { loginName: 'alice' } })
+      expect((await account.state()).familyId).not.toBe(family)
+    }
   })
 })

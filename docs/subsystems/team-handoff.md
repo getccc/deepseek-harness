@@ -31,11 +31,13 @@ A later successful sign-in with the same device key revokes that device's older 
 
 | Path | What it does |
 |---|---|
-| `/team/open` | Opens the application for an authenticated local browser, otherwise redirects to login |
+| `/team/open` | Opens the application when the browser cookie and Runner binding are present, otherwise redirects to login |
 | `/team/login` | Serves and accepts the account-and-password form |
-| `/team/logout` | Forgets the team credential, then delegates local cookie removal to `/lock` |
+| `/team/logout` | Forgets the team credential and expires the local browser cookie |
 
 `/team/open` does not silently mint a browser session from a stored team credential. A new or locked browser must authenticate, which prevents a second browser on a shared computer from inheriting the process account merely by opening the port.
+
+When the Control Plane confirms that a device credential is invalid, the Runner clears the affected login and the open browser returns to the local login form. [Local sign-out behavior](../../packages/team/team-local-login/README.md#sign-out-clears-both-layers).
 
 The login form requires an exact same-origin submission, accepts a bounded URL-encoded body, and gives wrong, unknown, locked, and suspended accounts the same refusal. It is server-rendered because the application assets are unavailable before the local session is established.
 
@@ -108,17 +110,15 @@ async state(): Promise<TeamAccountState>
  * An access token that will still be valid when it arrives, refreshing first
  * when the stored one is close enough to lapsing to lose the race.
  *
- * Concurrent callers share one refresh. The Control Plane spends a refresh
- * token on its first presentation and reads a second presentation as a
- * replay that revokes the whole family, so the model catalog and the
- * knowledge search waking together must not each exchange the token they
- * both read.
+ * Concurrent callers share one refresh. The successor is saved before sending
+ * the exchange so the Runner can complete that rotation after an interruption.
+ * @param rejectedToken - an access token refused by the Control Plane. Passing it forces refresh if it is still current.
  * @returns the access token to present to a company-resource entry.
  * @throws {NotBoundError} when this computer holds no credential.
- * @throws {ControlPlaneRefusedError} when the refresh was refused, including after a replay revoked the family.
- * @throws {ControlPlaneUnreachableError} when the Control Plane could not be reached to refresh.
+ * @throws {ControlPlaneRefusedError} when the refresh was refused. A definitive credential refusal clears the affected local credential.
+ * @throws {ControlPlaneUnreachableError} when the exchange could not return a usable access token.
  */
-async accessToken(): Promise<string>
+async accessToken(rejectedToken?: string): Promise<string>
 
 /**
  * Replace the signed-in member's password with one they chose.

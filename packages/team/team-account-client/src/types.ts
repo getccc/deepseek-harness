@@ -26,6 +26,8 @@ export interface StoredCredential {
   readonly refreshExpiresAt: number
   readonly accessToken: string
   readonly accessExpiresAt: number
+  /** Locally saved successor for an exchange whose result is pending. */
+  readonly nextRefreshToken?: string
   /** Member authenticated when this credential was issued. */
   readonly member?: TeamMemberIdentity
 }

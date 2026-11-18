@@ -386,6 +386,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   PendingTransaction: 'device-authorization.md',
   RedeemRequest: 'device-authorization.md',
   RefreshRequest: 'device-authorization.md',
+  RefreshRotationRequest: 'device-authorization.md',
+  RefreshRotationResult: 'device-authorization.md',
   StartRequest: 'device-authorization.md',
   StartedTransaction: 'device-authorization.md',
   TransactionId: 'device-authorization.md',

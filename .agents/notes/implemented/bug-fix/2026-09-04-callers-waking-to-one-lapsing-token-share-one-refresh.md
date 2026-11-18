@@ -14,11 +14,11 @@ The word `reused` is the Control Plane's replay verdict: a refresh token is spen
 
 **One `accessToken()` flight at a time.** The client keeps the promise of the call in progress; a caller arriving while it runs shares it and receives the same token. The flight covers the read as well as the exchange, so a caller that arrives after an exchange completes reads the rotated credential rather than the one it replaced, and there is no window in which a stale read can start a second exchange. The flight clears itself when it settles, whichever way it settles, so a refused exchange does not pin every later call to the refusal.
 
-**Nothing changes on the Control Plane.** Reuse detection keeps revoking the family: it is the property that makes a stolen refresh token worthless, and the Runner was the party presenting one token twice.
+**The Runner owns same-process coordination.** The original exchange revokes the family on a second presentation. Recovery for an interrupted exchange uses a signed successor on a dedicated path. [Rotation recovery decision](2026-11-18-team-refresh-recovery.md).
 
 ## Alternatives considered
 
-**A reuse grace window on the Control Plane.** A refresh token presented again within a few seconds of being spent could answer with the successor already minted, as some authorization servers do. Rejected here: it weakens the replay verdict for every device to cover a Runner defect, and the Runner is one process that can serialize itself. It remains the only cure for a Runner killed between the exchange and its credential write, which this decision leaves as it was.
+**A reuse grace window on the Control Plane.** A refresh token presented again within a few seconds of being spent could answer with the successor already minted, as some authorization servers do. Returning a successor for a replay weakens the reuse protection for every device. The Runner can serialize callers within its process.
 
 **Refresh ahead of time from a timer.** A background refresh before expiry would keep the stored token fresh so no wake finds it lapsed. Rejected: the desktop application stops the Runner when it closes, so no timer runs during the stretch that caused the failure, and a timer would still race the first call after a wake.
 
@@ -26,4 +26,4 @@ The word `reused` is the Control Plane's replay verdict: a refresh token is spen
 
 ## Consequences
 
-Both surfaces load after a reopen, and a member the race had already revoked signs in once more and stays signed in. Concurrent callers holding a fresh token now share one credential read, which is cheaper than the reads they each made before. The account client's suite drives three simultaneous calls against a real Control Plane with a lead longer than the token's life: all three receive one token, and the next call exchanges the rotated one, which proves the family survived; the same test against the previous client fails with `control plane refused: reused`. A Runner killed between the Control Plane's exchange and its own credential write still presents a spent token on its next start and must sign in again; the grace window above would cover that and is deferred until it is seen.
+Both surfaces load after a reopen, and a member the race had already revoked signs in once more. Concurrent callers holding a fresh token share one credential read. The account client's test sends three concurrent requests for a lapsing access token and checks that they receive one token and that later refreshes still succeed.

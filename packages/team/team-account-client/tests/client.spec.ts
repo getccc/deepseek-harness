@@ -11,17 +11,13 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import PasswordAccountAuth from '@deepseek-ai/dsh-account-auth-password'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import HttpServer from '@deepseek-ai/dsh-host-webserver'
 import LocalCredentials from '@deepseek-ai/dsh-credentials-local'
-import SqliteAccountStore from '@deepseek-ai/dsh-account-store-sqlite'
-import SqliteAudit from '@deepseek-ai/dsh-audit-sqlite'
-import SqliteDeviceAuthorization from '@deepseek-ai/dsh-device-authorization-sqlite'
-import type { AccountStore, OrgId, UserId } from '@deepseek-ai/dsh-account-store'
+import type { OrgId, UserId } from '@deepseek-ai/dsh-account-store'
 import type { Audit } from '@deepseek-ai/dsh-audit'
-import type { DeviceAuthorization } from '@deepseek-ai/dsh-device-authorization'
-import * as endpoints from '@deepseek-ai/dsh-team-control-plane-http'
+import type { DeviceAuthorization, RefreshRotationResult } from '@deepseek-ai/dsh-device-authorization'
+import { CredentialRefusedError } from '@deepseek-ai/dsh-device-authorization'
 import TeamAccountClient, {
   ControlPlaneRefusedError,
   ControlPlaneUnreachableError,
@@ -30,7 +26,8 @@ import TeamAccountClient, {
   platformWord,
   type Config,
 } from '../src/index.ts'
-import { DEVICE_KEY_RECORD, TEAM_CREDENTIAL_RECORD } from '../src/storage.ts'
+import { DEVICE_KEY_RECORD, TEAM_CREDENTIAL_RECORD, modifyCredential } from '../src/storage.ts'
+import { PASSWORD, startAccountControlPlane } from './control-plane-fixture.ts'
 
 let cp: Context
 let runner: Context
@@ -41,32 +38,13 @@ let orgId: OrgId
 let alice: UserId
 
 const CALLBACK = 'http://127.0.0.1:3080/team/callback'
-const PASSWORD = 'Correct-Horse-Battery-1'
 
 /** Boot a Control Plane with the Runner-facing endpoints, on an OS-assigned port. */
 async function bootControlPlane(codeTtlMs = 60_000, accessTokenTtlMs = 900_000): Promise<Context> {
-  const context = new Context()
-  await context.plugin(HttpServer, { host: '127.0.0.1', port: 0 }).await()
-  await context.plugin(SqliteAccountStore, { path: ':memory:' }).await()
-  await context.plugin(PasswordAccountAuth, {
-    minSecretLength: 8, requiredClasses: ['uppercase', 'lowercase', 'digit'],
-    maxFailedAttempts: 5, lockDurationMs: 60_000,
-    cost: 2, blockSize: 8, parallelization: 1,
-  }).await()
-  await context.plugin(SqliteAudit, { path: ':memory:', maxQueryRows: 100 }).await()
-  await context.plugin(SqliteDeviceAuthorization, {
-    path: ':memory:',
-    transactionTtlMs: 300_000,
-    codeTtlMs,
-    accessTokenTtlMs,
-    refreshTokenTtlMs: 2_592_000_000,
-  }).await()
-  const store = context.get('accountStore') as AccountStore
-  orgId = (await store.createOrganization('Acme')).id
-  alice = (await store.createUser({ orgId, loginName: 'alice', displayName: 'Alice' })).id
-  await context.accountAuth.setSecret(alice, PASSWORD)
-  await context.plugin(endpoints, endpoints.Config({ organizationId: orgId } as never)).await()
-  return context
+  const fixture = await startAccountControlPlane(codeTtlMs, accessTokenTtlMs)
+  orgId = fixture.orgId
+  alice = fixture.alice
+  return fixture.context
 }
 
 /** Boot a Runner holding its own credential store. */
@@ -238,13 +216,233 @@ describe('holding the credential', () => {
     expect(await auth.verifyAccessToken(later)).toMatchObject({ orgId })
   })
 
-  it('reports a revoked device as a refusal, not as a token', async () => {
+  it.each([
+    ['a lost response', () => { throw new Error('lost committing response') }],
+    ['an invalid expiry', (reply: RefreshRotationResult) => ({ ...reply, refreshExpiresAt: NaN })],
+    ['a missing access token', (reply: RefreshRotationResult) => ({ ...reply, accessToken: '' })],
+  ] as const)('recovers a committed rotation after %s', async (_name, interrupt) => {
+    client.config.refreshLeadMs = 3_600_000
+    const binding = await client.signIn('alice', PASSWORD)
+    const rotate = auth.rotateRefresh.bind(auth)
+    const exchanges = vi.spyOn(auth, 'rotateRefresh').mockImplementationOnce(async request => interrupt(await rotate(request)))
+
+    const token = await client.accessToken()
+    expect(await auth.verifyAccessToken(token)).toMatchObject({ deviceId: binding.deviceId, principalId: alice })
+    expect(await client.state()).toEqual(binding)
+    expect(exchanges).toHaveBeenCalledTimes(3)
+    expect(exchanges.mock.calls[0]).toEqual(exchanges.mock.calls[1])
+  })
+
+  it('resumes a saved rotation after restarting when the final credential write failed', async () => {
+    client.config.refreshLeadMs = 3_600_000
+    const binding = await client.signIn('alice', PASSWORD)
+    const rotate = auth.rotateRefresh.bind(auth)
+    const writes = vi.spyOn(runner.credentials, 'modifyRecord')
+    vi.spyOn(auth, 'rotateRefresh').mockImplementationOnce(async (request) => {
+      const result = await rotate(request)
+      writes.mockRejectedValueOnce(new Error('credential store unavailable'))
+      return result
+    })
+
+    await expect(client.accessToken()).rejects.toThrow('credential store unavailable')
+    await runner.fiber.dispose()
     runner = await bootRunner(cp, { refreshLeadMs: 3_600_000 })
     client = runner.get('teamAccountClient') as TeamAccountClient
+
+    expect(await auth.verifyAccessToken(await client.accessToken())).toMatchObject({ principalId: alice })
+    expect(await client.state()).toEqual(binding)
+  })
+
+  it('keeps the current credential when the proposed successor cannot be saved', async () => {
+    await client.signIn('alice', PASSWORD)
+    const token = await client.accessToken()
+    client.config.refreshLeadMs = 3_600_000
+    const write = runner.credentials.modifyRecord.bind(runner.credentials)
+    const exchange = vi.spyOn(auth, 'rotateRefresh')
+    vi.spyOn(runner.credentials, 'modifyRecord').mockImplementationOnce(write)
+      .mockRejectedValueOnce(new Error('could not save the successor'))
+
+    await expect(client.accessToken()).rejects.toThrow('could not save the successor')
+    expect(exchange).not.toHaveBeenCalled()
+    expect(await auth.verifyAccessToken(token)).toMatchObject({ principalId: alice })
+    expect(await auth.verifyAccessToken(await client.accessToken())).toMatchObject({ principalId: alice })
+  })
+
+  it('shares a staged successor across Runners using the same credential store', async () => {
+    client.config.refreshLeadMs = 3_600_000
+    await client.signIn('alice', PASSWORD)
+    const other = await bootRunner(cp, { refreshLeadMs: 3_600_000 })
+    const rotate = auth.rotateRefresh.bind(auth)
+    const entered = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    const exchanges = vi.spyOn(auth, 'rotateRefresh').mockImplementationOnce(async (request) => {
+      entered.resolve(undefined)
+      await release.promise
+      return rotate(request)
+    })
+    const first = client.accessToken()
+    try {
+      await Promise.race([entered.promise, first])
+      const second = await other.teamAccountClient.accessToken()
+      release.resolve(undefined)
+      expect(await first).toBe(second)
+      expect(await auth.verifyAccessToken(second)).toMatchObject({ principalId: alice })
+      expect(exchanges).toHaveBeenCalledTimes(2)
+      expect(exchanges.mock.calls[0]).toEqual(exchanges.mock.calls[1])
+    } finally {
+      release.resolve(undefined)
+      await Promise.allSettled([first, other.fiber.dispose()])
+    }
+  })
+
+  it('keeps a late access token for a successor already installed by another Runner', async () => {
+    client.config.refreshLeadMs = 3_600_000
+    await client.signIn('alice', PASSWORD)
+    const other = await bootRunner(cp, { refreshLeadMs: 3_600_000 })
+    const rotate = auth.rotateRefresh.bind(auth)
+    const firstCommitted = Promise.withResolvers<undefined>()
+    const secondStarted = Promise.withResolvers<undefined>()
+    const releaseFirst = Promise.withResolvers<undefined>()
+    const releaseSecond = Promise.withResolvers<undefined>()
+    vi.spyOn(auth, 'rotateRefresh')
+      .mockImplementationOnce(async (request) => {
+        const issued = await rotate(request)
+        firstCommitted.resolve(undefined)
+        await releaseFirst.promise
+        return issued
+      })
+      .mockImplementationOnce(rotate)
+      .mockImplementationOnce(async (request) => {
+        secondStarted.resolve(undefined)
+        await releaseSecond.promise
+        return rotate(request)
+      })
+    const first = client.accessToken()
+    let second: Promise<string> | undefined
+    try {
+      await Promise.race([firstCommitted.promise, first])
+      second = other.teamAccountClient.accessToken()
+      await Promise.race([secondStarted.promise, second])
+      releaseFirst.resolve(undefined)
+      expect(await auth.verifyAccessToken(await first)).toMatchObject({ principalId: alice })
+      releaseSecond.resolve(undefined)
+      expect(await auth.verifyAccessToken(await second)).toMatchObject({ principalId: alice })
+    } finally {
+      releaseFirst.resolve(undefined)
+      releaseSecond.resolve(undefined)
+      await Promise.allSettled([first, second])
+      await other.fiber.dispose()
+    }
+  })
+
+  it('rechecks the credential on disk before starting a refresh from a stale cache', async () => {
+    await client.signIn('alice', PASSWORD)
+    await modifyCredential(runner.credentials, current => current && { ...current, accessExpiresAt: 0 })
+    const other = await bootRunner(cp)
+    try {
+      const exchange = vi.spyOn(auth, 'rotateRefresh')
+      expect(await other.teamAccountClient.accessToken()).toBe(await client.accessToken())
+      expect(exchange).toHaveBeenCalledTimes(1)
+
+      client.config.refreshLeadMs = 3_600_000
+      await other.teamAccountClient.signOut()
+      await expect(client.accessToken()).rejects.toBeInstanceOf(NotBoundError)
+      expect(exchange).toHaveBeenCalledTimes(1)
+    } finally {
+      await other.fiber.dispose()
+    }
+  })
+
+  it('leaves sign-out in effect when a refresh response arrives late', async () => {
+    client.config.refreshLeadMs = 3_600_000
+    await client.signIn('alice', PASSWORD)
+    const rotate = auth.rotateRefresh.bind(auth)
+    const committed = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    vi.spyOn(auth, 'rotateRefresh').mockImplementationOnce(async (request) => {
+      const result = await rotate(request)
+      committed.resolve(undefined)
+      await release.promise
+      return result
+    })
+    const refresh = client.accessToken()
+    try {
+      await Promise.race([committed.promise, refresh])
+      await client.signOut()
+      release.resolve(undefined)
+      await expect(refresh).rejects.toBeInstanceOf(NotBoundError)
+      expect(await runner.credentials.readRecord(TEAM_CREDENTIAL_RECORD)).toBeUndefined()
+    } finally {
+      release.resolve(undefined)
+      await Promise.allSettled([refresh])
+    }
+  })
+
+  it('drops a revoked credential as soon as its cached access token is refused', async () => {
     await bind()
+    const token = await client.accessToken()
     const [device] = await auth.listDevices(orgId)
     await auth.revokeDevice(device?.id as never)
-    await expect(client.accessToken()).rejects.toMatchObject({ reason: 'revoked' })
+    await expect(client.accessToken(token)).rejects.toMatchObject({ reason: 'revoked' })
+    expect(await client.state()).toEqual({ bound: false })
+    expect(await runner.credentials.readRecord(TEAM_CREDENTIAL_RECORD)).toEqual({ kind: 'grant', payload: null })
+    await expect(client.accessToken()).rejects.toBeInstanceOf(NotBoundError)
+  })
+
+  it.each(['unknown', 'expired', 'reused', 'signature-mismatch'] as const)(
+    'clears a credential when the refresh protocol returns %s', async (reason) => {
+      client.config.refreshLeadMs = 3_600_000
+      await bind()
+      vi.spyOn(auth, 'rotateRefresh').mockRejectedValueOnce(new CredentialRefusedError(reason))
+      await expect(client.accessToken()).rejects.toMatchObject({ reason })
+      expect(await client.state()).toEqual({ bound: false })
+    },
+  )
+
+  it('refreshes a refused access token while the device credential is still valid', async () => {
+    const binding = await client.signIn('alice', PASSWORD)
+    const previous = await client.accessToken()
+    const cached = client.accessToken()
+    const refreshed = client.accessToken(previous)
+    expect(await cached).toBe(previous)
+    const token = await refreshed
+    expect(token).not.toBe(previous)
+    expect(await auth.verifyAccessToken(token)).toMatchObject({ principalId: alice })
+    expect(await client.state()).toEqual(binding)
+  })
+
+  it('keeps the binding when the refresh response is unavailable or has another refusal', async () => {
+    client.config.refreshLeadMs = 3_600_000
+    const binding = await client.signIn('alice', PASSWORD)
+    vi.spyOn(auth, 'rotateRefresh').mockRejectedValueOnce(new CredentialRefusedError('binding-mismatch'))
+      .mockRejectedValue(new Error('temporarily unavailable'))
+    await expect(client.accessToken()).rejects.toMatchObject({ reason: 'binding-mismatch' })
+    await expect(client.accessToken()).rejects.toMatchObject({ status: 500 })
+    expect(await client.state()).toEqual(binding)
+  })
+
+  it('keeps the new sign-in when the previous binding receives a late refusal', async () => {
+    client.config.refreshLeadMs = 3_600_000
+    await client.signIn('alice', PASSWORD)
+    const rotate = auth.rotateRefresh.bind(auth)
+    const entered = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    vi.spyOn(auth, 'rotateRefresh').mockImplementationOnce(async (request) => {
+      entered.resolve(undefined)
+      await release.promise
+      return rotate(request)
+    })
+    const refresh = client.accessToken()
+    try {
+      await Promise.race([entered.promise, refresh])
+      const newer = await client.signIn('alice', PASSWORD)
+      release.resolve(undefined)
+      await expect(refresh).rejects.toMatchObject({ reason: 'revoked' })
+      expect(await client.state()).toEqual(newer)
+    } finally {
+      release.resolve(undefined)
+      await Promise.allSettled([refresh])
+    }
   })
 
   it('forgets the credential on sign-out and keeps the device key', async () => {

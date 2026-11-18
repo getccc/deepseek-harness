@@ -50,6 +50,9 @@ export const REDEEM_PATH = '/redeem'
 /** Path segment that exchanges a refresh token for the next one. */
 export const REFRESH_PATH = '/refresh'
 
+/** Path segment that commits a Runner-prepared refresh token. */
+export const ROTATE_REFRESH_PATH = '/refresh/rotate'
+
 /** Path segment where a signed-in member replaces their own password. */
 export const PASSWORD_PATH = '/password'
 

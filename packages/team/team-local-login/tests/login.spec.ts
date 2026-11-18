@@ -15,6 +15,7 @@ interface Answer {
 let ctx: Context
 let origin: string
 let authenticated: boolean
+let bound: boolean
 let signIn: ReturnType<typeof vi.fn>
 let signOut: ReturnType<typeof vi.fn>
 let changePassword: ReturnType<typeof vi.fn>
@@ -54,7 +55,7 @@ async function mount(config: Partial<login.Config>): Promise<void> {
     signOut,
     changePassword,
     state: () => Promise.resolve({
-      bound: true,
+      bound,
       member: { loginName: 'alice', displayName: 'Alice' },
     }),
   })
@@ -78,6 +79,7 @@ async function mount(config: Partial<login.Config>): Promise<void> {
 
 beforeEach(async () => {
   authenticated = false
+  bound = true
   signIn = vi.fn(() => Promise.resolve({ bound: true }))
   signOut = vi.fn(() => Promise.resolve())
   changePassword = vi.fn(() => Promise.resolve())
@@ -111,6 +113,18 @@ describe('the local entry', () => {
     expect(opened.status).toBe(303)
     expect(opened.headers.location).toBe('/app')
   })
+
+  it('expires the browser cookie and explains why sign-in is required', async () => {
+    authenticated = true
+    bound = false
+    const opened = await send(login.OPEN_PATH)
+    expect(opened.status).toBe(303)
+    expect(opened.headers['set-cookie']).toEqual(['runner=; Max-Age=0; Path=/'])
+    expect(opened.headers.location).toBe(`${login.LOGIN_PATH}?session-expired=1`)
+    const page = await send(opened.headers.location as string)
+    expect(page.body).toContain('Your sign-in expired. Please sign in again.')
+    expect(signOut).not.toHaveBeenCalled()
+  })
 })
 
 describe('the local account identity', () => {
@@ -122,6 +136,15 @@ describe('the local account identity', () => {
     const account = await send(login.ACCOUNT_PATH)
     expect(account.status).toBe(200)
     expect(JSON.parse(account.body)).toEqual({ loginName: 'alice', displayName: 'Alice' })
+  })
+
+  it('reports binding availability to an authenticated browser without returning identity', async () => {
+    const probe = () => send(login.ACCOUNT_PATH, { method: 'HEAD' })
+    expect((await probe()).status).toBe(401)
+    authenticated = true
+    expect(await probe()).toMatchObject({ status: 204, body: '' })
+    bound = false
+    expect(await probe()).toMatchObject({ status: 401, body: '' })
   })
 })
 

@@ -51,7 +51,7 @@ export const Config: z<Config> = z.object({
  * @param config - the Control Plane address and its certificate authority.
  */
 export function apply(ctx: Context, config: Config): void {
-  const request: ControlPlaneFetch = controlPlaneFetch(ctx, config.controlPlaneCa)
+  const request: ControlPlaneFetch = controlPlaneFetch(ctx, config.controlPlaneCa, token => ctx.teamAccountClient.accessToken(token))
 
   const manifest: WebRoute = {
     kind: 'exact',

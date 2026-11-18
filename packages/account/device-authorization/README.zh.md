@@ -117,7 +117,7 @@ Runner 与 Control Plane 在运行时从不共享代码，因此两侧都导入 
 <details>
 <summary>面向维护者的工作上下文 —— 点击展开</summary>
 
-重放检测刻意连同正当持有者一起惩罚：一个被重放的 Refresh Token 意味着要么 Token 泄露了，要么 Runner 弄丢了它的记录，而这次交换中的任何东西都无法区分两者。把它软化成"忽略这次重放"，会让一个被窃 Token 在整个 Family 的生命周期内一直可用。
+签名把当前 Refresh Token 和拟用的后继摘要绑定在一起。[刷新恢复决策](../../../.agents/notes/implemented/bug-fix/2026-11-18-team-refresh-recovery.zh.md)说明了确认响应为何只包含后继令牌的到期时间。
 
 </details>
 

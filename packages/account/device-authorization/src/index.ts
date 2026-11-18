@@ -24,6 +24,8 @@ import type {
   PendingTransaction,
   RedeemRequest,
   RefreshRequest,
+  RefreshRotationRequest,
+  RefreshRotationResult,
   StartRequest,
   StartedTransaction,
 } from './types.ts'
@@ -50,6 +52,8 @@ export type {
   PendingTransaction,
   RedeemRequest,
   RefreshRequest,
+  RefreshRotationRequest,
+  RefreshRotationResult,
   StartRequest,
   StartedTransaction,
   TransactionState,
@@ -152,6 +156,15 @@ export abstract class DeviceAuthorization extends Service {
    * @throws {CredentialRefusedError} when the token is unknown, lapsed, reused, or the device is revoked.
    */
   abstract refresh(request: RefreshRequest): Promise<IssuedCredential>
+
+  /**
+   * Spend the refresh token and install the signed successor digest in one commit.
+   * A repeat of the same signed rotation acknowledges the commit without issuing an access token.
+   * @param request - the current token, its successor digest, and the device signature covering both.
+   * @returns the access token on commit, or the successor expiry on acknowledgement.
+   * @throws {CredentialRefusedError} when the family or proof is invalid, or the token was used for a different rotation.
+   */
+  abstract rotateRefresh(request: RefreshRotationRequest): Promise<RefreshRotationResult>
 
   /**
    * Resolve an access token to what it stands for.

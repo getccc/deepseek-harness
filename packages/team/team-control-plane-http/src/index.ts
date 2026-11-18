@@ -20,6 +20,7 @@ import {
   type DevicePlatform,
   type RedeemRequest,
   type RefreshRequest,
+  type RefreshRotationRequest,
   type StartRequest,
 } from '@deepseek-ai/dsh-device-authorization'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
@@ -32,6 +33,7 @@ import {
   PROTOCOL_VERSION,
   REDEEM_PATH,
   REFRESH_PATH,
+  ROTATE_REFRESH_PATH,
   SECRET_UNCHANGED,
   START_PATH,
   WEAK_SECRET,
@@ -49,6 +51,7 @@ export {
   PROTOCOL_VERSION,
   REDEEM_PATH,
   REFRESH_PATH,
+  ROTATE_REFRESH_PATH,
   SECRET_UNCHANGED,
   START_PATH,
   WEAK_SECRET,
@@ -218,6 +221,16 @@ function parseRefresh(body: Record<string, unknown>): RefreshRequest {
   }
 }
 
+/** Read a refresh rotation with a canonical SHA-256 successor digest. */
+function parseRefreshRotation(body: Record<string, unknown>): RefreshRotationRequest {
+  const nextRefreshTokenHash = str(body, 'nextRefreshTokenHash')
+  const digest = Buffer.from(nextRefreshTokenHash, 'base64url')
+  if (digest.length !== 32 || digest.toString('base64url') !== nextRefreshTokenHash) {
+    throw new MalformedBodyError('nextRefreshTokenHash')
+  }
+  return { ...parseRefresh(body), nextRefreshTokenHash }
+}
+
 /** Read the bearer token a request presents, or undefined when it presents none. */
 function bearerToken(req: IncomingMessage): string | undefined {
   const header = req.headers.authorization
@@ -385,6 +398,7 @@ export function apply(ctx: Context, config: Config): void {
     }),
     post(REDEEM_PATH, body => ctx.deviceAuthorization.redeem(parseRedeem(body))),
     post(REFRESH_PATH, body => ctx.deviceAuthorization.refresh(parseRefresh(body))),
+    post(ROTATE_REFRESH_PATH, body => ctx.deviceAuthorization.rotateRefresh(parseRefreshRotation(body))),
   ]
   for (const route of routes) {
     ctx.effect(() => ctx.webServer.register(route), `team-control-plane-http: ${route.path}`)

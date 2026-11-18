@@ -97,7 +97,7 @@ export default class TeamBi extends Bi {
     this.call = governedClient({
       fail: (reason, message) => new BiError(reason, message),
       reasons: KNOWN_REASONS,
-      fetch: controlPlaneFetch(ctx, config.controlPlaneCa),
+      fetch: controlPlaneFetch(ctx, config.controlPlaneCa, token => ctx.teamAccountClient.accessToken(token)),
       baseUrl: config.controlPlaneUrl,
       account: ctx.teamAccountClient,
     })

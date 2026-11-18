@@ -20,7 +20,7 @@ Status: implemented
 
 **被签的字节同时指名 Transaction 和 Code。** 从一次兑换中截获的签名对另一次毫无用处。Code 本身不在被签串里——里面只有它的哈希——否则一份泄露的签名会顺带携带造出它的那个 Code。
 
-**被重放的 Refresh Token 会吊销它的整个 Family。** 要么 Token 泄露了，要么 Runner 弄丢了它的记录，而这次交换无法区分两者，因此都用同一种方式回答：让该 Family 中的每一份凭据失效。这刻意连同正当持有者一起惩罚：另一种做法——忽略这次重放——会让一个被窃 Token 在整个 Family 的生命周期内一直可用。
+**用已消费的 Refresh Token 发起新兑换会吊销整个 Family。** 兑换无法区分令牌泄露与本地记录丢失。Runner 可以用已签名的后继摘要确认原轮换已经提交。确认响应不含可用凭据。[刷新恢复决策](../bug-fix/2026-11-18-team-refresh-recovery.zh.md)。
 
 **撤销一台设备会在同一次操作中吊销它曾经开启的每一个 Family。** 读取方只检查 Family，因此一台被撤销却留着活 Family 的设备，依然能拿到 Token。
 

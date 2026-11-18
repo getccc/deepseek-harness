@@ -14,6 +14,7 @@ import { Service, type Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-credentials'
 import {
+  hashSecret,
   newSecret,
   pkceChallenge,
   redeemSigningInput,
@@ -22,6 +23,8 @@ import {
   type DevicePlatform,
   type FamilyId,
   type IssuedCredential,
+  type RefreshRotationRequest,
+  type RefreshRotationResult,
   type TransactionId,
 } from '@deepseek-ai/dsh-device-authorization'
 import {
@@ -29,13 +32,15 @@ import {
   PASSWORD_PATH,
   PROTOCOL_VERSION,
   REDEEM_PATH,
-  REFRESH_PATH,
+  ROTATE_REFRESH_PATH,
   START_PATH,
   type LoginSuccess,
   type PasswordPolicy,
   type TeamMemberIdentity,
 } from '@deepseek-ai/dsh-team-control-plane-http'
-import { TEAM_CREDENTIAL_RECORD, readCredential, readDeviceKey, writeCredential } from './storage.ts'
+import {
+  TEAM_CREDENTIAL_RECORD, clearRefusedCredential, modifyCredential, readCredential, readDeviceKey, saveRotation, writeCredential,
+} from './storage.ts'
 import { controlPlaneConfigFields, controlPlaneFetch, type ControlPlaneFetch, type Response } from './transport.ts'
 import type { BindingHandle, StoredCredential, TeamAccountState } from './types.ts'
 
@@ -70,17 +75,39 @@ export class ControlPlaneRefusedError extends Error {
   }
 }
 
+/** A credential refusal from the refresh protocol itself. */
+class InvalidRefreshCredentialError extends ControlPlaneRefusedError {
+  constructor(reason: 'unknown' | 'expired' | 'reused' | 'signature-mismatch' | 'revoked') {
+    super(reason, 403)
+  }
+}
+
 /**
- * Raised when no answer arrived from the Control Plane: connection refused,
- * DNS failure, TLS failure, or a timeout. Separate from a refusal because the
- * Control Plane never spoke, and a member fixes it by checking the network
- * rather than by contacting an administrator.
+ * Raised when the Control Plane connection fails or a refresh response is incomplete.
  */
 export class ControlPlaneUnreachableError extends Error {
   constructor(readonly detail: string, options?: ErrorOptions) {
     super(`control plane unreachable: ${detail}`, options)
     this.name = 'ControlPlaneUnreachableError'
   }
+}
+
+/** Validate the Control Plane's answer before making a durable credential change. */
+function readRotation(value: unknown): RefreshRotationResult {
+  const reply = value as Partial<RefreshRotationResult> | null
+  if (typeof reply?.refreshExpiresAt === 'number' && Number.isSafeInteger(reply.refreshExpiresAt)) {
+    if (reply.kind === 'committed') return { kind: reply.kind, refreshExpiresAt: reply.refreshExpiresAt }
+    if (reply.kind === 'rotated' && typeof reply.accessToken === 'string' && reply.accessToken.length > 0
+      && typeof reply.accessExpiresAt === 'number' && Number.isSafeInteger(reply.accessExpiresAt)) {
+      return {
+        kind: reply.kind,
+        refreshExpiresAt: reply.refreshExpiresAt,
+        accessToken: reply.accessToken,
+        accessExpiresAt: reply.accessExpiresAt,
+      }
+    }
+  }
+  throw new ControlPlaneUnreachableError('invalid credential refresh response')
 }
 
 /**
@@ -175,7 +202,7 @@ export class TeamAccountClient extends Service {
 
   constructor(ctx: Context, public config: Config) {
     super(ctx, 'teamAccountClient')
-    this.fetch = controlPlaneFetch(ctx, config.controlPlaneCa)
+    this.fetch = controlPlaneFetch(ctx, config.controlPlaneCa, token => this.accessToken(token))
   }
 
   /**
@@ -288,48 +315,87 @@ export class TeamAccountClient extends Service {
    * An access token that will still be valid when it arrives, refreshing first
    * when the stored one is close enough to lapsing to lose the race.
    *
-   * Concurrent callers share one refresh. The Control Plane spends a refresh
-   * token on its first presentation and reads a second presentation as a
-   * replay that revokes the whole family, so the model catalog and the
-   * knowledge search waking together must not each exchange the token they
-   * both read.
+   * Concurrent callers share one refresh. The successor is saved before sending
+   * the exchange so the Runner can complete that rotation after an interruption.
+   * @param rejectedToken - an access token refused by the Control Plane. Passing it forces refresh if it is still current.
    * @returns the access token to present to a company-resource entry.
    * @throws {NotBoundError} when this computer holds no credential.
-   * @throws {ControlPlaneRefusedError} when the refresh was refused, including after a replay revoked the family.
-   * @throws {ControlPlaneUnreachableError} when the Control Plane could not be reached to refresh.
+   * @throws {ControlPlaneRefusedError} when the refresh was refused. A definitive credential refusal clears the affected local credential.
+   * @throws {ControlPlaneUnreachableError} when the exchange could not return a usable access token.
    */
-  async accessToken(): Promise<string> {
-    this.serving ??= this.serveAccessToken().finally(() => { this.serving = undefined })
-    return this.serving
+  async accessToken(rejectedToken?: string): Promise<string> {
+    const token = await this.tokenFlight(rejectedToken)
+    return token === rejectedToken ? this.tokenFlight(rejectedToken) : token
   }
 
-  /** Whether a stored credential will still be valid when a request carrying it arrives. */
-  private fresh(stored: StoredCredential): boolean {
-    return Date.now() + this.config.refreshLeadMs < stored.accessExpiresAt
+  /** Share a credential read or rotation until it settles. */
+  private tokenFlight(rejectedToken?: string): Promise<string> {
+    return this.serving ??= this.serveAccessToken(rejectedToken).finally(() => { this.serving = undefined })
+  }
+
+  /** Whether the stored access token can serve this request without a rotation. */
+  private fresh(stored: StoredCredential, rejectedToken?: string): boolean {
+    return stored.accessToken !== rejectedToken && Date.now() + this.config.refreshLeadMs < stored.accessExpiresAt
   }
 
   /**
-   * Read the stored credential and, when it is about to lapse, exchange its
-   * refresh token for the next credential and keep that. The read sits inside
-   * the shared flight so a caller arriving after an exchange completes reads
-   * the rotated credential rather than the one it replaced.
+   * Advance the stored rotation and return an access token from the active binding.
+   * One follow-up exchange can obtain an access token after a committed rotation
+   * whose original access token was lost.
    */
-  private async serveAccessToken(): Promise<string> {
-    const stored = await readCredential(this.ctx.credentials)
-    if (stored === undefined) throw new NotBoundError()
-    if (this.fresh(stored)) return stored.accessToken
-    const key = await readDeviceKey(this.ctx.credentials, generateKeyPairSync)
-    const issued = await this.post<IssuedCredential>(REFRESH_PATH, {
-      familyId: stored.familyId,
-      refreshToken: stored.refreshToken,
-      deviceSignature: sign(
-        null,
-        Buffer.from(refreshSigningInput(stored.familyId, stored.refreshToken)),
-        key.privateKey,
-      ).toString('base64url'),
-    })
-    await writeCredential(this.ctx.credentials, issued, stored.member)
-    return issued.accessToken
+  private async serveAccessToken(rejectedToken?: string): Promise<string> {
+    const credentials = this.ctx.credentials
+    const cached = await readCredential(credentials)
+    if (cached === undefined) throw new NotBoundError()
+    if (cached.nextRefreshToken === undefined && this.fresh(cached, rejectedToken)) return cached.accessToken
+    const key = await readDeviceKey(credentials, generateKeyPairSync)
+    for (let exchange = 0; exchange < 2; exchange++) {
+      const pending = await modifyCredential(credentials, (current) => {
+        if (current === undefined || current.nextRefreshToken !== undefined || this.fresh(current, rejectedToken)) return undefined
+        return { ...current, nextRefreshToken: newSecret() }
+      })
+      if (pending === undefined) throw new NotBoundError()
+      const { nextRefreshToken, ...stored } = pending
+      if (nextRefreshToken === undefined) return stored.accessToken
+      const nextRefreshTokenHash = hashSecret(nextRefreshToken)
+      let reply: RefreshRotationResult
+      try {
+        reply = await this.requestRotation({
+          familyId: stored.familyId,
+          refreshToken: stored.refreshToken,
+          nextRefreshTokenHash,
+          deviceSignature: sign(
+            null,
+            Buffer.from(refreshSigningInput(stored.familyId, stored.refreshToken, nextRefreshTokenHash)),
+            key.privateKey,
+          ).toString('base64url'),
+        })
+      } catch (error) {
+        if (error instanceof InvalidRefreshCredentialError) {
+          await clearRefusedCredential(credentials, stored, error.reason === 'revoked' || error.reason === 'reused')
+        }
+        throw error
+      }
+      const saved = await saveRotation(credentials, stored, nextRefreshToken, reply)
+      if (saved === undefined) throw new NotBoundError()
+      if (reply.kind === 'rotated' && saved.accessToken === reply.accessToken) return saved.accessToken
+      if (saved.accessToken !== rejectedToken && saved.accessExpiresAt > Date.now()) return saved.accessToken
+    }
+    throw new ControlPlaneUnreachableError('credential refresh returned no access token; retry the request')
+  }
+
+  /** An uncertain result can be retried once using exactly the same device proof. */
+  private async requestRotation(request: RefreshRotationRequest): Promise<RefreshRotationResult> {
+    const send = async () => readRotation(await this.post<unknown>(ROTATE_REFRESH_PATH, request))
+    try {
+      return await send()
+    } catch (error) {
+      if (error instanceof ControlPlaneUnreachableError
+        || (error instanceof ControlPlaneRefusedError && (error.status === 200 || error.status >= 500))) {
+        return send()
+      }
+      throw error
+    }
   }
 
   /**
@@ -391,6 +457,16 @@ export class TeamAccountClient extends Service {
     }
     // A refusal names the seam's word when the Control Plane sent one; anything
     // else is a body this Runner has no agreement about.
+    if (path === ROTATE_REFRESH_PATH && response.status === 403 && answer.error === 'refused') {
+      switch (answer.reason) {
+        case 'unknown':
+        case 'expired':
+        case 'reused':
+        case 'signature-mismatch':
+        case 'revoked':
+          throw new InvalidRefreshCredentialError(answer.reason)
+      }
+    }
     const reason = [answer.reason, answer.error].find(value => typeof value === 'string')
     throw new ControlPlaneRefusedError(
       reason ?? 'unknown',

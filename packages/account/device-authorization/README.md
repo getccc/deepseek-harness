@@ -117,7 +117,7 @@ These are current constraints of the contract, not a task backlog.
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-Reuse detection deliberately punishes the rightful holder along with a thief: a replayed refresh token means either the token leaked or the Runner lost track of it, and nothing in the exchange can tell those apart. Softening it to "ignore the replay" would make a stolen token usable for as long as the family lives.
+The signature binds the current refresh token to the proposed successor digest. The [rotation recovery decision](../../../.agents/notes/implemented/bug-fix/2026-11-18-team-refresh-recovery.md) explains why the acknowledgement carries only the successor's expiry.
 
 </details>
 

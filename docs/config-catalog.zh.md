@@ -1235,7 +1235,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-device-authorization-sqlite`
 
-- `source`: [`packages/account/device-authorization-sqlite/src/index.ts:60`](../packages/account/device-authorization-sqlite/src/index.ts)
+- `source`: [`packages/account/device-authorization-sqlite/src/index.ts:63`](../packages/account/device-authorization-sqlite/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: where the database lives and how long each secret survives. */
@@ -4681,7 +4681,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-team-account-client`
 
 - `inject`: `credentials`
-- `source`: [`packages/team/team-account-client/src/index.ts:109`](../packages/team/team-account-client/src/index.ts)
+- `source`: [`packages/team/team-account-client/src/index.ts:136`](../packages/team/team-account-client/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: which Control Plane, and how this Runner describes itself. */
@@ -4791,7 +4791,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-team-control-plane-http`
 
 - `inject`: `webServer` · `accountStore` · `accountAuth` · `audit` · `deviceAuthorization`
-- `source`: [`packages/team/team-control-plane-http/src/index.ts:72`](../packages/team/team-control-plane-http/src/index.ts)
+- `source`: [`packages/team/team-control-plane-http/src/index.ts:75`](../packages/team/team-control-plane-http/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: account namespace, endpoint prefix, and request limit. */

@@ -64,7 +64,7 @@ export class TeamLlmHttpTransport extends LlmHttpTransport {
 
   constructor(ctx: Context, public config: Config) {
     super(ctx)
-    this.fetch = controlPlaneFetch(ctx, config.controlPlaneCa)
+    this.fetch = controlPlaneFetch(ctx, config.controlPlaneCa, token => ctx.teamAccountClient.accessToken(token))
   }
 
   async send(request: TransportRequest): Promise<TransportResponse> {

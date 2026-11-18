@@ -16,7 +16,7 @@ import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-team-account-client'
 import { LOGIN_LOCALES, loginPage, pageCopy, problemPage, type LoginLocale } from './pages.ts'
 import {
-  ACCOUNT_PATH, LOGIN_PATH, LOGOUT_PATH, OPEN_PATH, PASSWORD_PATH, PRODUCT_PATH, SIGNED_IN_PARAM,
+  ACCOUNT_PATH, LOGIN_PATH, LOGOUT_PATH, OPEN_PATH, PASSWORD_PATH, PRODUCT_PATH, SESSION_EXPIRED_PARAM, SIGNED_IN_PARAM,
 } from './paths.ts'
 
 export {
@@ -201,7 +201,9 @@ export function apply(ctx: Context, config: Config): void {
     path: LOGIN_PATH,
     handler: async (req, res) => {
       if (req.method === 'GET') {
-        html(res, 200, loginPage(copy))
+        const url = new URL(req.url ?? LOGIN_PATH, 'http://dsh.invalid')
+        const notice = url.searchParams.get(SESSION_EXPIRED_PARAM) === '1' ? copy.sessionExpired : undefined
+        html(res, 200, loginPage(copy, notice))
         return
       }
       if (req.method !== 'POST') {
@@ -238,12 +240,16 @@ export function apply(ctx: Context, config: Config): void {
   const open: WebRoute = {
     kind: 'exact',
     path: OPEN_PATH,
-    handler: (req, res) => {
+    handler: async (req, res) => {
       if (!isTopLevelNavigation(req)) {
         html(res, 405, problemPage(copy, copy.navigationOnly))
         return
       }
       if (ctx.browserSession.isAuthenticated(req)) {
+        if (!(await ctx.teamAccountClient.state()).bound) {
+          ctx.browserSession.endSession(req, res, `${LOGIN_PATH}?${SESSION_EXPIRED_PARAM}=1`)
+          return
+        }
         res.writeHead(303, { 'cache-control': 'no-store', location: destination, 'referrer-policy': 'no-referrer' })
         res.end()
         return
@@ -275,7 +281,7 @@ export function apply(ctx: Context, config: Config): void {
     kind: 'exact',
     path: ACCOUNT_PATH,
     handler: async (req, res) => {
-      if (req.method !== 'GET') {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
         json(res, 405, { error: 'method not allowed' })
         return
       }
@@ -284,6 +290,10 @@ export function apply(ctx: Context, config: Config): void {
         return
       }
       const state = await ctx.teamAccountClient.state()
+      if (req.method === 'HEAD') {
+        res.writeHead(state.bound ? 204 : 401, { 'cache-control': 'no-store' }).end()
+        return
+      }
       if (!state.bound || state.member === undefined) {
         json(res, 404, { error: 'account unavailable' })
         return

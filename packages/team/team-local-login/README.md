@@ -52,9 +52,12 @@ The login document is a standalone responsive page with bilingual copy, keyboard
 
 `/team/open` enters the application only when this browser already holds a valid local session. A locked browser returns to `/team/login`, even if the process still holds a team credential, so a newly opened browser cannot inherit an account without authenticating.
 
+<a id="sign-out-clears-both-layers"></a>
 ### Sign-out clears both layers
 
 `/team/logout` accepts an authenticated local navigation, forgets the process's team credential, expires the browser cookie, and redirects directly to `/team/login`. An unauthenticated navigation only returns to the login page and cannot clear the process credential.
+
+When the account client confirms that its credential is invalid, the open application detects the unbound state and navigates to `/team/open`. The entry route checks the current binding before expiring the cookie and redirecting to the login form with an expiry notice. The application checks binding availability with `HEAD /team/account` at startup, on credential changes, and when the connection resumes.
 
 ### The application footer shows the local member
 

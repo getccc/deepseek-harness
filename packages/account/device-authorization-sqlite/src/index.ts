@@ -41,12 +41,15 @@ import {
   type PendingTransaction,
   type RedeemRequest,
   type RefreshRequest,
+  type RefreshRotationRequest,
+  type RefreshRotationResult,
   type StartRequest,
   type StartedTransaction,
   type TransactionId as TransactionIdType,
 } from '@deepseek-ai/dsh-device-authorization'
 import {
   applySchema,
+  writeTransaction,
   type AccessRow,
   type DeviceRow,
   type FamilyRow,
@@ -134,10 +137,15 @@ export class SqliteDeviceAuthorization extends DeviceAuthorization {
     // Loaded at open, not import, so a `--help` that only imports this module stays quiet on Node 22.
     const { DatabaseSync: Database } = process.getBuiltinModule('node:sqlite')
     const db = new Database(this.config.path, { timeout: this.config.busyTimeoutMs })
-    applySchema(db)
-    db.exec(`PRAGMA journal_mode = ${(this.config as Required<Config>).journalMode}`)
-    // SQLite builds may default WAL to NORMAL, which can lose a resolved write to power loss.
-    db.exec('PRAGMA synchronous = FULL')
+    try {
+      // SQLite builds may default WAL to NORMAL, which can lose a resolved write to power loss.
+      db.exec('PRAGMA synchronous = FULL')
+      applySchema(db)
+      db.exec(`PRAGMA journal_mode = ${(this.config as Required<Config>).journalMode}`)
+    } catch (error) {
+      db.close()
+      throw error
+    }
     this.db = db
     this.ctx.effect(() => () => { db.close() }, 'device-authorization-sqlite.close')
     await Promise.resolve()
@@ -195,63 +203,109 @@ export class SqliteDeviceAuthorization extends DeviceAuthorization {
   }
 
   redeem(request: RedeemRequest): Promise<IssuedCredential> {
+    return this.commit(() => this.redeemCode(request))
+  }
+
+  /** Redeem and issue credentials under the same writer lock. */
+  private redeemCode(request: RedeemRequest): IssuedCredential | CredentialRefusedError {
     const now = Date.now()
     const row = this.db.prepare('SELECT * FROM device_transaction WHERE code_hash = ?')
       .get(hashSecret(request.code)) as TransactionRow | undefined
     // The code is looked up by its own hash, so a code paired with the wrong
     // transaction id is not found at all rather than found and then rejected.
     if (row === undefined || row.id !== request.transactionId) {
-      return Promise.reject(new CredentialRefusedError('unknown'))
+      return new CredentialRefusedError('unknown')
     }
-    if (row.code_consumed_at !== null) return Promise.reject(new CredentialRefusedError('reused'))
-    if (now >= (row.code_expires_at as number)) return Promise.reject(new CredentialRefusedError('expired'))
+    if (row.code_consumed_at !== null) return new CredentialRefusedError('reused')
+    if (now >= (row.code_expires_at as number)) return new CredentialRefusedError('expired')
     if (row.callback_uri !== request.callbackUri || row.protocol_version !== request.protocolVersion) {
-      return Promise.reject(new CredentialRefusedError('binding-mismatch'))
+      return new CredentialRefusedError('binding-mismatch')
     }
     if (pkceChallenge(request.pkceVerifier) !== row.pkce_challenge) {
-      return Promise.reject(new CredentialRefusedError('pkce-mismatch'))
+      return new CredentialRefusedError('pkce-mismatch')
     }
     const signed = redeemSigningInput(row.id, request.code)
     if (!verifyDeviceSignature(row.public_key, signed, request.deviceSignature)) {
-      return Promise.reject(new CredentialRefusedError('signature-mismatch'))
+      return new CredentialRefusedError('signature-mismatch')
     }
     this.db.prepare("UPDATE device_transaction SET state = 'redeemed', code_consumed_at = ? WHERE id = ?")
       .run(now, row.id)
     const device = this.upsertDevice(row, now)
-    return Promise.resolve(this.issue(device, now))
+    return this.issue(device, now)
   }
 
   refresh(request: RefreshRequest): Promise<IssuedCredential> {
-    const now = Date.now()
+    return this.commit(() => {
+      const now = Date.now()
+      const grant = this.authorizeRefresh(request, now)
+      if (grant instanceof CredentialRefusedError) return grant
+      const refreshToken = newSecret()
+      const tokens = this.mint(request.familyId, hashSecret(refreshToken), now)
+      this.consumeRefresh(grant.token, grant.device, now, null)
+      return { deviceId: DeviceId(grant.device.id), familyId: request.familyId, refreshToken, ...tokens }
+    })
+  }
+
+  rotateRefresh(request: RefreshRotationRequest): Promise<RefreshRotationResult> {
+    return this.commit<RefreshRotationResult>(() => {
+      const now = Date.now()
+      const hash = request.nextRefreshTokenHash
+      const grant = this.authorizeRefresh(request, now, hash)
+      if (grant instanceof CredentialRefusedError) return grant
+      if (grant.token.consumed_at !== null) {
+        const successor = this.db.prepare('SELECT expires_at FROM refresh_token WHERE token_hash = ?')
+          .get(hash) as Pick<RefreshRow, 'expires_at'>
+        return { kind: 'committed', refreshExpiresAt: successor.expires_at }
+      }
+      const tokens = this.mint(request.familyId, hash, now)
+      this.consumeRefresh(grant.token, grant.device, now, hash)
+      return { kind: 'rotated', ...tokens }
+    })
+  }
+
+  /** Publish a refusal after committing any revocation it recorded. */
+  private commit<T>(operation: () => T | CredentialRefusedError): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const result = writeTransaction(this.db, operation)
+      if (result instanceof CredentialRefusedError) reject(result)
+      else resolve(result)
+    })
+  }
+
+  /** Find the credential and verify the device proof inside the exchange transaction. */
+  private authorizeRefresh(request: RefreshRequest, now: number, nextHash?: string):
+    { token: RefreshRow; device: DeviceRow } | CredentialRefusedError {
     const token = this.db.prepare('SELECT * FROM refresh_token WHERE token_hash = ?')
       .get(hashSecret(request.refreshToken)) as RefreshRow | undefined
     if (token === undefined || token.family_id !== request.familyId) {
-      return Promise.reject(new CredentialRefusedError('unknown'))
+      return new CredentialRefusedError('unknown')
     }
     // Every row read below follows a foreign key from a row already in hand, so
     // it exists; the cast states that rather than guarding a path SQLite has
     // already refused to create.
     const family = this.db.prepare('SELECT * FROM credential_family WHERE id = ?')
       .get(token.family_id) as unknown as FamilyRow
-    // A token presented twice means it leaked or the Runner lost track of it.
-    // Both are answered the same way: every credential in the family dies, so a
-    // thief and the rightful holder end up equally unable to continue.
-    if (token.consumed_at !== null) {
+    if (token.consumed_at !== null && (nextHash === undefined || nextHash !== token.successor_hash)) {
       this.revoke(FamilyId(family.id), now)
-      return Promise.reject(new CredentialRefusedError('reused'))
+      return new CredentialRefusedError('reused')
     }
     // A revoked device has no live family, because revoking one revokes them
     // all, so the family alone answers for the device as well.
-    if (family.revoked_at !== null) return Promise.reject(new CredentialRefusedError('revoked'))
+    if (family.revoked_at !== null) return new CredentialRefusedError('revoked')
+    if (token.consumed_at === null && now >= token.expires_at) return new CredentialRefusedError('expired')
     const device = this.db.prepare('SELECT * FROM device WHERE id = ?').get(family.device_id) as unknown as DeviceRow
-    if (now >= token.expires_at) return Promise.reject(new CredentialRefusedError('expired'))
-    const signed = refreshSigningInput(family.id, request.refreshToken)
+    const signed = refreshSigningInput(family.id, request.refreshToken, nextHash)
     if (!verifyDeviceSignature(device.public_key, signed, request.deviceSignature)) {
-      return Promise.reject(new CredentialRefusedError('signature-mismatch'))
+      return new CredentialRefusedError('signature-mismatch')
     }
-    this.db.prepare('UPDATE refresh_token SET consumed_at = ? WHERE id = ?').run(now, token.id)
+    return { token, device }
+  }
+
+  /** Record the spend together with the digest an exact retry may acknowledge. */
+  private consumeRefresh(token: RefreshRow, device: DeviceRow, now: number, successorHash: string | null): void {
+    this.db.prepare('UPDATE refresh_token SET consumed_at = ?, successor_hash = ? WHERE id = ?')
+      .run(now, successorHash, token.id)
     this.db.prepare('UPDATE device SET last_seen_at = ? WHERE id = ?').run(now, device.id)
-    return Promise.resolve(this.mint(toDevice(device), FamilyId(family.id), now))
   }
 
   verifyAccessToken(token: string): Promise<AccessTokenClaims | undefined> {
@@ -285,32 +339,25 @@ export class SqliteDeviceAuthorization extends DeviceAuthorization {
    * revoked with a live family would still be able to obtain tokens.
    */
   revokeDevice(id: DeviceIdType): Promise<void> {
-    const now = Date.now()
-    this.db.prepare("UPDATE device SET status = 'revoked' WHERE id = ?").run(id)
-    this.db.prepare('UPDATE credential_family SET revoked_at = ? WHERE device_id = ? AND revoked_at IS NULL')
-      .run(now, id)
-    return Promise.resolve()
+    return this.commit(() => {
+      this.db.prepare("UPDATE device SET status = 'revoked' WHERE id = ?").run(id)
+      this.db.prepare('UPDATE credential_family SET revoked_at = ? WHERE device_id = ? AND revoked_at IS NULL')
+        .run(Date.now(), id)
+    })
   }
 
   revokeUserDevices(orgId: OrgIdType, userId: UserIdType): Promise<void> {
-    const now = Date.now()
-    this.db.exec('BEGIN IMMEDIATE')
-    try {
+    return this.commit(() => {
       this.db.prepare(
         `UPDATE credential_family
             SET revoked_at = ?
           WHERE revoked_at IS NULL
             AND device_id IN (SELECT id FROM device WHERE org_id = ? AND owner_id = ?)`,
-      ).run(now, orgId, userId)
+      ).run(Date.now(), orgId, userId)
       this.db.prepare(
         "UPDATE device SET status = 'revoked' WHERE org_id = ? AND owner_id = ?",
       ).run(orgId, userId)
-      this.db.exec('COMMIT')
-    } catch (error) {
-      this.db.exec('ROLLBACK')
-      throw error
-    }
-    return Promise.resolve()
+    })
   }
 
   revokeFamily(id: FamilyIdType): Promise<void> {
@@ -364,31 +411,26 @@ export class SqliteDeviceAuthorization extends DeviceAuthorization {
   /** Open a fresh family for a device and mint its first credential pair. */
   private issue(device: Device, now: number): IssuedCredential {
     const familyId = FamilyId(randomUUID())
+    const refreshToken = newSecret()
     this.db.prepare('INSERT INTO credential_family (id, device_id, created_at) VALUES (?, ?, ?)')
       .run(familyId, device.id, now)
-    return this.mint(device, familyId, now)
+    return { deviceId: device.id, familyId, refreshToken, ...this.mint(familyId, hashSecret(refreshToken), now) }
   }
 
-  /** Write the next refresh and access tokens for one family. */
-  private mint(device: Device, familyId: FamilyIdType, now: number): IssuedCredential {
-    const refreshToken = newSecret()
+  /** Write a refresh digest and issue a server-generated access token for the family. */
+  private mint(
+    familyId: FamilyIdType, refreshTokenHash: string, now: number,
+  ): Pick<IssuedCredential, 'refreshExpiresAt' | 'accessToken' | 'accessExpiresAt'> {
     const refreshExpiresAt = now + this.config.refreshTokenTtlMs
     this.db.prepare(
       'INSERT INTO refresh_token (id, family_id, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)',
-    ).run(randomUUID(), familyId, hashSecret(refreshToken), now, refreshExpiresAt)
+    ).run(randomUUID(), familyId, refreshTokenHash, now, refreshExpiresAt)
     const accessToken = newSecret()
     const accessExpiresAt = now + this.config.accessTokenTtlMs
     this.db.prepare(
       'INSERT INTO access_token (id, family_id, token_hash, issued_at, expires_at) VALUES (?, ?, ?, ?, ?)',
     ).run(randomUUID(), familyId, hashSecret(accessToken), now, accessExpiresAt)
-    return {
-      deviceId: device.id,
-      familyId,
-      refreshToken,
-      refreshExpiresAt,
-      accessToken,
-      accessExpiresAt,
-    }
+    return { refreshExpiresAt, accessToken, accessExpiresAt }
   }
 
   /** Mark a family revoked, leaving its rows in place for a later reader. */

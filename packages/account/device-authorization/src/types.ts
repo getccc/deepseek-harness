@@ -103,6 +103,17 @@ export interface RefreshRequest {
   readonly deviceSignature: string
 }
 
+/** Commit a successor whose plaintext the Runner has already saved. */
+export interface RefreshRotationRequest extends RefreshRequest {
+  /** SHA-256 digest of the next refresh token, covered by the device signature. */
+  readonly nextRefreshTokenHash: string
+}
+
+/** The result of a device-signed rotation. Only the committing call receives an access token. */
+export type RefreshRotationResult =
+  | { readonly kind: 'rotated'; readonly refreshExpiresAt: number; readonly accessToken: string; readonly accessExpiresAt: number }
+  | { readonly kind: 'committed'; readonly refreshExpiresAt: number }
+
 /** A credential pair: the long-lived family member and the short-lived token. */
 export interface IssuedCredential {
   readonly deviceId: DeviceId

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-11-18-team-refresh-recovery.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-11-18-team-refresh-recovery.md
+/agent-note-recover-an-interrupted-team-credential-rotation:
+  en: f94a7a036bebc84c
+  zh: 35a350a0079cf35e
+/agent-note-recover-an-interrupted-team-credential-rotation/problem:
+  en: 92a8275bf255bac3
+  zh: c364148b714650f0
+/agent-note-recover-an-interrupted-team-credential-rotation/decision:
+  en: e95bd62865a29b1c
+  zh: 06780e04678f6c01
+/agent-note-recover-an-interrupted-team-credential-rotation/alternatives-considered:
+  en: c98d84b1e5572a3e
+  zh: 3e2c2640772adfc6
+/agent-note-recover-an-interrupted-team-credential-rotation/consequences:
+  en: 1cfe0d4e9dcc1e22
+  zh: 7e242b9f3ce5e118

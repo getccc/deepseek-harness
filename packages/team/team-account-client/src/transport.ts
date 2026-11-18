@@ -10,7 +10,7 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { Agent, ProxyAgent, fetch as undiciFetch } from 'undici'
+import { Agent, Headers, ProxyAgent, fetch as undiciFetch } from 'undici'
 import type { Dispatcher, RequestInit, Response } from 'undici'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
@@ -50,9 +50,31 @@ export type ControlPlaneFetch = (url: URL, init?: RequestInit) => Promise<Respon
  * the Runner restarts, while an HTTP/1.1 pool discards a closed socket.
  * @param ctx - the plugin context whose unload closes the connection pools.
  * @param ca - path to the PEM file to trust, or undefined for Node's default trust.
+ * @param recheckAccessToken - when provided, verify the sent bearer after a 401 and preserve the original response.
  * @returns the fetch to use for every Control Plane call.
  */
-export function controlPlaneFetch(ctx: Context, ca: string | undefined): ControlPlaneFetch {
+export function controlPlaneFetch(
+  ctx: Context, ca: string | undefined, recheckAccessToken?: (token: string) => Promise<string>,
+): ControlPlaneFetch {
+  const send = controlPlaneTransport(ctx, ca)
+  if (recheckAccessToken === undefined) return send
+  return async (url, init) => {
+    const response = await send(url, init)
+    if (response.status !== 401 || init?.signal?.aborted === true) return response
+    const authorization = new Headers(init?.headers).get('authorization')
+    if (authorization?.startsWith('Bearer ') === true) {
+      try {
+        await recheckAccessToken(authorization.slice('Bearer '.length))
+      } catch (error) {
+        ctx.logger('team-account-client').debug('access token recheck failed', error)
+      }
+    }
+    return response
+  }
+}
+
+/** Open the configured Control Plane transport without credential handling. */
+function controlPlaneTransport(ctx: Context, ca: string | undefined): ControlPlaneFetch {
   if (ca === undefined) return (url, init) => undiciFetch(url, init)
   const certificate = readFileSync(ca, 'utf8')
   // Keyed by the proxy the route named, or by '' for the direct route.

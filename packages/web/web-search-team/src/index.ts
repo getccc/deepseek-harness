@@ -245,7 +245,7 @@ function readSource(value: unknown): WebSearchSource {
  * @param config - the Control Plane origin and its pinned certificate.
  */
 export function apply(ctx: Context, config: Config): void {
-  const fetch = controlPlaneFetch(ctx, config.controlPlaneCa)
+  const fetch = controlPlaneFetch(ctx, config.controlPlaneCa, token => ctx.teamAccountClient.accessToken(token))
   ctx.effect(
     () => ctx.web.registerSearchProvider(new TeamSearchProvider(ctx, config.controlPlaneUrl, fetch)),
     'web-search-team: search provider',

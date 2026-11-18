@@ -24,6 +24,7 @@ export interface PageCopy {
   readonly enterBoth: string
   readonly updateRequired: string
   readonly credentialsRefused: string
+  readonly sessionExpired: string
   readonly sessionFailed: string
   readonly navigationOnly: string
 }
@@ -47,6 +48,7 @@ const COPY: Record<LoginLocale, PageCopy> = {
     enterBoth: 'Enter both the account and password.',
     updateRequired: 'This application must be updated before it can sign in.',
     credentialsRefused: 'The account or password was not accepted.',
+    sessionExpired: 'Your sign-in expired. Please sign in again.',
     sessionFailed: 'The local browser session could not be created.',
     navigationOnly: 'This address is opened by navigating to it.',
   },
@@ -68,6 +70,7 @@ const COPY: Record<LoginLocale, PageCopy> = {
     enterBoth: '请输入账户和密码。',
     updateRequired: '请先更新此应用，再重新登录。',
     credentialsRefused: '账户或密码未被接受。',
+    sessionExpired: '登录已失效，请重新登录',
     sessionFailed: '无法创建本地浏览器会话。',
     navigationOnly: '请通过浏览器导航打开此地址。',
   },

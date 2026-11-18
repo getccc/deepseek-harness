@@ -10,8 +10,8 @@
 
 import type { KeyObject } from 'node:crypto'
 import { createPrivateKey } from 'node:crypto'
-import { credentialKey, type CredentialProvider } from '@deepseek-ai/dsh-credentials'
-import type { DeviceId, FamilyId } from '@deepseek-ai/dsh-device-authorization'
+import { credentialKey, type CredentialProvider, type CredentialRecord } from '@deepseek-ai/dsh-credentials'
+import type { IssuedCredential, RefreshRotationResult } from '@deepseek-ai/dsh-device-authorization'
 import type { StoredCredential } from './types.ts'
 import type { TeamMemberIdentity } from '@deepseek-ai/dsh-team-control-plane-http'
 
@@ -83,30 +83,92 @@ export async function readDeviceKey(
  * @returns the credential, or undefined when this computer is not bound.
  */
 export async function readCredential(credentials: CredentialProvider): Promise<StoredCredential | undefined> {
-  const record = await credentials.readRecord(TEAM_CREDENTIAL_RECORD)
+  return credentialOf(await credentials.readRecord(TEAM_CREDENTIAL_RECORD))
+}
+
+/** Interpret the grant payload owned by the team account client. */
+function credentialOf(record: CredentialRecord | undefined): StoredCredential | undefined {
   // A record of another kind at this key came from someone editing the store by
   // hand. This computer is not bound, which is the same answer as holding
   // nothing, and is the answer that lets a member bind again.
-  return record?.kind === 'grant' ? record.payload as StoredCredential : undefined
+  return record?.kind === 'grant' && record.payload !== null ? record.payload as StoredCredential : undefined
 }
 
 /**
- * Replace the stored team credential with the one just issued.
- *
- * The write goes through the provider's read-decide-replace, so two refreshes
- * racing cannot leave the older token behind the newer one.
+ * Clear a refused credential under the provider's write lock. A null grant carries no secrets.
+ * @param credentials - the provider holding this installation's records.
+ * @param refused - the credential used by the rejected exchange.
+ * @param familyRevoked - whether the refusal ends every rotation of the family.
+ */
+export async function clearRefusedCredential(
+  credentials: CredentialProvider, refused: StoredCredential, familyRevoked: boolean,
+): Promise<void> {
+  await credentials.modifyRecord(TEAM_CREDENTIAL_RECORD, (record) => {
+    const current = credentialOf(record)
+    if (current?.familyId !== refused.familyId || (!familyRevoked && current.refreshToken !== refused.refreshToken)) {
+      return Promise.resolve(undefined)
+    }
+    return Promise.resolve({ kind: 'grant', payload: null })
+  })
+}
+
+/**
+ * Update the current credential under the provider's write lock.
+ * @param credentials - the provider holding this installation's records.
+ * @param mutate - chooses a replacement or leaves the latest record intact.
+ * @returns the stored credential after the operation, or undefined if unbound.
+ */
+export async function modifyCredential(
+  credentials: CredentialProvider,
+  mutate: (current: StoredCredential | undefined) => StoredCredential | undefined,
+): Promise<StoredCredential | undefined> {
+  const record = await credentials.modifyRecord(TEAM_CREDENTIAL_RECORD, (current) => {
+    const next = mutate(credentialOf(current))
+    return Promise.resolve(next === undefined ? undefined : { kind: 'grant', payload: next })
+  })
+  return credentialOf(record)
+}
+
+/**
+ * Save a rotation against the binding and token that started it.
+ * @param credentials - the provider holding this installation's records.
+ * @param staged - the input credential and locally saved successor.
+ * @param nextRefreshToken - the successor the request committed.
+ * @param reply - the committing response or an acknowledgement of an earlier commit.
+ * @returns the current credential, which may belong to a later binding or rotation.
+ */
+export function saveRotation(
+  credentials: CredentialProvider,
+  staged: StoredCredential,
+  nextRefreshToken: string,
+  reply: RefreshRotationResult,
+): Promise<StoredCredential | undefined> {
+  return modifyCredential(credentials, (current) => {
+    if (current?.familyId !== staged.familyId) return undefined
+    if (reply.kind === 'rotated' && current.refreshToken === nextRefreshToken && current.accessExpiresAt === 0) {
+      return { ...current, accessToken: reply.accessToken, accessExpiresAt: reply.accessExpiresAt }
+    }
+    if (current.refreshToken !== staged.refreshToken || current.nextRefreshToken !== nextRefreshToken) return undefined
+    return {
+      ...staged,
+      refreshToken: nextRefreshToken,
+      refreshExpiresAt: reply.refreshExpiresAt,
+      ...(reply.kind === 'rotated'
+        ? { accessToken: reply.accessToken, accessExpiresAt: reply.accessExpiresAt }
+        : { accessExpiresAt: 0 }),
+    }
+  })
+}
+
+/**
+ * Store the credentials issued for a new binding.
  * @param credentials - the provider holding this installation's records.
  * @param issued - the credential the Control Plane just returned.
  * @param member - member identity retained beside a local sign-in credential.
  */
-export async function writeCredential(credentials: CredentialProvider, issued: {
-  deviceId: DeviceId
-  familyId: FamilyId
-  refreshToken: string
-  refreshExpiresAt: number
-  accessToken: string
-  accessExpiresAt: number
-}, member?: TeamMemberIdentity): Promise<void> {
+export async function writeCredential(
+  credentials: CredentialProvider, issued: IssuedCredential, member?: TeamMemberIdentity,
+): Promise<void> {
   const payload: StoredCredential = {
     deviceId: issued.deviceId,
     familyId: issued.familyId,
@@ -116,6 +178,5 @@ export async function writeCredential(credentials: CredentialProvider, issued: {
     accessExpiresAt: issued.accessExpiresAt,
     ...(member === undefined ? {} : { member }),
   }
-  await credentials.modifyRecord(TEAM_CREDENTIAL_RECORD, () =>
-    Promise.resolve({ kind: 'grant', payload }))
+  await modifyCredential(credentials, () => payload)
 }

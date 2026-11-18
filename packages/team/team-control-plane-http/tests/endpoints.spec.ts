@@ -28,6 +28,7 @@ import {
   PROTOCOL_VERSION,
   REDEEM_PATH,
   REFRESH_PATH,
+  ROTATE_REFRESH_PATH,
   START_PATH,
   protocolSupport,
 } from '../src/protocol.ts'
@@ -97,6 +98,12 @@ afterEach(async () => {
 })
 
 describe('opening a transaction', () => {
+  it('requires an organization before registering device endpoints', () => {
+    expect(() => {
+      endpoints.apply(ctx, { organizationId: ' ', pathPrefix: DEVICE_PATH_PREFIX, maxRequestBodyBytes: 16_384 })
+    }).toThrow('organizationId must name the organization')
+  })
+
   it('answers with the pairing code and the transaction it belongs to', async () => {
     const { status, answer } = await post(START_PATH, startBody())
     expect(status).toBe(200)
@@ -161,8 +168,19 @@ describe('opening a transaction', () => {
   })
 
   it('answers a method other than POST without reading a body', async () => {
-    for (const path of [START_PATH, REDEEM_PATH, REFRESH_PATH, PASSWORD_PATH]) {
+    for (const path of [START_PATH, REDEEM_PATH, REFRESH_PATH, ROTATE_REFRESH_PATH, PASSWORD_PATH]) {
       expect((await post(path, undefined, 'GET')).status, path).toBe(405)
+    }
+  })
+})
+
+describe('rotating a refresh token', () => {
+  it('rejects a missing or noncanonical successor digest at the HTTP request', async () => {
+    const request = { familyId: 'family', refreshToken: 'token', deviceSignature: 'proof' }
+    for (const nextRefreshTokenHash of [undefined, 'invalid', `${pkceChallenge(newSecret())}=`]) {
+      await expect(post(ROTATE_REFRESH_PATH, { ...request, nextRefreshTokenHash })).resolves.toMatchObject({
+        status: 400, answer: { reason: 'malformed-body' },
+      })
     }
   })
 })
@@ -195,6 +213,18 @@ describe('authenticating a member', () => {
         protocolVersion: PROTOCOL_VERSION,
       })
       expect(login).toEqual({ status: 401, answer: { error: 'unauthorized' } })
+    }
+  })
+
+  it('keeps the transaction pending when the authenticated member record is unavailable', async () => {
+    const started = await post(START_PATH, startBody())
+    const readUser = vi.spyOn(store, 'getUser').mockResolvedValueOnce(undefined)
+    try {
+      const login = { transactionId: started.answer.transactionId, loginName: 'alice', secret: PASSWORD }
+      await expect(post(LOGIN_PATH, login)).resolves.toEqual({ status: 500, answer: { error: 'internal' } })
+      await expect(post(LOGIN_PATH, login)).resolves.toMatchObject({ status: 200 })
+    } finally {
+      readUser.mockRestore()
     }
   })
 })

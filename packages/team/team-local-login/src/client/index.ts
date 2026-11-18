@@ -1,6 +1,8 @@
 /** Browser account launcher for the Team Runner sidebar. */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-api-remotes/client'
+import type {} from '@deepseek-ai/dsh-client-connection/client'
 // Type-only: pulls ctx.locale and ctx.slots into the client Context.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -12,7 +14,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
 // Type-only: pulls ctx.uiWorkspace into the client Context.
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-import { ACCOUNT_PATH, LOGOUT_PATH, PASSWORD_PATH, PRODUCT_PATH, SIGNED_IN_PARAM } from '../paths.ts'
+import { ACCOUNT_PATH, LOGOUT_PATH, OPEN_PATH, PASSWORD_PATH, PRODUCT_PATH, SIGNED_IN_PARAM } from '../paths.ts'
 import { AssistantIdentity } from './AssistantIdentity.tsx'
 import { HeroGreeting } from './HeroGreeting.tsx'
 import { ProductVersionRow } from './ProductVersionRow.tsx'
@@ -35,7 +37,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 export const NS = 'team.account'
 
 /** Required browser services for the localized Settings launcher and the sign-in landing. */
-export const inject = ['slots', 'locale', 'uiWorkspace']
+export const inject = ['slots', 'locale', 'remote', 'uiWorkspace']
 
 /** Validate the intentionally small identity response from the local Host. */
 function isMemberIdentity(value: unknown): value is TeamMemberIdentity {
@@ -131,9 +133,39 @@ function landOnEmptyConversation(ctx: ClientContext): void {
   window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
 }
 
+/** Recheck the local sign-in on credential changes and after reconnecting. */
+function watchSignIn(ctx: ClientContext): void {
+  ctx.effect(() => {
+    const controller = new AbortController()
+    let navigating = false
+    const check = (): void => {
+      if (navigating) return
+      void fetch(ACCOUNT_PATH.slice(1), { method: 'HEAD', credentials: 'same-origin', signal: controller.signal }).then(
+        (response) => {
+          if (response.status !== 401 || controller.signal.aborted || navigating) return
+          navigating = true
+          window.location.replace(OPEN_PATH)
+        },
+        (error: unknown) => {
+          if (!controller.signal.aborted) ctx.logger('team-local-login').debug('local sign-in check failed', error)
+        },
+      )
+    }
+    const offReset = ctx.on('connection/reset', check)
+    const offRecord = ctx.remote.$on('credentials/record-updated', check)
+    check()
+    return () => {
+      controller.abort()
+      offReset()
+      offRecord()
+    }
+  }, 'team-local-login: sign-in changes')
+}
+
 /** Register the localized account launcher into the Settings shell. */
 export function apply(ctx: ClientContext): void {
   landOnEmptyConversation(ctx)
+  watchSignIn(ctx)
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'team-local-login: account dictionaries')
   const operations = (): TeamAccountLauncherInjected => ({
     loadAccount,

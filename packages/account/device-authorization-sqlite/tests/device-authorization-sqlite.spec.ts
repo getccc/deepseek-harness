@@ -19,12 +19,14 @@ import {
   CredentialRefusedError,
   TransactionRefusedError,
   digestPublicKey,
+  hashSecret,
   newSecret,
   pkceChallenge,
   redeemSigningInput,
   refreshSigningInput,
   type DeviceAuthorization,
   type IssuedCredential,
+  type RefreshRotationRequest,
   type StartRequest,
   type TransactionId,
 } from '@deepseek-ai/dsh-device-authorization'
@@ -99,6 +101,17 @@ async function bind(
     protocolVersion: PROTOCOL,
   })
   return { id: started.transactionId, credential }
+}
+
+/** Sign a rotation to a locally held successor. */
+function rotation(credential: Pick<IssuedCredential, 'familyId' | 'refreshToken'>, next = newSecret()): RefreshRotationRequest {
+  const nextRefreshTokenHash = hashSecret(next)
+  return {
+    familyId: credential.familyId,
+    refreshToken: credential.refreshToken,
+    nextRefreshTokenHash,
+    deviceSignature: device.signer(refreshSigningInput(credential.familyId, credential.refreshToken, nextRefreshTokenHash)),
+  }
 }
 
 beforeEach(async () => {
@@ -383,6 +396,39 @@ describe('refreshing', () => {
       deviceSignature: 'not-a-signature',
     })).rejects.toMatchObject({ reason: 'signature-mismatch' })
   })
+
+  it('acknowledges a repeated rotation without issuing credentials or extending expiry', async () => {
+    const { credential } = await bind()
+    const successor = newSecret()
+    const request = rotation(credential, successor)
+    const result = await auth.rotateRefresh(request)
+    expect(result.kind).toBe('rotated')
+    await expect(auth.rotateRefresh(request)).resolves.toEqual({ kind: 'committed', refreshExpiresAt: result.refreshExpiresAt })
+    await expect(auth.rotateRefresh(rotation({ familyId: credential.familyId, refreshToken: successor })))
+      .resolves.toMatchObject({ kind: 'rotated' })
+  })
+
+  it('requires the correct device proof to acknowledge a committed rotation', async () => {
+    const { credential } = await bind()
+    const request = rotation(credential)
+    const invalid = { ...request, deviceSignature: 'not-a-signature' }
+    await expect(auth.rotateRefresh(invalid)).rejects.toMatchObject({ reason: 'signature-mismatch' })
+    await auth.rotateRefresh(request)
+    await expect(auth.rotateRefresh(invalid)).rejects.toMatchObject({ reason: 'signature-mismatch' })
+    await expect(auth.rotateRefresh(request)).resolves.toMatchObject({ kind: 'committed' })
+
+    await auth.revokeFamily(credential.familyId)
+    await expect(auth.rotateRefresh(request)).rejects.toMatchObject({ reason: 'revoked' })
+  })
+
+  it('revokes the family if a spent token is presented for a different rotation', async () => {
+    const { credential } = await bind()
+    const request = rotation(credential)
+    await auth.rotateRefresh(request)
+    await expect(auth.rotateRefresh(rotation(credential))).rejects.toMatchObject({ reason: 'reused' })
+    await expect(auth.rotateRefresh(request)).rejects.toMatchObject({ reason: 'revoked' })
+    expect(await auth.verifyAccessToken(credential.accessToken)).toBeUndefined()
+  })
 })
 
 describe('revoking', () => {
@@ -475,6 +521,7 @@ describe('opening a database', () => {
   it('stamps the application id and schema version', () => {
     const db = new DatabaseSync(path)
     applySchema(db)
+    applySchema(db)
     expect((db.prepare('PRAGMA application_id').get() as { application_id: number }).application_id)
       .toBe(DEVICE_AUTHORIZATION_SQLITE_APPLICATION_ID)
     expect((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version).toBe(SCHEMA_VERSION)
@@ -488,12 +535,94 @@ describe('opening a database', () => {
     db.close()
   })
 
-  it('refuses a database written with any other released schema', () => {
+  it('refuses to load an unsupported schema', async () => {
     const db = new DatabaseSync(path)
     db.exec(`PRAGMA application_id = ${DEVICE_AUTHORIZATION_SQLITE_APPLICATION_ID}`)
     db.exec('PRAGMA user_version = 1')
-    expect(() => { applySchema(db) }).toThrow(/not supported by this build/u)
     db.close()
+    const opened = new Context()
+    try {
+      await expect(opened.plugin(SqliteDeviceAuthorization, { ...BASE, path }).await())
+        .rejects.toThrow(/not supported by this build/u)
+    } finally {
+      await opened.fiber.dispose()
+    }
+  })
+
+  it('opens a v2 database and rotates its existing credential after migration', async () => {
+    const opened = new Context()
+    await opened.plugin(SqliteDeviceAuthorization, { ...BASE, path }).await()
+    let credential: IssuedCredential
+    try {
+      ({ credential } = await bind(opened.deviceAuthorization))
+    } finally {
+      await opened.fiber.dispose()
+    }
+
+    const db = new DatabaseSync(path)
+    try {
+      db.exec('ALTER TABLE refresh_token DROP COLUMN successor_hash; PRAGMA user_version = 2')
+    } finally {
+      db.close()
+    }
+
+    const upgraded = new Context()
+    await upgraded.plugin(SqliteDeviceAuthorization, { ...BASE, path }).await()
+    try {
+      expect(await upgraded.deviceAuthorization.verifyAccessToken(credential.accessToken)).toMatchObject({ principalId: alice })
+      await expect(upgraded.deviceAuthorization.rotateRefresh(rotation(credential))).resolves.toMatchObject({ kind: 'rotated' })
+    } finally {
+      await upgraded.fiber.dispose()
+    }
+  })
+
+  it.each(['ABORT', 'ROLLBACK'])('preserves the unspent credential when SQLite fails issuance with %s', async (action) => {
+    const opened = new Context()
+    await opened.plugin(SqliteDeviceAuthorization, { ...BASE, path }).await()
+    const db = new DatabaseSync(path)
+    try {
+      const { credential } = await bind(opened.deviceAuthorization)
+      const request = {
+        familyId: credential.familyId,
+        refreshToken: credential.refreshToken,
+        deviceSignature: device.signer(refreshSigningInput(credential.familyId, credential.refreshToken)),
+      }
+      db.exec(`CREATE TRIGGER reject_access BEFORE INSERT ON access_token
+                BEGIN SELECT RAISE(${action}, 'access token write failed'); END`)
+      await expect(opened.deviceAuthorization.refresh(request)).rejects.toThrow('access token write failed')
+      expect(db.prepare('SELECT COUNT(*) AS count FROM refresh_token').get()).toMatchObject({ count: 1 })
+      db.exec('DROP TRIGGER reject_access')
+      const next = await opened.deviceAuthorization.refresh(request)
+      expect(await opened.deviceAuthorization.verifyAccessToken(next.accessToken)).toMatchObject({ principalId: alice })
+    } finally {
+      db.close()
+      await opened.fiber.dispose()
+    }
+  })
+
+  it('leaves a confirmed code usable when credential issuance rolls back', async () => {
+    const opened = new Context()
+    await opened.plugin(SqliteDeviceAuthorization, { ...BASE, path }).await()
+    const service = opened.deviceAuthorization
+    const db = new DatabaseSync(path)
+    try {
+      const started = await service.start(request())
+      const { code } = await service.confirm(started.transactionId, { orgId, userId: alice, authenticationId: 'session:s' })
+      const redemption = {
+        transactionId: started.transactionId, code, pkceVerifier: verifier, callbackUri: CALLBACK,
+        protocolVersion: PROTOCOL, deviceSignature: device.signer(redeemSigningInput(started.transactionId, code)),
+      }
+      db.exec(`CREATE TRIGGER reject_access BEFORE INSERT ON access_token
+                BEGIN SELECT RAISE(ABORT, 'access token write failed'); END`)
+      await expect(service.redeem(redemption)).rejects.toThrow('access token write failed')
+      expect(await service.listDevices(orgId)).toHaveLength(0)
+      db.exec('DROP TRIGGER reject_access')
+      const credential = await service.redeem(redemption)
+      expect(await service.verifyAccessToken(credential.accessToken)).toMatchObject({ principalId: alice })
+    } finally {
+      db.close()
+      await opened.fiber.dispose()
+    }
   })
 
   it('refuses a confirmed transaction that names no account', () => {
