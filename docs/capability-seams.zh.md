@@ -20,6 +20,8 @@ flowchart LR
   pkg_experimental_client_ui_forge["experimental-client-ui-forge"]
   svc_forgePanel["ctx.forgePanel<br/>Forge panel Remote"]
   svc_forgeSession["ctx.forgeSession<br/>Session change request bindings"]
+  pkg_deepseek_chat_import["deepseek-chat-import"]
+  svc_deepseekChatImport["ctx.deepseekChatImport<br/>DeepSeek chat export import"]
   pkg_headless["headless"]
   svc_headlessStartup["ctx.headlessStartup<br/>Headless invocation options"]
   pkg_plugin_recommendations["plugin-recommendations"]
@@ -444,6 +446,7 @@ flowchart LR
   pkg_credentials_local --> svc_credentials
   pkg_cua --> svc_cuaAccess
   pkg_deepseek_account --> svc_deepseekAccount
+  pkg_deepseek_chat_import --> svc_deepseekChatImport
   pkg_deepseek_llm_api_extensions --> svc_deepseekLlmApiExtensions
   pkg_device_authorization --> svc_deviceAuthorization
   pkg_device_authorization_sqlite --> svc_deviceAuthorization
@@ -793,6 +796,7 @@ flowchart LR
 | `ctx.forge` | `seam` | [`experimental-forge`](../packages/experimental/forge) | [`experimental-forge-github`](../packages/experimental/forge-github) | [`experimental-forge-session`](../packages/experimental/forge-session), [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | 提供方识别远端和变更请求 URL，按来源分支查找变更请求并批量读取状态。同一变更请求的观察者共用一个轮询循环。 |
 | `ctx.forgePanel` | `service` | [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | - | - | 为每个关注的 Session 推送面板状态，其中包含按 Session 权限执行的 Git 检查、识别出的代码托管服务及其登录状态，以及已绑定的变更请求与轮询状态。 |
 | `ctx.forgeSession` | `service` | [`experimental-forge-session`](../packages/experimental/forge-session) | - | [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | Session 投影从 shell 结果和绑定记录中得出绑定关系，并向客户端发布 URL。推送结果触发来源分支查找，Session 观察者通过 forge 注册表轮询已绑定变更请求的状态。 |
+| `ctx.deepseekChatImport` | `service` | [`deepseek-chat-import`](../packages/experimental/deepseek-chat-import) | - | - | - | 提供仅限所有者使用的上传路由，将 DeepSeek 导出文件中的对话分别导入为会话，并提供浏览器预检所用的上传上限。 |
 | `ctx.headlessStartup` | `core` | [`headless`](../packages/bundle/headless) | - | [`headless`](../packages/bundle/headless) | - | 为 headless 运行器及其沙箱策略配置提供已解析的任务和运行选项。 |
 | `ctx.pluginRecommendations` | `service` | [`plugin-recommendations`](../packages/experimental/plugin-recommendations) | - | [`client-ui-plugin-recommendations`](../packages/experimental/client-ui-plugin-recommendations) | - | 读取官方插件卡片的当前目录文案。用户点击后，通过 profile 插件管理器启用该插件。 |
 | `ctx.accountStore` | `seam` | [`account-store`](../packages/account/account-store) | [`account-store-sqlite`](../packages/account/account-store-sqlite) | [`account-auth-password`](../packages/account/account-auth-password), [`access-control-sqlite`](../packages/access/access-control-sqlite), [`team-admin-api`](../packages/team/team-admin-api), [`team-control-plane-http`](../packages/team/team-control-plane-http), [`team-shell`](../packages/team/team-shell) | - | 只存在于服务端：由 Control Plane 组合，任何 Runner 都不挂载它。它同时持有每一份授权缓存据以作 Key 的组织策略修订号。 |

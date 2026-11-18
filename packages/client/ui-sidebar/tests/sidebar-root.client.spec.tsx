@@ -10,7 +10,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import type {
   SidebarFooterActionOwnerProps, SidebarPanelMetadata, SidebarRootComponentProps, SidebarSectionOwnerProps,
-  SidebarSettingsOwnerProps,
+  SidebarSessionActionOwnerProps, SidebarSettingsOwnerProps,
 } from '../src/client/contract/slots.ts'
 import { HeaderLeadingControls, type HeaderLeadingControlsProps } from '../src/client/HeaderLeadingControls.tsx'
 import { SidebarRoot } from '../src/client/SidebarRoot.tsx'
@@ -66,6 +66,8 @@ function mountShell({ collapsed = false, width = 300, drawer = false, shortcuts 
   let recentOwner: SidebarSectionOwnerProps | undefined
   let settingsOwner: SidebarSettingsOwnerProps | undefined
   let footerActionOwner: SidebarFooterActionOwnerProps | undefined
+  let sessionActionOwner: SidebarSessionActionOwnerProps | undefined
+  let sessionActionChildren: ReactNode
   const brandMark = <span data-testid="custom-brand-mark">M</span>
   const brandName = <span data-testid="custom-brand-name">Custom Brand</span>
   let current = { collapsed, width, drawer }
@@ -82,7 +84,8 @@ function mountShell({ collapsed = false, width = 300, drawer = false, shortcuts 
       startSession={startSession} startChat={startChat} toggleSidebar={toggleSidebar} trackEntryClick={trackEntryClick} t={t}
       renderSlot={((
         key: string,
-        owner: SidebarFooterActionOwnerProps | SidebarSectionOwnerProps | SidebarSettingsOwnerProps,
+        owner: SidebarFooterActionOwnerProps | SidebarSectionOwnerProps | SidebarSessionActionOwnerProps | SidebarSettingsOwnerProps,
+        opts?: { children?: ReactNode },
       ) => {
         if (key === 'sidebar.brand.mark') return brandMark
         if (key === 'sidebar.brand.name') return brandName
@@ -98,6 +101,11 @@ function mountShell({ collapsed = false, width = 300, drawer = false, shortcuts 
         if (key === 'sidebar.footer.action') {
           footerActionOwner = owner
           return <div data-testid="footer-action-seat" data-wide={owner.wide} />
+        }
+        if (key === 'sidebar.session.action') {
+          sessionActionOwner = owner
+          sessionActionChildren = opts?.children
+          return <>{opts?.children}<div data-testid="session-action-seat" data-wide={owner.wide} /></>
         }
         regionOwner = owner as SidebarSectionOwnerProps
         return <div data-testid="region" data-wide={owner.wide}>{content}</div>
@@ -126,6 +134,11 @@ function mountShell({ collapsed = false, width = 300, drawer = false, shortcuts 
       if (footerActionOwner === undefined) throw new Error('footer action owner not rendered')
       return footerActionOwner
     },
+    sessionActionOwner: () => {
+      if (sessionActionOwner === undefined) throw new Error('session action owner not rendered')
+      return sessionActionOwner
+    },
+    sessionActionChildren: () => sessionActionChildren,
     rerender(next: Partial<typeof current>) {
       current = { ...current, ...next }
       view.rerender(root())
@@ -234,6 +247,10 @@ describe('SidebarRoot shell', () => {
     // The settings seat rides the same wide flag (ui-settings renders the row).
     expect(b.settingsOwner().wide).toBe(true)
     expect(b.footerActionOwner().wide).toBe(true)
+    expect(b.sessionActionOwner().wide).toBe(true)
+    expect(b.sessionActionChildren()).toBeTruthy()
+    const newWorkTask = screen.getAllByRole('button', { name: 'New work task' }).at(-1)
+    expect(newWorkTask?.nextElementSibling).toBe(screen.getByTestId('session-action-seat'))
     // Expanded: the request is a no-op (no accidental collapse).
     b.regionOwner().expandSidebar()
     expect(b.toggleSidebar).not.toHaveBeenCalled()
@@ -250,6 +267,7 @@ describe('SidebarRoot shell', () => {
     expect(b.regionOwner().wide).toBe(false)
     expect(b.recentOwner().wide).toBe(false)
     expect(b.footerActionOwner().wide).toBe(false)
+    expect(b.sessionActionOwner().wide).toBe(false)
     expect(screen.getByTestId('region')).toBeTruthy()
     // Rail entries keep only their accessible names.
     expect(screen.getByRole('button', { name: 'New chat' }).textContent).toBe('')

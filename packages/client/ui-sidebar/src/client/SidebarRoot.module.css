@@ -364,6 +364,22 @@
   gap: 2px;
 }
 
+.sessionActionRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sessionActionRow .panelRow {
+  min-width: 0;
+}
+
+.collapsed .sessionActionRow {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
 .scrollArea > .panelList {
   margin-bottom: 8px;
 }

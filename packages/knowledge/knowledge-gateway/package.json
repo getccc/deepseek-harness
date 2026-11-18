@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-knowledge-gateway",
   "description": "Governed knowledge gateway seam (ctx.knowledgeGateway) for the DeepSeek Harness Control Plane — the durable catalog an administrator reads, and the authorized directory and search a Runner reaches",
-  "version": "0.2.2-rc.2",
+  "version": "0.2.2-rc.4",
   "publishConfig": {
     "access": "public"
   },

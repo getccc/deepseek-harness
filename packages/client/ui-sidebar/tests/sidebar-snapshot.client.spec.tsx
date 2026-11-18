@@ -67,6 +67,16 @@ describe('sidebar shell snapshots', () => {
     await runtime.dispose()
   })
 
+  it('renders New work task through the unoccupied session-action slot', async () => {
+    const { runtime } = await bench({ locale: 'en' })
+    const slot = runtime.renderSlot('sidebar', { collapsed: false, width: 300, drawer: false })
+    const layer = slot.container.querySelector('[data-slot="sidebar.session.action"]')
+    expect(layer?.children).toHaveLength(1)
+    expect(layer?.firstElementChild?.getAttribute('aria-label')).toBe('New work task')
+    expect(layer?.firstElementChild?.tagName).toBe('BUTTON')
+    await runtime.dispose()
+  })
+
   it('renders the collapsed rail after the crossfade settles, in place', async () => {
     const { runtime } = await bench({ locale: 'en' })
     const slot = runtime.renderSlot('sidebar', { drawer: false, collapsed: false, width: 300 })

@@ -2,25 +2,11 @@ import { IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, Ic
 import { SessionMenu } from './session-actions/SessionMenu.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 /**
- * Workspace plugin, browser half. Three registrations: WorkspaceBrowser
- * fills the sidebar shell's `sidebar.workspaces` hole (the whole browsing
- * region), RecentBrowser fills its `sidebar.recent` hole (the Recent list
- * below the tree, sharing the browser's viewing store instance), and
- * WorkspacePicker fills the conversation hero's picker hole
- * (`conversation.hero.workspace` — both hero forms). All read real Host
- * Workspaces through the global useWorkspaces hook; the browser and picker
- * each declare their own `single` directory-flow child hole for the composed
- * picker package's client half. WorkspaceBrowser additionally declares the
- * two Session row action lists, and this apply registers the shipped
- * actions — pin, rename, fork, archive, copy ID — into them the way any client
- * plugin would, each with its own behavior, plus the dialogs and the
- * row-action notice into `shell.overlay` (see the contract module doc). It
- * also declares two Session-row seats: the leading decoration a row renders
- * only while its own primary state is idle, and the section the row's hover
- * card renders between its relative time and its trailing status line. The
- * Recent list's rows render those four seats through the browser entry's
- * `renderSlot`, shared while the browser is mounted. Export discipline:
- * packages/client/AGENTS.md.
+ * Workspace plugin, browser half. The Workspace and Recent sections share
+ * viewing state, and Recent rows use the Workspace browser's Session row
+ * slots while it is mounted. The Workspace browser, hero picker, and
+ * `workspace.picker` Factory each own a directory-flow slot for the composed
+ * directory chooser. See the slot declarations for their inputs.
  */
 import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
 import type { Context } from '@deepseek-ai/cordis'
@@ -45,10 +31,10 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 // Type-only: pulls the Session root standard-hook merge.
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import {
-  type ArchiveSessionInjected, type ForkSessionInjected, menuOpenStateFactory, type PinSessionInjected,
-  type RecentBrowserInjected, type WorkspaceActionRequest, type SessionArchiveConfirmInjected, type SessionArchiveConfirmRequest,
-  type RenameSessionInjected, type RowToast, type RowToastInjected, type RowToastState, type SessionRenameDialogInjected,
-  type SessionIdInjected, type SessionRowSeats, type WorkspaceBrowserInjected, type WorkspacePickerInjected,
+  type ArchiveSessionInjected, type DirectoryFlowSlotName, type ForkSessionInjected, menuOpenStateFactory, type PinSessionInjected,
+  type RecentBrowserInjected, type RenameSessionInjected, type RowToast, type RowToastInjected, type RowToastState,
+  type SessionArchiveConfirmInjected, type SessionArchiveConfirmRequest, type SessionIdInjected, type SessionRenameDialogInjected,
+  type SessionRowSeats, type WorkspaceActionRequest, type WorkspaceBrowserInjected, type WorkspacePickerInjected,
 } from './contract/slots.ts'
 import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from './shortcuts.ts'
 import { UiWorkspaceService } from './navigation.ts'
@@ -62,7 +48,7 @@ import { PinSessionRowButton } from './session-actions/PinSession.tsx'
 import { SessionRenameDialog } from './session-actions/RenameSession.tsx'
 import { RowActionToast } from './session-actions/RowActionToast.tsx'
 import { registerToasts } from './toast/register.ts'
-import { WorkspacePicker } from './WorkspacePicker.tsx'
+import { WorkspacePicker, WorkspacePickerFactory } from './WorkspacePicker.tsx'
 import { en, ja, es, fr, de, ru, pt, zh, type WorkspaceKey } from './locales.ts'
 
 export type { StartSessionOptions, UiWorkspace } from './navigation.ts'
@@ -72,7 +58,7 @@ export type {
   SessionRowSeats, UseMenuOpenState, WorkspaceBrowserInjected,
   SessionRowScheduleOwnerProps,
   WorkspaceBrowserProps,
-  WorkspacePickerInjected, WorkspacePickerProps,
+  WorkspacePickerInjected, WorkspacePickerInput, WorkspacePickerProps,
 } from './contract/slots.ts'
 export type { WorkspaceKey } from './locales.ts'
 
@@ -182,7 +168,7 @@ export function apply(ctx: Context): void {
 
   // Stable per-surface occupancy sources (the renderer's hook cache keys by
   // source identity): true while the surface's directory-flow hole is filled.
-  const flowSource = (hole: 'sidebar.workspaces.directoryFlow' | 'conversation.hero.workspace.directoryFlow'): HostObservable<boolean> => ({
+  const flowSource = (hole: DirectoryFlowSlotName): HostObservable<boolean> => ({
     getSnapshot: () => ctx.slots.entries(hole).length > 0,
     subscribe: listener => ctx.slots.subscribe(hole, listener),
   })
@@ -192,6 +178,7 @@ export function apply(ctx: Context): void {
     subscribe: listener => ctx.on('connection/reset', listener),
   }
   const pickerFlowSource = flowSource('conversation.hero.workspace.directoryFlow')
+  const factoryFlowSource = flowSource('workspace.picker.directoryFlow')
   const openSession: WorkspaceBrowserInjected['open'] = (sessionId) => {
     uiWorkspace.openSession(sessionId)
   }
@@ -374,9 +361,9 @@ export function apply(ctx: Context): void {
     notifyArchivedNotOpenable,
     hooks: { rowSeats, contextMenuTarget: ctx.contextMenus.active },
   })
-  const pickerInjected = (): WorkspacePickerInjected => ({
+  const pickerInjected = (directoryFlow: HostObservable<boolean>) => (): WorkspacePickerInjected => ({
     createWorkspace: input => workspaces.create(input),
-    hooks: { directoryFlow: pickerFlowSource },
+    hooks: { directoryFlow },
   })
   // Each registration declares its owned children in the same call; slot
   // injection follows both the owner and declaration HMR lifetimes.
@@ -438,11 +425,20 @@ export function apply(ctx: Context): void {
     {
       name: 'conversation.hero.workspace',
       children: { 'conversation.hero.workspace.directoryFlow': { kind: 'single', scope: 'root' } },
-      inject: pickerInjected,
+      inject: pickerInjected(pickerFlowSource),
       locale: NS,
     },
     WorkspacePicker,
   ))
+  // The reusable picker depends on no other declaration, so the definition
+  // and its directory-flow hole live for this plugin's lifetime.
+  ctx.slots.registerFactory({
+    name: 'workspace.picker',
+    scope: 'root',
+    children: { 'workspace.picker.directoryFlow': { kind: 'single', scope: 'root' } },
+    inject: pickerInjected(factoryFlowSource),
+    locale: NS,
+  }, WorkspacePickerFactory)
 }
 
 /**

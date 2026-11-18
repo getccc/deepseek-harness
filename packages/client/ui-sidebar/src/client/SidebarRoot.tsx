@@ -382,14 +382,20 @@ export function SidebarRoot({
           then a chat with no Workspace. Same row style as the panel rows. */}
       {canStartSession && (
         <div className={css.panelList}>
-          <ActionRow
-            name={t('work.new.label')}
-            label={t('work.new')}
-            icon={<IconFolderOpenOutlineRegular size={wide ? 16 : 18} />}
-            wide={wide}
-            shortcut={newShortcut}
-            onClick={openNewSession}
-          />
+          <div className={css.sessionActionRow}>
+            {renderSlot('sidebar.session.action', { wide }, {
+              children: (
+                <ActionRow
+                  name={t('work.new.label')}
+                  label={t('work.new')}
+                  icon={<IconFolderOpenOutlineRegular size={wide ? 16 : 18} />}
+                  wide={wide}
+                  shortcut={newShortcut}
+                  onClick={openNewSession}
+                />
+              ),
+            })}
+          </div>
           <ActionRow
             name={t('chat.new.label')}
             label={t('chat.new')}

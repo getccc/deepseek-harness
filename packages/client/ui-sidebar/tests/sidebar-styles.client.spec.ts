@@ -26,6 +26,13 @@ function declarations(selector: string): Map<string, string> | undefined {
 }
 
 describe('SidebarRoot.module.css', () => {
+  it('lays out session actions beside New work task when wide and below it in the rail', () => {
+    expect(declarations('.sessionActionRow')?.get('display')).toBe('flex')
+    expect(declarations('.sessionActionRow .panelRow')?.get('min-width')).toBe('0')
+    expect(declarations('.collapsed .sessionActionRow')?.get('flex-direction')).toBe('column')
+    expect(declarations('.collapsed .sessionActionRow')?.get('align-items')).toBe('flex-start')
+  })
+
   it('uses a compact expanded navigation gap without shrinking the collapsed rail spacing', () => {
     expect(declarations('.panelList')?.get('gap')).toBe('2px')
     expect(declarations('.panelList')?.get('margin-bottom')).toBeUndefined()

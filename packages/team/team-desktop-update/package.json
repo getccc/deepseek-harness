@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-team-desktop-update",
   "description": "Desktop update control: the sidebar member-row action over the desktop shell's update bridge",
-  "version": "0.2.2-rc.2",
+  "version": "0.2.2-rc.4",
   "publishConfig": {
     "access": "public"
   },

@@ -36,24 +36,33 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
     <div
       class="panelList"
     >
-      <button
-        aria-label="New work task"
-        class="panelRow"
-        type="button"
+      <div
+        class="sessionActionRow"
       >
-        <span
-          aria-hidden="true"
-          class="panelGlyph"
+        <div
+          data-slot="sidebar.session.action"
+          style="display: contents;"
         >
-          <svg
-            aria-hidden="true"
-            data-content="4c84f123"
-            data-icon="dsw-icon-folder-open-outline-regular"
-            height="18"
-            width="18"
-          />
-        </span>
-      </button>
+          <button
+            aria-label="New work task"
+            class="panelRow"
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+              class="panelGlyph"
+            >
+              <svg
+                aria-hidden="true"
+                data-content="4c84f123"
+                data-icon="dsw-icon-folder-open-outline-regular"
+                height="18"
+                width="18"
+              />
+            </span>
+          </button>
+        </div>
+      </div>
       <button
         aria-label="New chat"
         class="panelRow"
@@ -194,29 +203,38 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
     <div
       class="panelList"
     >
-      <button
-        aria-label="New work task"
-        class="panelRow"
-        type="button"
+      <div
+        class="sessionActionRow"
       >
-        <span
-          aria-hidden="true"
-          class="panelGlyph"
+        <div
+          data-slot="sidebar.session.action"
+          style="display: contents;"
         >
-          <svg
-            aria-hidden="true"
-            data-content="4c84f123"
-            data-icon="dsw-icon-folder-open-outline-regular"
-            height="16"
-            width="16"
-          />
-        </span>
-        <span
-          class="panelTitle wide"
-        >
-          New work task
-        </span>
-      </button>
+          <button
+            aria-label="New work task"
+            class="panelRow"
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+              class="panelGlyph"
+            >
+              <svg
+                aria-hidden="true"
+                data-content="4c84f123"
+                data-icon="dsw-icon-folder-open-outline-regular"
+                height="16"
+                width="16"
+              />
+            </span>
+            <span
+              class="panelTitle wide"
+            >
+              New work task
+            </span>
+          </button>
+        </div>
+      </div>
       <button
         aria-label="New chat"
         class="panelRow"
@@ -343,24 +361,33 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
     <div
       class="panelList"
     >
-      <button
-        aria-label="New work task"
-        class="panelRow"
-        type="button"
+      <div
+        class="sessionActionRow"
       >
-        <span
-          aria-hidden="true"
-          class="panelGlyph"
+        <div
+          data-slot="sidebar.session.action"
+          style="display: contents;"
         >
-          <svg
-            aria-hidden="true"
-            data-content="4c84f123"
-            data-icon="dsw-icon-folder-open-outline-regular"
-            height="18"
-            width="18"
-          />
-        </span>
-      </button>
+          <button
+            aria-label="New work task"
+            class="panelRow"
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+              class="panelGlyph"
+            >
+              <svg
+                aria-hidden="true"
+                data-content="4c84f123"
+                data-icon="dsw-icon-folder-open-outline-regular"
+                height="18"
+                width="18"
+              />
+            </span>
+          </button>
+        </div>
+      </div>
       <button
         aria-label="New chat"
         class="panelRow"
@@ -501,29 +528,38 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, entry 
     <div
       class="panelList"
     >
-      <button
-        aria-label="New work task"
-        class="panelRow"
-        type="button"
+      <div
+        class="sessionActionRow"
       >
-        <span
-          aria-hidden="true"
-          class="panelGlyph"
+        <div
+          data-slot="sidebar.session.action"
+          style="display: contents;"
         >
-          <svg
-            aria-hidden="true"
-            data-content="4c84f123"
-            data-icon="dsw-icon-folder-open-outline-regular"
-            height="16"
-            width="16"
-          />
-        </span>
-        <span
-          class="panelTitle wide"
-        >
-          New work task
-        </span>
-      </button>
+          <button
+            aria-label="New work task"
+            class="panelRow"
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+              class="panelGlyph"
+            >
+              <svg
+                aria-hidden="true"
+                data-content="4c84f123"
+                data-icon="dsw-icon-folder-open-outline-regular"
+                height="16"
+                width="16"
+              />
+            </span>
+            <span
+              class="panelTitle wide"
+            >
+              New work task
+            </span>
+          </button>
+        </div>
+      </div>
       <button
         aria-label="New chat"
         class="panelRow"
@@ -670,29 +706,38 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
     <div
       class="panelList"
     >
-      <button
-        aria-label="新建工作任务"
-        class="panelRow"
-        type="button"
+      <div
+        class="sessionActionRow"
       >
-        <span
-          aria-hidden="true"
-          class="panelGlyph"
+        <div
+          data-slot="sidebar.session.action"
+          style="display: contents;"
         >
-          <svg
-            aria-hidden="true"
-            data-content="4c84f123"
-            data-icon="dsw-icon-folder-open-outline-regular"
-            height="16"
-            width="16"
-          />
-        </span>
-        <span
-          class="panelTitle wide"
-        >
-          新工作任务
-        </span>
-      </button>
+          <button
+            aria-label="新建工作任务"
+            class="panelRow"
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+              class="panelGlyph"
+            >
+              <svg
+                aria-hidden="true"
+                data-content="4c84f123"
+                data-icon="dsw-icon-folder-open-outline-regular"
+                height="16"
+                width="16"
+              />
+            </span>
+            <span
+              class="panelTitle wide"
+            >
+              新工作任务
+            </span>
+          </button>
+        </div>
+      </div>
       <button
         aria-label="新建对话"
         class="panelRow"

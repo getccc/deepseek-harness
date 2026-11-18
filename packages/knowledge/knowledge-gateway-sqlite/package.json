@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-knowledge-gateway-sqlite",
   "description": "SQLite-backed governed knowledge gateway for the DeepSeek Harness Control Plane — durable catalog, synchronization against an upstream source, per-resource authorization, and audit",
-  "version": "0.2.2-rc.2",
+  "version": "0.2.2-rc.4",
   "publishConfig": {
     "access": "public"
   },
