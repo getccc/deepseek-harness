@@ -210,6 +210,7 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // The glob covers whichever sheets a package emits; sourcemaps stay
   // unpublished, as everywhere else in the repository.
   '@deepseek-ai/dsh-client-ui-primitives': ['lib/**/*.css'],
+  '@deepseek-ai/dsh-team-control-plane': ['cloud-members.patch.yml'],
   '@deepseek-ai/dsh-team-control-plane-http': ['lib/*.js'],
   '@deepseek-ai/dsh-team-agent-apps': ['lib/*.js'],
   '@deepseek-ai/dsh-client-ui-dockkit': ['lib/**/*.css'],

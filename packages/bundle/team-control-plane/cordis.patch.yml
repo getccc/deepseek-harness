@@ -212,6 +212,12 @@
         path: !!js dshHomePath('control-plane', 'gmo.sqlite')
         defaultResultPageSize: 20
 
+    - id: team-agent-apps
+      name: '@deepseek-ai/dsh-team-agent-apps'
+      inject: [teamControlPlaneStartup]
+      config:
+        path: !!js dshHomePath('control-plane', 'agent-apps.sqlite')
+
     # Published desktop releases. The store holds the signed manifests the
     # release machine produced; this deployment serves them and cannot sign
     # one of its own.

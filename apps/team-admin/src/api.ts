@@ -7,6 +7,8 @@
  */
 
 import type {
+  AgentApplication,
+  ApplicationDefinition,
   WireBiAccess,
   WireBiCatalog,
   WireGmoAccess,
@@ -32,6 +34,7 @@ import type {
 } from '@deepseek-ai/dsh-team-admin-api'
 
 export type {
+  AgentApplication, ApplicationDefinition,
   SecretCharacterClass, WireBiAccess, WireBiCatalog, WireBiProject, WireGmoAccess, WireGmoCatalog, WireGmoCategory,
   WireDepartment, WireDevice, WireGrant, WireKnowledgeAccess,
   WireKnowledgeBase, WireKnowledgeCatalog, WireMember, WireMenu, WireModel,
@@ -350,6 +353,23 @@ export const api = {
 
   /** The company model catalog. */
   models: (): Promise<WireModel[]> => call('GET', '/models'),
+  applications: (): Promise<{
+    apps: AgentApplication[]
+    permissions: Record<string, { manage: boolean; publish: boolean }>
+    tools: string[]
+    cloudOrigin: string | null
+  }> => call('GET', '/agent-apps'),
+  createApplication: (roleId: string, draft: ApplicationDefinition): Promise<AgentApplication> => call('POST', '/agent-apps', { roleId, draft }),
+  saveApplication: (id: string, generation: number, draft: ApplicationDefinition): Promise<AgentApplication> =>
+    call('PATCH', '/agent-apps/' + encodeURIComponent(id), { generation, draft }),
+  previewApplication: (id: string, generation: number): Promise<{ ticket: string; expiresAt: number }> =>
+    call('POST', '/agent-apps/' + encodeURIComponent(id) + '/preview', { generation }),
+  publishApplication: (id: string, generation: number, version?: number): Promise<AgentApplication> =>
+    call('POST', '/agent-apps/' + encodeURIComponent(id) + (version === undefined ? '/publish' : '/rollback'), { generation, version }),
+  updateApplicationAccess: (id: string, generation: number, roleId: string, enabled: boolean): Promise<AgentApplication> =>
+    call('POST', '/agent-apps/' + encodeURIComponent(id) + '/access', { generation, roleId, enabled }),
+  setApplicationPermission: (id: string, roleId: string, action: string, allowed: boolean): Promise<{ allowed: boolean }> =>
+    call('POST', '/agent-apps/' + encodeURIComponent(id) + '/permission', { roleId, action, allowed }),
   /** The governed knowledge catalog and how its source is doing. */
   knowledgeBases: (): Promise<WireKnowledgeCatalog> => call('GET', '/knowledge-bases'),
   /** Reconcile the catalog against the source and answer the result. */

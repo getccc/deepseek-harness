@@ -35,6 +35,7 @@
     "@deepseek-ai/dsh-device-authorization": "workspace:*",
     "@deepseek-ai/dsh-model-gateway": "workspace:*",
     "@deepseek-ai/dsh-quota": "workspace:*",
+    "@deepseek-ai/dsh-team-agent-apps": "workspace:*",
     "@deepseek-ai/dsh-team-browser-session": "workspace:*",
     "@deepseek-ai/dsh-team-console-menu": "workspace:*",
     "@deepseek-ai/dsh-team-release": "workspace:*",

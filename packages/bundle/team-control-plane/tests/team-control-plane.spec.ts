@@ -134,6 +134,7 @@ describe('dsh-team-control-plane bundle', () => {
       ['web-search-deepseek', '@deepseek-ai/dsh-web-search-deepseek'],
       ['web-search-gateway-http', '@deepseek-ai/dsh-web-search-gateway-http'],
       ['team-admin-api', '@deepseek-ai/dsh-team-admin-api'],
+      ['team-agent-apps', '@deepseek-ai/dsh-team-agent-apps'],
       ['team-admin-app', '@deepseek-ai/dsh-team-admin-app'],
     ] as const) {
       expect(mounted.get(id), id).toBe(name)
@@ -147,10 +148,10 @@ describe('dsh-team-control-plane bundle', () => {
     // across whatever directories it was launched from.
     //
     const stores = rows().filter(row => row.config?.['path'] !== undefined)
-    expect(stores).toHaveLength(11)
+    expect(stores).toHaveLength(12)
     for (const row of stores) {
       const expression = (row.config?.['path'] as { __jsExpr: string }).__jsExpr
-      expect(expression, row.id).toMatch(/^dshHomePath\('control-plane', '[a-z]+\.sqlite'\)$/u)
+      expect(expression, row.id).toMatch(/^dshHomePath\('control-plane', '[a-z]+(?:-[a-z]+)*\.sqlite'\)$/u)
     }
   })
 

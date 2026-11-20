@@ -11,6 +11,10 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
+import { APPLICATION_TOOLS, ApplicationRefusal } from '@deepseek-ai/dsh-team-agent-apps/protocol'
+import type {} from '@deepseek-ai/dsh-team-agent-apps'
+import { visibleApplications, writeApplication } from './applications.ts'
+export type { AgentApplication, ApplicationDefinition } from '@deepseek-ai/dsh-team-agent-apps/protocol'
 import z from '@deepseek-ai/schemastery'
 import {
   DuplicateRoleCodeError,
@@ -224,6 +228,8 @@ export interface Config {
    * than something the API infers from whatever the store happens to hold.
    */
   organizationId: string
+  /** Public HTTPS origin serving the application Chatbox, omitted for a same-origin reverse proxy. */
+  cloudPublicOrigin?: string
   /** How long a Control Plane session is honoured, in seconds. */
   sessionMaxAgeSeconds: number
   /**
@@ -239,6 +245,7 @@ export interface Config {
 /** Plugin config schema. */
 export const Config: z<Config> = z.object({
   organizationId: z.string().required(),
+  cloudPublicOrigin: z.string(),
   sessionMaxAgeSeconds: z.natural().min(1).default(43_200),
   secureCookie: z.boolean().default(true),
   maxRequestBodyBytes: z.natural().min(1).default(16 * 1024),
@@ -565,9 +572,19 @@ async function heldPermissions(
     resourceType: permission.resourceType,
     resourceId: adminResourceOf(permission.resourceType, orgId),
   })))
-  return PERMISSION_CATALOG
+  const held = PERMISSION_CATALOG
     .filter((_permission, index) => decisions[index]?.allowed === true)
     .map(permission => `${permission.resourceType}|${permission.action}`)
+  if (!held.includes('agent_app|agent.app.read')) {
+    for (const resource of await access.listResources(orgId, 'agent_app')) {
+      if (resource.externalRef !== orgId && (await access.authorize({ orgId, principalId, action: 'agent.app.read',
+        resourceType: 'agent_app', resourceId: resource.externalRef })).allowed) {
+        held.push('agent_app|agent.app.read')
+        break
+      }
+    }
+  }
+  return held
 }
 
 /**
@@ -599,6 +616,17 @@ export function apply(ctx: Context, config: Config): void {
     throw new Error('team-admin-api: organizationId must name the organization this Control Plane serves')
   }
   const organizationId = OrgId(config.organizationId)
+  const cloudOrigin = config.cloudPublicOrigin ? new URL(config.cloudPublicOrigin) : undefined
+  if (cloudOrigin && (cloudOrigin.origin !== config.cloudPublicOrigin ||
+    (cloudOrigin.protocol !== 'https:' && !(cloudOrigin.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(cloudOrigin.hostname))))) {
+    throw new Error('Configure a public HTTPS Chatbox origin or a loopback HTTP development origin.')
+  }
+  ctx.inject(['agentApps'], (apps: Context) => {
+    apps.effect(async () => {
+      await apps.accessControl.registerResource({ orgId: organizationId, type: 'agent_app', externalRef: organizationId, displayName: 'Application Agents' })
+      return () => {}
+    }, 'application Agent administration')
+  })
 
   ctx.effect(async () => {
     for (const [type, externalRef, displayName] of [
@@ -614,6 +642,7 @@ export function apply(ctx: Context, config: Config): void {
       // installed build exists to ask.
       [RELEASE_RESOURCE_TYPE, organizationId, RELEASE_RESOURCE_NAME],
       [USAGE_RESOURCE_TYPE, organizationId, 'Usage monitoring'],
+      ['cloud_tool', organizationId, 'Cloud document tools'],
     ] as const) {
       await ctx.accessControl.registerResource({ orgId: organizationId, type, externalRef, displayName })
     }
@@ -1169,6 +1198,14 @@ export function apply(ctx: Context, config: Config): void {
       json(res, 200, PERMISSION_CATALOG)
       return
     }
+    if (segments[0] === 'agent-apps' && segments.length === 1) {
+      const apps = ctx.get('agentApps')
+      if (!apps) { refuse(res, 404, 'not-found'); return }
+      const visible = await visibleApplications(ctx, org, signed.session.userId, apps.list(org))
+      if (!visible.apps.length && !await mayProceed(res, signed, 'agent.app.read', 'agent_app', org)) return
+      json(res, 200, { ...visible, tools: APPLICATION_TOOLS, cloudOrigin: cloudOrigin?.origin ?? null })
+      return
+    }
     if (segments[0] === 'overview' && segments.length === 1) {
       if (!await mayProceed(res, signed, 'organization.read', 'organization', org)) return
       json(res, 200, await readOverview(org))
@@ -1293,6 +1330,24 @@ export function apply(ctx: Context, config: Config): void {
     if (accepted === undefined) return
     const { signed, body } = accepted
     const org = signed.session.orgId
+
+    if (segments[0] === 'agent-apps') {
+      const operation = segments[2]
+      const action = operation === 'publish' || operation === 'rollback' ? 'agent.app.publish' : 'agent.app.manage'
+      if (!await mayProceed(res, signed, action, 'agent_app', segments[1] ?? org)) return
+      if (operation === 'permission' && !await mayProceed(res, signed, 'role.grant.manage', 'role', org)) return
+      if ((segments.length === 1 || operation === 'access') && !await mayProceed(res, signed, 'member.role.bind', 'member', org)) return
+      try {
+        const write = await writeApplication(ctx, org, method, segments.slice(1), body)
+        await record(write.action, signed, 'allowed', { resourceId: write.id })
+        json(res, 200, write.result)
+      } catch (error) {
+        if (!(error instanceof ApplicationRefusal)) throw error
+        const word = error.status === 409 ? 'conflict' : error.status === 404 ? 'not-found' : error.status === 403 ? 'forbidden' : 'malformed'
+        refuse(res, error.status, word, { detail: error.code })
+      }
+      return
+    }
 
     if (segments[0] === 'organization' && segments.length === 1 && method === 'PATCH') {
       if (!await mayProceed(res, signed, 'organization.settings.manage', 'organization', org)) return

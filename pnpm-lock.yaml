@@ -3617,6 +3617,9 @@ importers:
       '@deepseek-ai/dsh-cmdline':
         specifier: workspace:*
         version: link:../../boot/cmdline
+      '@deepseek-ai/dsh-credentials-local':
+        specifier: workspace:*
+        version: link:../../credentials/credentials-local
       '@deepseek-ai/dsh-device-authorization-sqlite':
         specifier: workspace:*
         version: link:../../account/device-authorization-sqlite
@@ -3656,6 +3659,9 @@ importers:
       '@deepseek-ai/dsh-team-admin-app':
         specifier: workspace:*
         version: link:../../team/team-admin-app
+      '@deepseek-ai/dsh-team-agent-apps':
+        specifier: workspace:*
+        version: link:../../team/team-agent-apps
       '@deepseek-ai/dsh-team-console-menu-sqlite':
         specifier: workspace:*
         version: link:../../team/team-console-menu-sqlite
@@ -19040,6 +19046,9 @@ importers:
       '@deepseek-ai/dsh-quota':
         specifier: workspace:*
         version: link:../../access/quota
+      '@deepseek-ai/dsh-team-agent-apps':
+        specifier: workspace:*
+        version: link:../team-agent-apps
       '@deepseek-ai/dsh-team-browser-session':
         specifier: workspace:*
         version: link:../team-browser-session

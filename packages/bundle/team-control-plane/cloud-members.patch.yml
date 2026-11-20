@@ -1,0 +1,26 @@
+# Apply after the organization's resource configuration. Sites using their own
+# credentials provider can disable cloud-local-credentials in the final patch.
+- insert:
+    - id: cloud-local-credentials
+      name: '@deepseek-ai/dsh-credentials-local'
+      inject: [teamControlPlaneStartup]
+      config:
+        path: !!js dshHomePath('control-plane', 'credentials.yml')
+        watch: false
+
+- id: team-control-plane-http
+  config:
+    organizationId: !!js process.env.DSH_TEAM_ORGANIZATION_ID
+    pathPrefix: /team/device
+    maxRequestBodyBytes: 16384
+    cloud:
+      serviceCredentialRef: DSH_CLOUD_SERVICE_SECRET
+      sessionTtlMs: 43200000
+
+- id: team-admin-api
+  config:
+    organizationId: !!js process.env.DSH_TEAM_ORGANIZATION_ID
+    cloudPublicOrigin: !!js process.env.DSH_CLOUD_PUBLIC_ORIGIN
+    sessionMaxAgeSeconds: 43200
+    secureCookie: true
+    maxRequestBodyBytes: 16384

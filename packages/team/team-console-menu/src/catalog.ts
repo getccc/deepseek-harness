@@ -183,6 +183,11 @@ export const SHIPPED_CONSOLE_MENUS: readonly ShippedConsoleMenu[] = [
     sortOrder: 5,
   },
   {
+    key: 'agent-apps', parentKey: 'resources', name: 'Application Agents', labelKey: 'nav.agentApps',
+    kind: 'menu', routePath: '/resources/agent-apps', componentPath: 'resources/AgentAppsPage',
+    permission: 'agent_app|agent.app.read', icon: 'appstore', sortOrder: 8,
+  },
+  {
     key: 'release-staged',
     parentKey: 'resources',
     name: 'Staged releases',

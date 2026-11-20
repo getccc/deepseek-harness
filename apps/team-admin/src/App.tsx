@@ -51,6 +51,7 @@ import { GmoCategories } from './pages/GmoCategories.tsx'
 import { Releases } from './pages/Releases.tsx'
 import { Plugins } from './pages/Plugins.tsx'
 import { KnowledgeBases } from './pages/KnowledgeBases.tsx'
+import { AgentApps } from './pages/AgentApps.tsx'
 import { Models } from './pages/Models.tsx'
 import { TokenUsage } from './pages/TokenUsage.tsx'
 import { Overview } from './pages/Overview.tsx'
@@ -86,6 +87,7 @@ const VIEWS: Record<ConsoleComponent, (props: ViewProps) => ReactNode> = {
   'resources/BiProjectsPage': ({ held }) => <BiProjects held={held} />,
   'resources/GmoCategoriesPage': ({ held }) => <GmoCategories held={held} />,
   'resources/ReleasesPage': ({ held }) => <Releases held={held} />,
+  'resources/AgentAppsPage': ({ held }) => <AgentApps held={held} />,
   'resources/PluginsPage': ({ held }) => <Plugins held={held} />,
   'monitoring/TokenUsagePage': () => <TokenUsage />,
 }

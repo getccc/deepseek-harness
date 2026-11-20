@@ -19,12 +19,14 @@
       "default": "./lib/index.js"
     },
     "./cordis.patch.yml": "./cordis.patch.yml",
+    "./cloud-members.patch.yml": "./cloud-members.patch.yml",
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
   "files": [
     "lib/index.js",
     "cordis.patch.yml",
+    "cloud-members.patch.yml",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",
@@ -45,6 +47,7 @@
     "@deepseek-ai/dsh-bi-gateway-sqlite": "workspace:*",
     "@deepseek-ai/dsh-bi-webi": "workspace:*",
     "@deepseek-ai/dsh-cmdline": "workspace:*",
+    "@deepseek-ai/dsh-credentials-local": "workspace:*",
     "@deepseek-ai/dsh-device-authorization-sqlite": "workspace:*",
     "@deepseek-ai/dsh-gmo-excel-tools": "workspace:*",
     "@deepseek-ai/dsh-gmo-gateway-http": "workspace:*",
@@ -58,6 +61,7 @@
     "@deepseek-ai/dsh-quota-sqlite": "workspace:*",
     "@deepseek-ai/dsh-team-admin-api": "workspace:*",
     "@deepseek-ai/dsh-team-admin-app": "workspace:*",
+    "@deepseek-ai/dsh-team-agent-apps": "workspace:*",
     "@deepseek-ai/dsh-team-console-menu-sqlite": "workspace:*",
     "@deepseek-ai/dsh-team-control-plane-http": "workspace:*",
     "@deepseek-ai/dsh-team-release": "workspace:*",

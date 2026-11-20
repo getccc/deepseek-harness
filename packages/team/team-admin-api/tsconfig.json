@@ -8,6 +8,7 @@
     "src"
   ],
   "references": [
+    { "path": "../team-agent-apps" },
     {
       "path": "../../../vendor/cordis"
     },
