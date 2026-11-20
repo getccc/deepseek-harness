@@ -27,6 +27,8 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用本包
 
+托管员工或应用对话的部署可以启用[云端接入补丁](cloud-members.patch.yml)。[云端 profile 指南](../team-cloud-agent/README.zh.md#use-this-package)记录两个服务的凭据、源地址和启动方式。
+
 你不直接挂载本 bundle，而是选择指名它的 profile：
 
 ```sh

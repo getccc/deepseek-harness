@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+`agent-apps` 集合管理草稿、一次性预览、发布、回滚和实时访问。查看、编辑与发布需要各自的组织权限。分配应用角色还要求成员角色绑定权限。`cloudPublicOrigin` 指定公开 Chatbox 链接使用的源地址。[应用存储](../team-agent-apps/README.zh.md)
+
 ```yml
 - name: '@deepseek-ai/dsh-team-admin-api'
   config:

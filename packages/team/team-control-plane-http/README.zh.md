@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+可选的 `cloud` 配置接受受信 Host 的凭据引用和员工授权有效期。云端登录、访客接入、实时授权和登出通过服务间接口完成。面向员工的登录由[云端 profile](../../bundle/team-cloud-agent/README.zh.md)提供。
+
 ```yaml
 plugins:
   '@deepseek-ai/dsh-team-control-plane-http':

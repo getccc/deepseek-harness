@@ -1,0 +1,104 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    { "path": "../team-cloud-worker" },
+    { "path": "../../client/file-upload/tsconfig.host.json" },
+    {
+      "path": "../team-agent-apps"
+    },
+    {
+      "path": "../../account/account-store"
+    },
+    {
+      "path": "../../api/gateway/tsconfig.host.json"
+    },
+    {
+      "path": "../../api/knowledge-controller"
+    },
+    {
+      "path": "../../api/remote-access/tsconfig.host.json"
+    },
+    {
+      "path": "../../api/session-controller/tsconfig.host.json"
+    },
+    {
+      "path": "../../client/connection/tsconfig.host.json"
+    },
+    {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../core/session"
+    },
+    {
+      "path": "../../credentials/credentials"
+    },
+    {
+      "path": "../../host/webserver"
+    },
+    {
+      "path": "../../knowledge/knowledge-team"
+    },
+    {
+      "path": "../../llm/llm-http-transport-team"
+    },
+    {
+      "path": "../team-account-client"
+    },
+    {
+      "path": "../team-browser-session"
+    },
+    {
+      "path": "../team-control-plane-http"
+    },
+    {
+      "path": "../../typert/protocol"
+    },
+    {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../../util/error"
+    },
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../../../vendor/schemastery"
+    },
+    {
+      "path": "../../llm/llm-deepseek"
+    },
+    {
+      "path": "../../llm/llm-http-transport"
+    },
+    {
+      "path": "../../util/launch-environment"
+    },
+    {
+      "path": "../../../vendor/loader"
+    },
+    {
+      "path": "../../session/session-title"
+    },
+    {
+      "path": "../../host/frontend-static"
+    },
+    {
+      "path": "../../core/tools"
+    },
+    {
+      "path": "../../core/system-prompt"
+    },
+    {
+      "path": "../../knowledge/knowledge"
+    }
+  ]
+}

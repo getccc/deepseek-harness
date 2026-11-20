@@ -216,18 +216,23 @@ export function verifyProductUse(
     for (const bundle of optionals) scanEntries(composeEntries(layers([...webBundles, bundle], optional)), profilePath, optional)
   }
   for (const path of ['apps/cli/src/bin.ts', 'apps/desktop/src/main.ts']) scanSource(resolve(root, path), defaults)
-  const htmlPath = resolve(root, 'apps/web/index.html')
-  const dom = new JSDOM(readFileSync(htmlPath, 'utf8'))
-  try {
-    const scripts = [...dom.window.document.querySelectorAll('script[type="module"]')]
-    if (scripts.length === 0) failures.push('apps/web/index.html: missing product module entry')
-    for (const script of scripts) {
-      const path = script.getAttribute('src')
-      if (path === null || /^(?:https?:)?\/\//.test(path)) {
-        failures.push('apps/web/index.html: product module entries must name local source files')
-      } else scanSource(resolve(root, 'apps/web', path.replace(/^\//, '')), defaults)
-    }
-  } finally { dom.window.close() }
+  const browserEntries = ['apps/web/index.html']
+  if (isRecord(templates['team-cloud-agent'])) browserEntries.push('apps/web/cloud.html', 'apps/team-chatbox/index.html')
+  for (const entry of browserEntries) {
+    const htmlPath = resolve(root, entry)
+    if (!existsSync(htmlPath)) { failures.push(`${entry}: missing product module entry`); continue }
+    const dom = new JSDOM(readFileSync(htmlPath, 'utf8'))
+    try {
+      const scripts = [...dom.window.document.querySelectorAll('script[type="module"]')]
+      if (scripts.length === 0) failures.push(`${entry}: missing product module entry`)
+      for (const script of scripts) {
+        const path = script.getAttribute('src')
+        if (path === null || /^(?:https?:)?\/\//.test(path)) {
+          failures.push(`${entry}: product module entries must name local source files`)
+        } else scanSource(resolve(dirname(htmlPath), path.replace(/^\//, '')), defaults)
+      }
+    } finally { dom.window.close() }
+  }
   for (const [path, entry] of Object.entries(policy)) {
     const pkg = directories.get(resolve(root, path))
     if (!/^packages\/[^/]+\/[^/]+$/.test(path) || path.startsWith('packages/experimental/') || pkg === undefined) {

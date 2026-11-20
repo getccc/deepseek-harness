@@ -70,6 +70,7 @@
     "@deepseek-ai/dsh-skill-office": "workspace:*",
     "@deepseek-ai/dsh-tool-workspace-dependencies": "workspace:*",
     "@deepseek-ai/dsh-team": "workspace:*",
+    "@deepseek-ai/dsh-team-cloud-agent": "workspace:*",
     "@deepseek-ai/dsh-team-control-plane": "workspace:*",
     "@deepseek-ai/dsh-terminal": "workspace:*",
     "@deepseek-ai/dsh-terminal-bash": "workspace:*",

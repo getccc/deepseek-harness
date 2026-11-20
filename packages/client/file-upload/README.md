@@ -25,6 +25,8 @@ This package lets browser features store a `Blob`, exact bytes, or a `ReadableSt
 <a id="use-this-package"></a>
 ## Use this package
 
+A Host that has already verified ownership of stored attachments can call `stageStoredFiles(agent, files)` and pass the returned receipts to native prompt admission. Dispose of the batch after admission settles. [Cloud file handling](../../team/team-cloud-worker/README.md)
+
 Mount the package before a consumer that injects `fileUpload`, then call `ctx.fileUpload.upload(sessionId, body, name, signal, onProgress)`, or `ctx.fileUpload.uploadImage(sessionId, blob, mediaType, name, signal, onProgress)` for a prompt image. The Session identity addresses both the raw route and generated Remote fallback; callers do not assemble either request.
 
 ```yaml

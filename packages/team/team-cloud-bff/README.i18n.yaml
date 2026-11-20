@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/team/team-cloud-bff/README.md
+/:
+  en: 9be8dfa519ea1d4d
+  zh: bd869664fb706e82
+/deepseek-ai-dsh-team-cloud-bff:
+  en: f383e477d15c685f
+  zh: 2c9e8a29d3e38452
+/deepseek-ai-dsh-team-cloud-bff/summary:
+  en: 9be08e7e2a01e579
+  zh: 9b82dfd9f7625215
+/deepseek-ai-dsh-team-cloud-bff/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 405b30feaf48c087
+/deepseek-ai-dsh-team-cloud-bff/use-this-package:
+  en: 730ff5dbce76344c
+  zh: 6607edf6c56f4cac
+/deepseek-ai-dsh-team-cloud-bff/understand-the-implementation:
+  en: e894539109ccbda3
+  zh: 16424e4297bbafed
+/deepseek-ai-dsh-team-cloud-bff/further-exploration:
+  en: 3d0cd716f4ec638d
+  zh: e8d08a35b58580ec
+/deepseek-ai-dsh-team-cloud-bff/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-team-cloud-bff/model-experience/published-application-instructions:
+  en: b52a553481059359
+  zh: 27643328d485d5f2
+/deepseek-ai-dsh-team-cloud-bff/model-experience/published-application-instructions/what-the-model-sees:
+  en: 41ec8e28ac0bc250
+  zh: d6a82455b41696bf
+/deepseek-ai-dsh-team-cloud-bff/model-experience/published-application-instructions/token-effect:
+  en: 8d1ebfc92bff0263
+  zh: 04ae2ac23e60090e
+/deepseek-ai-dsh-team-cloud-bff/model-experience/published-application-instructions/kv-cache-effect:
+  en: 9338cbe043f0dec2
+  zh: 5c77445e35d7328d
+/deepseek-ai-dsh-team-cloud-bff/known-limitations-and-deferred-work:
+  en: c442d6e15f2483f7
+  zh: 44d37bdda34e89d9
+/deepseek-ai-dsh-team-cloud-bff/known-limitations-and-deferred-work/dev-note:
+  en: f3df13ef84face82
+  zh: 3be82fcdb76329e4

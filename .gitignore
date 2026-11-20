@@ -41,6 +41,7 @@ apps/team-admin/dist/
 apps/team-chatbox/dist/
 apps/team-runner-desktop/dist/
 apps/team-runner-desktop/release/
+packages/team/team-cloud-bff/dist/
 .artifacts/
 .dsh-build/
 .dsh-report/

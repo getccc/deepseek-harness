@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/team/team-cloud-worker/README.md
+/:
+  en: 9ab0e8fd1522abc8
+  zh: 859044dead190536
+/deepseek-ai-dsh-team-cloud-worker:
+  en: d823049bd0d0c488
+  zh: d0fd5fb831577f7c
+/deepseek-ai-dsh-team-cloud-worker/summary:
+  en: 44bfdd2d401737f7
+  zh: a98ed5dc8e671e29
+/deepseek-ai-dsh-team-cloud-worker/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 405b30feaf48c087
+/deepseek-ai-dsh-team-cloud-worker/use-this-package:
+  en: 8d0abef4f56d37ad
+  zh: 29faa48f53327496
+/deepseek-ai-dsh-team-cloud-worker/understand-the-implementation:
+  en: 95c93a704500de8a
+  zh: 34bc3e734c1b9e15
+/deepseek-ai-dsh-team-cloud-worker/further-exploration:
+  en: daeba580d6f0f2c9
+  zh: e06db312dee882e6
+/deepseek-ai-dsh-team-cloud-worker/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-team-cloud-worker/model-experience/conversation-files-and-document-tools:
+  en: f23b9fba9de04e81
+  zh: 313c7b14d3bb26b1
+/deepseek-ai-dsh-team-cloud-worker/model-experience/conversation-files-and-document-tools/what-the-model-sees:
+  en: b24411ce55cefb58
+  zh: 9f547fdb8271cf6b
+/deepseek-ai-dsh-team-cloud-worker/model-experience/conversation-files-and-document-tools/token-effect:
+  en: 0aac4b33699df676
+  zh: f7ee2768e6e5935d
+/deepseek-ai-dsh-team-cloud-worker/model-experience/conversation-files-and-document-tools/kv-cache-effect:
+  en: 3c49d3d4fe64df6e
+  zh: e4d65d61458d8e9d
+/deepseek-ai-dsh-team-cloud-worker/known-limitations-and-deferred-work:
+  en: 5123663871e539d5
+  zh: 9c6562379c7ccf76
+/deepseek-ai-dsh-team-cloud-worker/known-limitations-and-deferred-work/dev-note:
+  en: 4c6527041cbca7ea
+  zh: 6998f19736e00f0e

@@ -28,6 +28,8 @@ kind: "package-group"
 | [`headless`](headless/README.zh.md) | 基于 base 的一次性命令行任务应用 | `headless-runner` |
 | [`sdk-app`](sdk-app/README.zh.md) | 基于 base 的 SDK JSON-RPC stdio 应用 | 挂载 SDK 服务器 |
 | [`sdk-minimal`](sdk-minimal/README.zh.md) | 不使用 base 或 Web 的独立极简 SDK 应用 | —（完整 patch 树） |
+| [`team-control-plane`](team-control-plane/README.zh.md) | 组织账号、应用发布与受治理资源网关 | — |
+| [`team-cloud-agent`](team-cloud-agent/README.zh.md) | 云端 Host 上的员工 Web 与已发布应用对话 | — |
 
 内置组合包从 dsh 安装目录解析；树外（out-of-tree）组合包通过 `dsh plugin --profile <name> add <package>` 安装进 profile。
 

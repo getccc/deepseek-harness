@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Cloud conversation access",
+    "description": "Authenticates employees and visitors and checks which conversations they can open."
+  }
+}

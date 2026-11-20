@@ -1,0 +1,228 @@
+# The public listener has its own webServer service. Native owner HTTP routes stay outside this scope.
+- insert:
+    - id: cloud-startup
+      name: '@deepseek-ai/dsh-team-cloud-agent'
+
+    - id: timer
+      name: '@deepseek-ai/cordis-plugin-timer'
+      inject: [teamCloudStartup]
+
+    - id: credentials
+      name: '@deepseek-ai/dsh-credentials-local'
+      inject: [teamCloudStartup]
+      config:
+        path: !!js dshHomePath('cloud', 'credentials.yml')
+        watch: false
+
+    - id: storage
+      name: '@deepseek-ai/dsh-storage'
+      inject: [teamCloudStartup]
+
+    - id: storage-json
+      name: '@deepseek-ai/dsh-storage-json'
+      inject: [teamCloudStartup]
+      config:
+        root: !!js dshHomePath('cloud', 'storage')
+
+    - id: storage-domain
+      name: '@deepseek-ai/dsh-storage-domain'
+      inject: [teamCloudStartup]
+      config:
+        backend: json
+
+    - id: typert
+      name: '@deepseek-ai/dsh-typert-registry'
+      inject: [teamCloudStartup]
+
+    - id: typert-loader
+      name: '@deepseek-ai/dsh-typert-loader'
+      inject: [teamCloudStartup]
+
+    - id: gateway
+      name: '@deepseek-ai/dsh-api-gateway'
+      inject: [teamCloudStartup]
+
+    - id: remote-access
+      name: '@deepseek-ai/dsh-api-remote-access'
+      inject: [teamCloudStartup]
+
+    - id: connection
+      name: '@deepseek-ai/dsh-client-connection'
+      inject: [teamCloudStartup]
+
+    - id: session
+      name: '@deepseek-ai/dsh-session'
+      inject: [teamCloudStartup]
+
+    - id: sessions
+      name: '@deepseek-ai/dsh-session-persistence-jsonl'
+      inject: [teamCloudStartup]
+      config:
+        root: !!js dshHomePath('cloud', 'sessions')
+
+    - id: projection
+      name: '@deepseek-ai/dsh-session-projection'
+      inject: [teamCloudStartup]
+
+    - id: projection-cache
+      name: '@deepseek-ai/dsh-session-projection-cache'
+      inject: [teamCloudStartup]
+      config:
+        writeEveryEvents: 200
+        writeIntervalMs: 5000
+
+    - id: query
+      name: '@deepseek-ai/dsh-session-query-sqlite'
+      inject: [teamCloudStartup]
+      config:
+        path: !!js dshHomePath('cloud', 'query.sqlite')
+        openAt: first-search
+
+    - id: title
+      name: '@deepseek-ai/dsh-session-title'
+      inject: [teamCloudStartup]
+      config:
+        fallbackMaxWords: 5
+        fallbackMaxBytes: 40
+        maxTitleBytes: 80
+
+    - id: workspace
+      name: '@deepseek-ai/dsh-workspace'
+      inject: [teamCloudStartup]
+
+    - id: filesystem
+      name: '@deepseek-ai/dsh-fs-local'
+      inject: [teamCloudStartup]
+
+    - id: attachments
+      name: '@deepseek-ai/dsh-attachment-local'
+      inject: [teamCloudStartup]
+      config:
+        dshHome: !!js dshHomePath('cloud')
+
+    - id: commands
+      name: '@deepseek-ai/dsh-commands'
+      inject: [teamCloudStartup]
+
+    - id: file-uploads
+      name: '@deepseek-ai/dsh-client-file-upload'
+      inject: [teamCloudStartup]
+
+    - id: llm
+      name: '@deepseek-ai/dsh-llm'
+      inject: [teamCloudStartup]
+
+    - id: agent-default-model
+      name: '@deepseek-ai/dsh-agent-default-model'
+      inject: [teamCloudStartup]
+      config:
+        provider: built-in
+        model: !!js process.env.DSH_CLOUD_MODEL || 'deepseek-v4-flash'
+
+    - id: system-prompt
+      name: '@deepseek-ai/dsh-system-prompt'
+      inject: [teamCloudStartup]
+      config:
+        includeHarnessIdentity: false
+        includeRuntimeContext: false
+        personaPrefix: You are an organization work assistant. Use authorized sources for organization-specific answers.
+
+    - id: tools
+      name: '@deepseek-ai/dsh-tools'
+      inject: [teamCloudStartup]
+
+    - id: executor
+      name: '@deepseek-ai/dsh-tool-executor-native'
+      inject: [teamCloudStartup]
+
+    - id: agents
+      name: '@deepseek-ai/dsh-agent'
+      inject: [teamCloudStartup]
+
+    - id: session-checkpoint-policy
+      name: '@deepseek-ai/dsh-session-checkpoint-policy'
+      inject: [teamCloudStartup]
+
+    - id: agent-loop
+      name: '@deepseek-ai/dsh-agent-loop'
+      inject: [teamCloudStartup]
+      config:
+        agents: []
+
+    - id: cloud-presets
+      name: '@deepseek-ai/dsh-agent-preset-registry'
+      inject: [teamCloudStartup]
+      config:
+        default: cloud-employee
+
+    - id: cloud-employee-preset
+      name: '@deepseek-ai/dsh-agent-preset'
+      inject: [teamCloudStartup]
+      config:
+        id: cloud-employee
+        workspace: required
+        plugins:
+          - id: employee-tools
+            name: '@deepseek-ai/dsh-tool-restriction'
+            config:
+              allow: []
+              allowWhenRegistered: [knowledge_search, list_session_files, read_session_file, create_office_file, process_file_python, process_text_command]
+
+    - id: cloud-application-preset
+      name: '@deepseek-ai/dsh-agent-preset'
+      inject: [teamCloudStartup]
+      config:
+        id: cloud-application
+        workspace: required
+        plugins: []
+
+    - id: cloud-access
+      name: '@deepseek-ai/dsh-team-cloud-bff'
+      inject: [teamCloudStartup]
+      config:
+        controlPlaneUrl: !!js process.env.DSH_CLOUD_CONTROL_PLANE
+        serviceCredentialRef: DSH_CLOUD_SERVICE_SECRET
+        databasePath: !!js dshHomePath('cloud', 'ownership.sqlite')
+
+    - id: cloud-files
+      name: '@deepseek-ai/dsh-team-cloud-worker'
+      inject: [teamCloudStartup]
+      config:
+        databasePath: !!js dshHomePath('cloud', 'files.sqlite')
+        image: !!js process.env.DSH_CLOUD_WORKER_IMAGE || 'dsh-cloud-worker:1'
+
+    - id: model-adapter
+      name: '@deepseek-ai/dsh-team-cloud-bff/model'
+      inject: [teamCloudStartup]
+
+    - id: knowledge-tool
+      name: '@deepseek-ai/dsh-tool-knowledge'
+      inject: [teamCloudStartup]
+
+    - id: knowledge-controller
+      name: '@deepseek-ai/dsh-api-knowledge-controller'
+      inject: [teamCloudStartup]
+
+    - id: session-controller
+      name: '@deepseek-ai/dsh-api-session-controller'
+      inject: [teamCloudStartup]
+      config:
+        nativeOpen: false
+
+    - id: cloud-listener
+      name: cordis:group
+      group: true
+      isolate:
+        webServer: true
+      inject: [teamCloudStartup, cloudAccess, sessionController]
+      config:
+        - id: cloud-webserver
+          name: '@deepseek-ai/dsh-host-webserver'
+          config:
+            host: 127.0.0.1
+            port: !!js Number(process.env.DSH_CLOUD_PORT || 3096)
+        - id: cloud-ingress
+          name: '@deepseek-ai/dsh-team-cloud-bff/ingress'
+          config:
+            publicOrigin: !!js process.env.DSH_CLOUD_PUBLIC_ORIGIN
+            workspaceRoot: !!js dshHomePath('cloud', 'workspaces')

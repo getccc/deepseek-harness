@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-11-20-cloud-message-principals.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-11-20-cloud-message-principals.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-11-20-cloud-message-principals:
+  en: 0e3a69ac1a5b7eba
+  zh: 1035b84046f9b45e
+/2026-11-20-cloud-message-principals/summary:
+  en: 9bfdb02435f6bdbb
+  zh: 512408796e8c12b0
+/2026-11-20-cloud-message-principals/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-11-20-cloud-message-principals/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-11-20-cloud-message-principals/compatibility:
+  en: 6d641504aecc641c
+  zh: a8d846811500c9db
+/2026-11-20-cloud-message-principals/verification:
+  en: bb54b88a75bba358
+  zh: 3f06c71ff02a4bd4
+/2026-11-20-cloud-message-principals/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

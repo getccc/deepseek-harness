@@ -1,15 +1,15 @@
 ---
-description: "团队 Handoff 的包地图：Control Plane 面向 Runner 的绑定端点、Runner 侧的账户保管，以及浏览器所导航到的本地地址。"
+description: "组织接入、本地成员会话、云端对话与应用发布。"
 kind: "package-group"
 ---
 
-# team/ — 从公司站点到这台电脑
+# 团队接入与云端对话
 
 [English](README.md) | 中文
 
 ## 概述
 
-`team/` 组把成员从公司站点带进他们自己电脑上运行的应用，并保管由此产生的凭据。它刻意不是一条隧道：没有工作空间、Session、终端输出或 Diff 穿过网络，站点是习惯性入口而不是检查点——直接打开本地地址得到的是同一个应用，正是这一点让产品在 Control Plane 不可达时依然可用。
+Team 包将本地 Runner 和独立部署的云端对话服务接入组织资源。本地工作区与会话日志保存在成员电脑上。员工 Web 和访客对话使用云端 Host 自有的会话存储。
 
 ## 目录
 
@@ -22,7 +22,7 @@ kind: "package-group"
 <a id="packages"></a>
 ## 包
 
-十六个包，按它们运行在网络的哪一侧划分；完整契约由各自的子 README 拥有。
+下表列出各包的部署位置与服务。
 
 | 包 | 所在侧 | 作用 | ctx key |
 |---|---|---|---|
@@ -36,6 +36,9 @@ kind: "package-group"
 | [`team-update-source/`](team-update-source/README.zh.md) | Runner | 桌面外壳读取自身版本的回环路由 | — |
 | [`team-admin-api/`](team-admin-api/README.zh.md) | Control Plane | 管理控制台的 JSON API：会话、授权、审计 | — |
 | [`team-admin-app/`](team-admin-app/README.zh.md) | Control Plane | 提供构建好的管理控制台 | — |
+| [`team-agent-apps/`](team-agent-apps/README.zh.md) | Control Plane | 应用版本、发布与访客授权 | `ctx.agentApps` |
+| [`team-cloud-bff/`](team-cloud-bff/README.zh.md) | 云端 Host | 员工与访客认证、会话归属 | `ctx.cloudAccess` |
+| [`team-cloud-worker/`](team-cloud-worker/README.zh.md) | 云端 Host | 会话文件与隔离文档任务 | `ctx.cloudFiles` |
 | [`team-console-menu/`](team-console-menu/README.zh.md) | Control Plane | 控制台的导航树，以及每条菜单所声明的权限 | `ctx.consoleMenu` |
 | [`team-console-menu-sqlite/`](team-console-menu-sqlite/README.zh.md) | Control Plane | SQLite 版导航，由本构建随附的树播种 | `ctx.consoleMenu` |
 | [`team-browser-session/`](team-browser-session/README.zh.md) | Control Plane | 会话 cookie、它的 CSRF 值与同源判定 | — |

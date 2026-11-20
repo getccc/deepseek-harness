@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+The optional `cloud` configuration accepts a trusted Host credential reference and a member delegation lifetime. Cloud sign-in, visit admission, live authorization and sign-out are service-to-service routes. The [cloud profile](../../bundle/team-cloud-agent/README.md) owns the employee-facing login.
+
 ```yaml
 plugins:
   '@deepseek-ai/dsh-team-control-plane-http':

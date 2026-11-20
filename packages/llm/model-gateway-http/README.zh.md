@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+[云端 Host](../../team/team-cloud-bff/README.zh.md)提交员工或应用的受托凭据。应用只可选择固定版本的模型引用，并须持有当前调用权限。网关按 Runner 使用的配额规则向获准主体计量。
+
 ```yaml
 plugins:
   '@deepseek-ai/dsh-model-gateway-http':

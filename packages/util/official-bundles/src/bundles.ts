@@ -26,6 +26,9 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
   'team-control-plane': {
     bundles: ['@deepseek-ai/dsh-team-control-plane'],
   },
+  'team-cloud-agent': {
+    bundles: ['@deepseek-ai/dsh-team-cloud-agent'],
+  },
   'sdk-minimal': {
     bundles: ['@deepseek-ai/dsh-sdk-minimal'],
   },

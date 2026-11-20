@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+[云端 Host](../../team/team-cloud-bff/README.zh.md)可提交员工或应用的受托凭据。应用的目录、选择和检索范围取发布版本的知识引用与当前角色权限的交集。
+
 在 `team-control-plane` 组合中，于 Web 服务器、受治理网关和设备授权之后挂载。
 
 ### 最小配置

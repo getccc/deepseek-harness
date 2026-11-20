@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+The [cloud Host](../../team/team-cloud-bff/README.md) presents an employee or application delegation. An application can select only its pinned model reference and must hold the current invocation permission. The gateway charges the authorized subject under the same quota policy used by a Runner.
+
 ```yaml
 plugins:
   '@deepseek-ai/dsh-model-gateway-http':

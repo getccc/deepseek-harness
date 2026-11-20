@@ -27,6 +27,8 @@ It does not start unconfigured: both Runner authentication and the administratio
 <a id="use-this-package"></a>
 ## Use this package
 
+A deployment serving hosted employee or application conversations can enable the [cloud access overlay](cloud-members.patch.yml). The [cloud profile guide](../team-cloud-agent/README.md#use-this-package) describes both services, their shared deployment credential, origins and launch order.
+
 You do not mount this bundle directly. Select the profile that names it:
 
 ```sh

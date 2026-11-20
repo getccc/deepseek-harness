@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+The [cloud Host](../../team/team-cloud-bff/README.md) can present an employee or application delegation. For an application, the directory, selection and search use the intersection of its published knowledge references and its current role.
+
 Mount it in a `team-control-plane` composition after the web server, the governed gateway, and device authorization.
 
 ### Minimal configuration

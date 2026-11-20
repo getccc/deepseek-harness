@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+The `agent-apps` collection controls drafts, one-use previews, publication, rollback and live access. Reading, editing and publishing require their corresponding organization permissions. Assigning an application role also requires member-role binding authority. `cloudPublicOrigin` sets the origin used for the published Chatbox link. [Application store](../team-agent-apps/README.md)
+
 ```yml
 - name: '@deepseek-ai/dsh-team-admin-api'
   config:

@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/team/README.md
 /:
-  en: c2f154b1c81c35be
-  zh: b72cfa7fa767fce2
-/team-getting-from-the-company-site-to-this-computer:
-  en: ee8124a2dc2abb23
-  zh: f8cac5cc33f25e12
-/team-getting-from-the-company-site-to-this-computer/summary:
-  en: 2ec3dbb8e7018904
-  zh: 092791061a808a6b
-/team-getting-from-the-company-site-to-this-computer/table-of-contents:
+  en: 3fd1b878049379d2
+  zh: 13bc5be519d043c3
+/team-access-and-hosted-conversations:
+  en: b93879f2f636c7ad
+  zh: f863c9dde3d6a3b0
+/team-access-and-hosted-conversations/summary:
+  en: 7d7fd722eab697e0
+  zh: 9c5e0ee99583ce2e
+/team-access-and-hosted-conversations/table-of-contents:
   en: 1eb35b015a6c423f
   zh: a8a3dceee2c9e943
-/team-getting-from-the-company-site-to-this-computer/packages:
-  en: 61173ec3e6928f87
-  zh: dbe6bd8694d0196f
-/team-getting-from-the-company-site-to-this-computer/related-documentation:
+/team-access-and-hosted-conversations/packages:
+  en: 7d4ca4cddbbecbce
+  zh: 7f7956b7ae3b2f6c
+/team-access-and-hosted-conversations/related-documentation:
   en: b1c909759a1d24b8
   zh: 189c28f1fcb2ebc1
-/team-getting-from-the-company-site-to-this-computer/dev-note:
+/team-access-and-hosted-conversations/dev-note:
   en: 6ddb7a1c2d4c7e77
   zh: 9776063aa9935df5

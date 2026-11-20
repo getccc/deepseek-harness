@@ -215,6 +215,7 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@deepseek-ai/dsh-team-local-login': ['lib/appearance.js'],
   '@deepseek-ai/dsh-team-control-plane-http': ['lib/*.js'],
   '@deepseek-ai/dsh-team-agent-apps': ['lib/*.js'],
+  '@deepseek-ai/dsh-team-cloud-bff': ['lib/*.js'],
   '@deepseek-ai/dsh-team-cloud-worker': ['lib/*.js', 'image'],
   '@deepseek-ai/dsh-client-ui-dockkit': ['lib/**/*.css'],
   '@deepseek-ai/dsh-client-ui-sidebar-documentpreview': ['lib/client.*.js'],

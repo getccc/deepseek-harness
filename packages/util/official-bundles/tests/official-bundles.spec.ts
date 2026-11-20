@@ -28,6 +28,7 @@ describe('Shipped profile templates', () => {
       sdk: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-sdk-app'] },
       team: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-team'] },
       'team-control-plane': { bundles: ['@deepseek-ai/dsh-team-control-plane'] },
+      'team-cloud-agent': { bundles: ['@deepseek-ai/dsh-team-cloud-agent'] },
       'sdk-minimal': { bundles: ['@deepseek-ai/dsh-sdk-minimal'] },
     })
   })

@@ -1,15 +1,15 @@
 ---
-description: "Package map for the team handoff: the Control Plane's Runner-facing binding endpoints, the Runner's account custody, and the local addresses a browser navigates to."
+description: "Organization access, local member sessions, hosted conversations, and published applications."
 kind: "package-group"
 ---
 
-# team/ — getting from the company site to this computer
+# Team access and hosted conversations
 
 English | [中文](README.zh.md)
 
 ## Summary
 
-The `team/` group carries a member from the company site into the application running on their own computer, and keeps the credential that results. It is deliberately not a tunnel: no workspace, session, terminal output, or diff crosses the network, and the site is the habitual entry rather than a checkpoint — opening the local address directly gets the same application, which is what keeps the product usable when the Control Plane is unreachable.
+The Team packages connect local Runners and a separately hosted conversation service to organization resources. Local workspaces and Session logs stay on the member’s computer. Hosted employee and visitor conversations have their own storage on the cloud Host.
 
 ## Table of Contents
 
@@ -22,7 +22,7 @@ The `team/` group carries a member from the company site into the application ru
 <a id="packages"></a>
 ## Packages
 
-Sixteen packages, split by which side of the network they run on; each child README owns the full contract.
+Each package below names its deployment and service.
 
 | Package | Side | Role | ctx key |
 |---|---|---|---|
@@ -36,6 +36,9 @@ Sixteen packages, split by which side of the network they run on; each child REA
 | [`team-update-source/`](team-update-source/README.md) | Runner | The loopback route the desktop shell reads its release from | — |
 | [`team-admin-api/`](team-admin-api/README.md) | Control Plane | The administration console's JSON API: session, authorization, audit | — |
 | [`team-admin-app/`](team-admin-app/README.md) | Control Plane | Serving the built administration console | — |
+| [`team-agent-apps/`](team-agent-apps/README.md) | Control Plane | Application versions, publication and visitor authorization | `ctx.agentApps` |
+| [`team-cloud-bff/`](team-cloud-bff/README.md) | Cloud Host | Employee and visitor authentication and Session ownership | `ctx.cloudAccess` |
+| [`team-cloud-worker/`](team-cloud-worker/README.md) | Cloud Host | Session files and isolated document jobs | `ctx.cloudFiles` |
 | [`team-console-menu/`](team-console-menu/README.md) | Control Plane | The console's navigation tree and the permission each entry names | `ctx.consoleMenu` |
 | [`team-console-menu-sqlite/`](team-console-menu-sqlite/README.md) | Control Plane | SQLite-backed navigation, seeded from the tree this build ships | `ctx.consoleMenu` |
 | [`team-browser-session/`](team-browser-session/README.md) | Control Plane | The session cookie, its CSRF value, and the same-origin decision | — |
