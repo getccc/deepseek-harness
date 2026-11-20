@@ -1,0 +1,40 @@
+{
+  "name": "@deepseek-ai/dsh-team-chatbox",
+  "description": "Embeddable visitor conversation for a published application Agent",
+  "version": "0.2.2-rc.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "directory": "apps/team-chatbox"
+  },
+  "type": "module",
+  "exports": {
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@deepseek-ai/dsh-client-cloud-files": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-theme": "workspace:*",
+    "@deepseek-ai/dsh-team-agent-apps": "workspace:*",
+    "@deepseek-ai/dsh-team-local-login": "workspace:*",
+    "@deepseek-ai/dsh-util-crypto": "workspace:*",
+    "@vitejs/plugin-react": "^4.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "typescript": "^6.0.3",
+    "vite": "^6.0.0"
+  }
+}

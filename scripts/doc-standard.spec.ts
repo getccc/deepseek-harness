@@ -55,6 +55,7 @@ const KIND_TEMPLATES: Readonly<Record<string, string>> = {
  * library; the check re-derives the entry shape so a stale entry fails loud.
  */
 const PACKAGE_LIBRARIES: Readonly<Record<string, string>> = {
+  'packages/client/cloud-files': 'React conversation file controls imported by the employee Web and embedded application frontends.',
   'packages/util/file-drag': 'File naming and native transfer declarations without a plugin entry.',
   'packages/access/governed-catalog-sqlite': 'Catalog engine the knowledge, BI, and GMO gateways construct; plain class and function exports.',
   'packages/team/team-governed-wire': 'Request-opening and Runner-call functions the governed endpoints import; plain function exports.',

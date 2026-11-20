@@ -1,0 +1,17 @@
+.dsh-cloud-files {min-width:0;font-size:.875rem;color:inherit}
+.dsh-file-chip {display:block;width:fit-content;max-width:100%;margin-top:.4rem;padding:.15rem .5rem;border:1px solid #afbbc4;border-radius:.4rem;overflow-wrap:anywhere}
+.dsh-cloud-files summary {cursor:pointer;width:fit-content;padding:.3rem 0}
+.dsh-cloud-files details[open] {margin-bottom:.4rem}
+.dsh-cloud-files .dsh-file-input {display:none}
+.dsh-cloud-files ul {list-style:none;padding:0;margin:.35rem 0;max-height:11rem;overflow:auto}
+.dsh-cloud-files li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .6rem;padding:.35rem 0;border-bottom:1px solid #beccd055}
+.dsh-cloud-files .dsh-file-name,.dsh-file-preview b {overflow-wrap:anywhere}
+.dsh-cloud-files .dsh-file-actions {grid-column:1/-1;display:flex;align-items:center;justify-content:flex-start;gap:.6rem;flex-wrap:wrap}
+.dsh-cloud-files .dsh-file-actions label {display:inline-flex;align-items:center;gap:.25rem}
+.dsh-cloud-files button {font:inherit;padding:.25rem .55rem;background:transparent;color:inherit;border:1px solid #84999a;border-radius:.35rem;cursor:pointer}
+.dsh-cloud-files button:disabled {opacity:.6;cursor:default}
+.dsh-cloud-files > small {display:block;overflow-wrap:anywhere}
+.dsh-cloud-files .dsh-file-preview {display:block;margin:.4rem 0}
+.dsh-file-preview header {display:flex;gap:.5rem;align-items:center;justify-content:space-between}
+.dsh-file-preview pre,.dsh-file-preview iframe {width:100%;max-height:25vh;overflow:auto;border:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.dsh-file-preview iframe {height:25vh}

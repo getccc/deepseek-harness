@@ -38,6 +38,7 @@ python/**/.pytest_cache/
 packages/**/__pycache__/
 apps/web/dist/
 apps/team-admin/dist/
+apps/team-chatbox/dist/
 apps/team-runner-desktop/dist/
 apps/team-runner-desktop/release/
 .artifacts/

@@ -1,0 +1,57 @@
+@import '@deepseek-ai/dsh-client-ui-theme/src/styles/cloud-conversation.css';
+
+.page.visitor-start { min-height: 100dvh; align-items: center; }
+.visitor-start .login-card { margin-block: 0; }
+.visitor-start .submit:disabled { opacity: .55; cursor: default; }
+
+.visitor-header {
+  justify-content: space-between;
+  gap: 14px;
+  padding-inline: max(var(--gutter), calc((100% - var(--reading-width)) / 2));
+  background: var(--dsw-specific-sidebar-fill);
+}
+.visitor-title { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.visitor-title img, .visitor-chat .cloud-author img { flex: none; }
+.visitor-chat .visitor-end {
+  flex: none; min-height: 36px; padding: 6px 12px;
+  border: 0; border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-label-secondary); background: transparent; font-size: 14px;
+}
+.visitor-chat .cloud-thread { overscroll-behavior: contain; overflow-anchor: none; }
+.visitor-chat .cloud-thread p { margin: 0; white-space: pre-wrap; }
+.visitor-loading { flex: 1; width: 100%; min-height: 0; }
+.visitor-chat .cloud-composer > :is([role='alert'], [role='status']) { overflow-wrap: anywhere; }
+
+@media (hover: hover) {
+  .visitor-end:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
+}
+@media (max-width: 720px) {
+  .visitor-chat .visitor-end { min-height: 44px; }
+  .visitor-header { padding-block: 6px; }
+}
+@media (max-height: 480px) {
+  .visitor-chat[data-welcome='true'] .cloud-stage { padding-block: 12px; }
+  .visitor-chat .cloud-mascot { width: 64px; margin-bottom: 6px; }
+  .visitor-chat[data-welcome='true'] .cloud-composer { margin-block-start: 14px; }
+}
+@media (max-height: 300px) {
+  .page.visitor-start { padding: 6px 10px; }
+  .visitor-start .login-card { padding: 10px 16px; border-radius: 16px; }
+  .visitor-start .brand { margin-bottom: 5px; }
+  .visitor-start .brand-mark img { width: 32px; }
+  .visitor-start .login-card h1 { margin-bottom: 8px; font-size: 18px; }
+  .visitor-start .submit { height: 40px; margin-top: 0; }
+  .visitor-header { min-height: 36px; padding-block: 0; }
+  .visitor-title img { width: 24px; height: auto; }
+  .visitor-chat .cloud-thread { padding-block: 6px; gap: 8px; }
+  .visitor-chat[data-welcome='true'] .cloud-stage { padding-block: 4px; }
+  .visitor-chat .cloud-mascot { display: none; }
+  .visitor-chat .cloud-welcome h2 { font-size: 16px; }
+  .visitor-chat .cloud-composer { padding: 4px 6px; margin-block-end: 4px; }
+  .visitor-chat[data-welcome='true'] .cloud-composer { margin-block-start: 6px; }
+  .visitor-chat .cloud-composer:not(:has(.cloud-file-tool)) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  }
+  .visitor-chat .cloud-composer > :is([role='alert'], [role='status']) { grid-column: 1 / -1; }
+  .visitor-chat .cloud-composer textarea { min-height: 32px; padding-block: 4px; }
+}

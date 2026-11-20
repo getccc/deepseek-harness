@@ -91,7 +91,8 @@ function escape(text: string): string {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }
 
-const PAGE_STYLE = `
+/** Styles for the standalone WeWork sign-in and request-failure screens. */
+export const PAGE_STYLE = `
 :root {
   color-scheme: light;
   --ink: #182230;

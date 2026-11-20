@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { halfHourAt } from '../src/client/day-parts.ts'
+import { memberWelcome } from '../src/appearance.ts'
+import { en, zh } from '../src/client/locales.ts'
 
 /** One local wall-clock reading on an ordinary day. */
 function at(hours: number, minutes: number, seconds = 0, ms = 0): Date {
@@ -7,6 +9,16 @@ function at(hours: number, minutes: number, seconds = 0, ms = 0): Date {
 }
 
 describe('the parts of a member day', () => {
+  it('shows the Runner greeting on employee Web with the literal member name and the current half-hour tagline', () => {
+    for (const [locale, words] of [['zh-CN', zh], ['en-US', en]] as const) {
+      expect(memberWelcome(locale, '$& Chen', at(10, 29, 59))).toEqual({
+        headline: words['hero.morning.greeting'].replace('{name}', () => '$& Chen'),
+        tagline: words['hero.tagline.1000'],
+        endsIn: 1000,
+      })
+    }
+  })
+
   it('gives every minute of the day to exactly one part', () => {
     const parts = ([
       [0, 0], [5, 59], [6, 0], [8, 29], [8, 30], [8, 59], [9, 0], [11, 29],

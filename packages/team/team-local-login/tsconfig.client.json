@@ -6,6 +6,8 @@
     "tsBuildInfoFile": "lib/tsconfig.client.tsbuildinfo"
   },
   "files": [
+    "src/appearance.ts",
+    "src/pages.ts",
     "src/client/AssistantIdentity.tsx",
     "src/client/ChangePasswordDialog.tsx",
     "src/client/HeroGreeting.tsx",

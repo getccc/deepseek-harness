@@ -242,7 +242,8 @@ kind: "package-library"
 - **Perl 匹配规则在本地打了补丁**：Perl 语法加载时，其裸 `/…/` 匹配规则也会在 `,`、`!`、`=`、`=>` 之后以及 `split`、`grep`、`and`、`or`、`not`、`return`、`while` 和 `until` 之后开始，因为内置规则会把 `split /^---\s*$/m, $text` 这类模式当作代码，并将其余源码着色为字符串。这些词以及 `if`/`unless` 仅在前面没有标识符字符、前缀符号（sigil）、`>`、`:` 或 `-` 时才生效，因此 `$split / 2` 和 `$obj->return / 2` 是除法。其他位置的 `/`（例如在 `?`、`[` 或 `print` 之后）仍按除法读取。上游 [textmate/perl.tmbundle](https://github.com/textmate/perl.tmbundle) 语法有同样的规则。若依赖升级改变了该规则，加载语法会抛错，Perl 代码以纯文本显示。
 - **鱼形标志是重新绘制的近似版本**：它来自字体字形，而本地设计数据无法导出其矢量几何；在获得精确导出路径前，使用手工重建版本代替。
 - **`Pill` 与 `Input` 没有设计来源**：两个原子组件均自行定义；与其相似的侧边栏搜索字段和视图标签条由消费方组合，不是这些原子组件。
-- **产品图标依赖 ui-theme 的 sprite**：每个图标只引用自己的 symbol，因此没有 ui-theme 时，或在 iframe 等另一个文档中，图标不渲染任何内容。
+- **产品图标通过当前文档的 sprite 渲染。** 主客户端由主题挂载。独立页面或 iframe 可在自身文档中挂载 `createIconSprite()` 返回的 SVG。
+- `@deepseek-ai/dsh-client-ui-primitives/chat-controls` 入口为嵌入对话提供 WeWork 标识、工具提示、图标 sprite 和对话操作图标。
 - **`StateDot` 没有 `Active` 变体**：支持的状态为 done、warning、ongoing、error 和 idle。
 - **面向用户的文案必须由渲染点提供**：这些原子组件是 zero-Cordis 的，拿不到 `ctx.locale`；各功能必须通过原子组件的带类型 prop 提供完整本地化 label（见[决策](../../../.agents/notes/implemented/architecture/2026-08-23-locale-owned-client-ui-copy.zh.md)）。
 - **`TerminalBlock` 不是终端模拟器**：它渲染已结束或仍在运行的命令输出，而不是交互式会话：SGR 颜色、回车、退格、行内擦除、制表位与字符宽度会被遵循；绝对光标定位、清屏与备用屏幕序列会被剥离。

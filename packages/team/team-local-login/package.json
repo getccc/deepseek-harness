@@ -22,6 +22,10 @@
       "types": "./lib/types/client/index.d.ts",
       "default": "./lib/client.js"
     },
+    "./appearance": {
+      "types": "./lib/types/appearance.d.ts",
+      "default": "./lib/appearance.js"
+    },
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
@@ -46,6 +50,7 @@
   "files": [
     "lib/index.js",
     "lib/client.js",
+    "lib/appearance.js",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",

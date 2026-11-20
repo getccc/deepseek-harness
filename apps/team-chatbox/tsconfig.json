@@ -1,0 +1,28 @@
+{
+  "extends": "../../tsconfig.base.client.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "lib/types",
+    "jsx": "react-jsx",
+    "lib": [
+      "ES2024",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    { "path": "../../packages/client/cloud-files" },
+    { "path": "../../packages/client/ui-primitives" },
+    { "path": "../../packages/team/team-local-login/tsconfig.client.json" },
+    { "path": "../../packages/util/crypto" },
+    {
+      "path": "../../packages/team/team-agent-apps"
+    }
+  ]
+}

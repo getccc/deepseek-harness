@@ -86,6 +86,7 @@ const appPackageFiles: Readonly<Record<string, readonly string[]>> = {
   // The administration console: the built page and its chunks, sourcemaps
   // excluded by the same payload policy.
   '@deepseek-ai/dsh-team-admin-frontend': ['dist', '!dist/**/*.map'],
+  '@deepseek-ai/dsh-team-chatbox': ['dist', '!dist/**/*.map'],
   '@deepseek-ai/dsh-team-runner-desktop': ['dist'],
 }
 
@@ -209,8 +210,9 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // them through its own CSS pipeline, so the sheets are published artifacts.
   // The glob covers whichever sheets a package emits; sourcemaps stay
   // unpublished, as everywhere else in the repository.
-  '@deepseek-ai/dsh-client-ui-primitives': ['lib/**/*.css'],
+  '@deepseek-ai/dsh-client-ui-primitives': ['lib/chat-controls.js', 'lib/**/*.css'],
   '@deepseek-ai/dsh-team-control-plane': ['cloud-members.patch.yml'],
+  '@deepseek-ai/dsh-team-local-login': ['lib/appearance.js'],
   '@deepseek-ai/dsh-team-control-plane-http': ['lib/*.js'],
   '@deepseek-ai/dsh-team-agent-apps': ['lib/*.js'],
   '@deepseek-ai/dsh-team-cloud-worker': ['lib/*.js', 'image'],

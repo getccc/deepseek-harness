@@ -18,6 +18,10 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./chat-controls": {
+      "types": "./lib/types/chat-controls.d.ts",
+      "default": "./lib/chat-controls.js"
+    },
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
@@ -54,6 +58,7 @@
   },
   "files": [
     "lib/index.js",
+    "lib/chat-controls.js",
     "lib/**/*.css",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",

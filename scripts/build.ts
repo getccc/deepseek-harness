@@ -103,6 +103,7 @@ export function buildGates(
     // The administration console is a second browser application, built
     // from the same lib products and served by the Control Plane.
     gates.push(pnpmGate('team-admin', 'Team administration console build', ['run', 'build:team-admin'], ['client-bundle'], env))
+    gates.push(pnpmGate('team-chatbox', 'Application Chatbox build', ['run', 'build:team-chatbox'], ['client-bundle'], env))
   }
   if (scope === 'typecheck') {
     for (const step of contractSteps(root, 'all')) gates.push(libraryGate(step, step.needs, env))

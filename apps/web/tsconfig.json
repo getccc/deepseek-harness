@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "../../tsconfig.base.client.json",
   "compilerOptions": {
     "rootDir": ".",
     "outDir": "lib/types",
@@ -264,6 +264,9 @@
     "tests/knowledge-panels.e2e.ts"
   ],
   "references": [
+    { "path": "../../packages/client/cloud-files" },
+    { "path": "../../packages/team/team-local-login/tsconfig.client.json" },
+    { "path": "../../packages/util/crypto" },
     { "path": "../../packages/experimental/auto-review" },
     {
       "path": "../../packages/client/store"
