@@ -59,6 +59,11 @@ export const SERVICE_PAGE: Record<string, string> = {
   deviceAuthorization: 'device-authorization.md',
   teamAccountClient: 'team-handoff.md',
   teamReleases: 'team-handoff.md',
+  agentApps: 'team-cloud.md',
+  cloudAccess: 'team-cloud.md',
+  cloudAuthorization: 'team-cloud.md',
+  cloudFilePolicy: 'team-cloud.md',
+  cloudFiles: 'team-cloud.md',
   accountAuth: 'account.md',
   accountStore: 'account.md',
   translator: 'translation.md',
@@ -202,6 +207,7 @@ export const SERVICE_PAGE: Record<string, string> = {
  * to a model as `cordis_runtime_inspect what:"client"`).
  */
 export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
+  teamCloudStartup: 'CLI admission marker with no methods, documented in packages/bundle/team-cloud-agent/README.md',
   contextMenus: 'client-side interface-typed menu registry — packages/client/ui-context-menu/README.md owns the API',
   fileActions: 'client-side interface-typed file actions — packages/client/ui-file-actions/README.md owns the API',
   invocation: 'not a service: per-call accessor (RemoteInvocation | undefined) the Gateway derives for each Remote call — packages/api/gateway/README.md owns the contract',
@@ -255,6 +261,7 @@ export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
  * {@link EVENT_WALK_EXEMPTIONS} names each one with its documentation owner.
  */
 export const EVENT_SCOPE_PAGE: Record<string, string> = {
+  'access-control': 'access-control.md',
   'app-boot': 'boot.md',
   hmr: 'boot.md',
   'plugin-manager': 'boot.md',
@@ -395,6 +402,17 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   StoredCredential: 'team-handoff.md',
   TeamAccountState: 'team-handoff.md',
   TeamMemberIdentity: 'team-handoff.md',
+  AgentApplication: 'team-cloud.md',
+  ApplicationDefinition: 'team-cloud.md',
+  ApplicationId: 'team-cloud.md',
+  ApplicationVisit: 'team-cloud.md',
+  CloudDownload: 'team-cloud.md',
+  CloudFile: 'team-cloud.md',
+  CloudFileId: 'team-cloud.md',
+  CloudLogin: 'team-cloud.md',
+  CloudMember: 'team-cloud.md',
+  DocumentAction: 'team-cloud.md',
+  VisitLogin: 'team-cloud.md',
   AuthenticationOutcome: 'account.md',
   SecretPolicy: 'account.md',
   AccountUserStatus: 'account.md',
@@ -674,6 +692,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   EncodedFileUploadRequest: 'attachment.md',
   AgentResolver: 'attachment.md',
   PromptFileBinding: 'attachment.md',
+  StoredPromptFiles: 'attachment.md',
   FileUploadReceiptId: 'attachment.md',
   FileUploadValue: 'attachment.md',
   ImageUploadValue: 'attachment.md',

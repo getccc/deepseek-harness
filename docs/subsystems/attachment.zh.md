@@ -360,6 +360,13 @@ async uploadImageStream(request: { readonly sessionId: SessionId readonly data: 
  */
 resolve(agent: Agent, receiptId: FileUploadReceiptId): StagedAttachment | undefined
 
+/** Stage verified native attachments until the caller finishes admitting one prompt.
+ * @param agent - receiving ordinary Agent.
+ * @param files - persisted references whose ownership the Host has established for this Session.
+ * @returns disposable receipts accepted by the ordinary prompt API.
+ */
+stageStoredFiles(agent: Agent, files: readonly FileAttachmentRef[]): StoredPromptFiles
+
 /**
  * Bind receipts while one prompt enters an Agent inbox.
  * Disposal restores every prior binding unless the caller commits successful delivery.

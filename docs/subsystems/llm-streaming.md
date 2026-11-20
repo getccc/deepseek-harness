@@ -1216,6 +1216,26 @@ The provider topology changed: an adapter registered or unregistered routes, or 
 
 Source: [`packages/llm/llm/src/types.ts`](../../packages/llm/llm/src/types.ts)
 
+<a id="llmfile-read-path--bail"></a>
+
+#### `llm/file-read-path` — bail
+
+Supplies a read address for a stored file. The first responding environment must accept that address in its file tools and reproduce it from the durable reference.
+
+```ts cordis-catalog
+/**
+ * Supplies a read address for a stored file. The first responding environment must accept that address in its file tools
+ * and reproduce it from the durable reference.
+ * @mode bail
+ * @param ref - file reference persisted in the Session.
+ */
+'llm/file-read-path'(ref: FileAttachmentRef): string | undefined
+```
+
+Types: [FileAttachmentRef](attachment.md)
+
+Source: [`packages/llm/llm/src/index.ts`](../../packages/llm/llm/src/index.ts)
+
 <a id="llmmodels-updated--emit"></a>
 
 #### `llm/models-updated` — emit

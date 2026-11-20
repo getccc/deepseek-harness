@@ -312,4 +312,29 @@ abstract deleteMenu(id: MenuId): Promise<void>
 Types: [OrgId](account.md)
 
 Source: [`packages/team/team-console-menu/src/index.ts`](../../packages/team/team-console-menu/src/index.ts)
+
+<a id="access-control-events"></a>
+
+### `access-control/*` events
+
+<a id="access-controlservice-roles--bail"></a>
+
+#### `access-control/service-roles` — bail
+
+Resolve the current roles of a service identity that cannot sign in as an account.
+
+```ts cordis-catalog
+/**
+ * Resolve the current roles of a service identity that cannot sign in as an account.
+ * @mode bail
+ * @param orgId - organization owning the requested resource.
+ * @param principalId - authenticated service subject.
+ * @returns the active roles of an owned subject or undefined to delegate.
+ */
+'access-control/service-roles'(orgId: OrgId, principalId: UserId): readonly RoleId[] | undefined
+```
+
+Types: [OrgId](account.md) · [UserId](account.md)
+
+Source: [`packages/access/access-control/src/index.ts`](../../packages/access/access-control/src/index.ts)
 <!-- END GENERATED cordis-surface -->

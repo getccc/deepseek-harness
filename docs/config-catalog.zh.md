@@ -2435,7 +2435,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-knowledge-gateway-http`
 
 - `inject`: `webServer` · `knowledgeGateway` · `deviceAuthorization`
-- `source`: [`packages/knowledge/knowledge-gateway-http/src/index.ts:76`](../packages/knowledge/knowledge-gateway-http/src/index.ts)
+- `source`: [`packages/knowledge/knowledge-gateway-http/src/index.ts:73`](../packages/knowledge/knowledge-gateway-http/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: how much of a request the endpoints read. */
@@ -2490,7 +2490,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-knowledge-team`
 
 - `inject`: `teamAccountClient`
-- `source`: [`packages/knowledge/knowledge-team/src/index.ts:60`](../packages/knowledge/knowledge-team/src/index.ts)
+- `source`: [`packages/knowledge/knowledge-team/src/index.ts:61`](../packages/knowledge/knowledge-team/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: which Control Plane this Runner belongs to. */
@@ -2625,7 +2625,7 @@ export interface Config extends ProtocolConfig, ModelListingConfig {
 ## `@deepseek-ai/dsh-llm-http-transport-team`
 
 - `inject`: `teamAccountClient`
-- `source`: [`packages/llm/llm-http-transport-team/src/index.ts:38`](../packages/llm/llm-http-transport-team/src/index.ts)
+- `source`: [`packages/llm/llm-http-transport-team/src/index.ts:39`](../packages/llm/llm-http-transport-team/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: which Control Plane, and which budget period. */
@@ -4714,7 +4714,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-team-admin-api`
 
 - `inject`: `webServer` · `accountStore` · `accountAuth` · `accessControl` · `audit` · `consoleMenu` · `deviceAuthorization` · `modelGateway` · `quota`
-- `source`: [`packages/team/team-admin-api/src/index.ts:220`](../packages/team/team-admin-api/src/index.ts)
+- `source`: [`packages/team/team-admin-api/src/index.ts:224`](../packages/team/team-admin-api/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: which organization, and how a browser session behaves. */
@@ -4725,6 +4725,8 @@ export interface Config {
    * than something the API infers from whatever the store happens to hold.
    */
   organizationId: string
+  /** Public HTTPS origin serving the application Chatbox, omitted for a same-origin reverse proxy. */
+  cloudPublicOrigin?: string
   /** How long a Control Plane session is honoured, in seconds. */
   sessionMaxAgeSeconds: number
   /**
@@ -4738,6 +4740,107 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-team-admin-api -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-team-agent-apps -->
+<a id="deepseek-aidsh-team-agent-apps"></a>
+
+## `@deepseek-ai/dsh-team-agent-apps`
+
+- `inject`: `accountStore` · `accessControl`
+- `source`: [`packages/team/team-agent-apps/src/index.ts:22`](../packages/team/team-agent-apps/src/index.ts)
+
+```ts config-catalog
+/** Operator limits for application publication and visitor admission. */
+export interface Config {
+  /** SQLite file containing this deployment's application records and grants. */
+  path: string
+  /** Longest SQLite lock wait in milliseconds. */
+  busyTimeoutMs: number
+  /** Lifetime of a public application visit in milliseconds. */
+  visitorTtlMs: number
+  /** Lifetime of preview tickets and visits in milliseconds. */
+  previewTtlMs: number
+  /** Maximum number of simultaneous unexpired visits per application. */
+  maxActiveVisitsPerApp: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-team-agent-apps -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-team-cloud-bff -->
+<a id="deepseek-aidsh-team-cloud-bff"></a>
+
+## `@deepseek-ai/dsh-team-cloud-bff`
+
+- `refs`: [`TransportConfig`](#deepseek-aidsh-llm-http-transport-team)
+- `source`: [`packages/team/team-cloud-bff/src/index.ts:31`](../packages/team/team-cloud-bff/src/index.ts)
+
+```ts config-catalog
+/** Deployment choices for a single cloud Session writer. */
+export interface Config extends TransportConfig {
+  /** Name of the deployment credential accepted by the Control Plane. */
+  serviceCredentialRef: string
+  /** Durable Session ownership index, separate from the native event log. */
+  databasePath: string
+  /** Maximum SQLite lock wait, in milliseconds. */
+  busyTimeoutMs: number
+  /** Maximum time for an identity or authorization HTTP request to the Control Plane. */
+  authorityTimeoutMs: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-team-cloud-bff -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-team-cloud-worker -->
+<a id="deepseek-aidsh-team-cloud-worker"></a>
+
+## `@deepseek-ai/dsh-team-cloud-worker`
+
+- `inject`: `attachments` · `tools` · `agents` · `cloudFilePolicy`
+- `source`: [`packages/team/team-cloud-worker/src/index.ts:42`](../packages/team/team-cloud-worker/src/index.ts)
+
+```ts config-catalog
+/** Worker deployment, storage quotas and limits for concurrent operations. */
+export interface Config extends ContainerLimits {
+  /** SQLite path for Session-scoped file registrations. */
+  databasePath: string
+  /** Longest SQLite lock wait in milliseconds. */
+  busyTimeoutMs: number
+  /** Maximum combined attachment bytes registered in one Session. */
+  maxSessionBytes: number
+  /** Maximum file registrations in one Session. */
+  maxFiles: number
+  /** Maximum concurrent container tasks on this Host. */
+  maxParallelJobs: number
+  /** Maximum simultaneous file writes on this Host. */
+  maxParallelUploads: number
+  /** Maximum number of selected input files for one task. */
+  maxInputFiles: number
+  /** Maximum combined input bytes sent to one container. */
+  maxInputBytes: number
+  /** Maximum text characters returned from one extraction page. */
+  maxTextChars: number
+}
+
+/** Operator-provided container image and ceilings shared by the Host and the image. */
+export interface ContainerLimits {
+  /** Name or digest of an operator-built local document image. */
+  image: string
+  /** Maximum runtime of a document task in milliseconds. */
+  timeoutMs: number
+  /** Time allowed to confirm container removal, in milliseconds. */
+  cleanupTimeoutMs: number
+  /** Container memory ceiling in mebibytes. */
+  memoryMiB: number
+  /** Writable temporary filesystem size in mebibytes. */
+  scratchMiB: number
+  /** CPU quota expressed in logical cores. */
+  cpu: number
+  /** Maximum number of container processes. */
+  pids: number
+  /** Maximum size of a returned file in bytes. */
+  maxFileBytes: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-team-cloud-worker -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-team-console-menu-sqlite -->
 <a id="deepseek-aidsh-team-console-menu-sqlite"></a>
@@ -4791,17 +4894,27 @@ export interface Config {
 ## `@deepseek-ai/dsh-team-control-plane-http`
 
 - `inject`: `webServer` · `accountStore` · `accountAuth` · `audit` · `deviceAuthorization`
-- `source`: [`packages/team/team-control-plane-http/src/index.ts:75`](../packages/team/team-control-plane-http/src/index.ts)
+- `source`: [`packages/team/team-control-plane-http/src/index.ts:78`](../packages/team/team-control-plane-http/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: account namespace, endpoint prefix, and request limit. */
 export interface Config {
+  /** Enables the separate cloud BFF and member delegation endpoints for this organization. */
+  cloud?: CloudAuthorizationConfig | false
   /** The organization this single-organization Control Plane serves. */
   organizationId: string
   /** Path prefix the endpoints are served under. */
   pathPrefix: string
   /** Largest request body accepted, in bytes. */
   maxRequestBodyBytes: number
+}
+
+/** Cloud Host access and lifetime configured by the Control Plane operator. */
+export interface CloudAuthorizationConfig {
+  /** Credential reference shared with the separately deployed cloud Host. */
+  serviceCredentialRef: string
+  /** Absolute lifetime of a member login in milliseconds. */
+  sessionTtlMs: number
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-team-control-plane-http -->
@@ -6338,6 +6451,7 @@ export interface Config {
 | `@deepseek-ai/dsh-subprocess-local` | — | [`packages/subprocess/subprocess-local/src/index.ts`](../packages/subprocess/subprocess-local/src/index.ts) |
 | `@deepseek-ai/dsh-subprocess-ssh` | `ssh` | [`packages/ssh/subprocess-ssh/src/index.ts`](../packages/ssh/subprocess-ssh/src/index.ts) |
 | `@deepseek-ai/dsh-team-admin-app` | `webServer` | [`packages/team/team-admin-app/src/index.ts`](../packages/team/team-admin-app/src/index.ts) |
+| `@deepseek-ai/dsh-team-cloud-agent` | `cmdlineArgs` | [`packages/bundle/team-cloud-agent/src/index.ts`](../packages/bundle/team-cloud-agent/src/index.ts) |
 | `@deepseek-ai/dsh-team-desktop-update` | — | [`packages/team/team-desktop-update/src/index.ts`](../packages/team/team-desktop-update/src/index.ts) |
 | `@deepseek-ai/dsh-terminal` | — | [`packages/terminal/terminal/src/index.ts`](../packages/terminal/terminal/src/index.ts) |
 | `@deepseek-ai/dsh-tool-call-timeout-policy` | `tools` | [`packages/guard/timeout-policy/src/index.ts`](../packages/guard/timeout-policy/src/index.ts) |
@@ -6396,6 +6510,7 @@ export interface Config {
 | `@deepseek-ai/dsh-bi-source` | — | [`packages/bi/bi-source/src/index.ts`](../packages/bi/bi-source/src/index.ts) |
 | `@deepseek-ai/dsh-brand` | — | [`packages/util/brand/src/index.ts`](../packages/util/brand/src/index.ts) |
 | `@deepseek-ai/dsh-chunked-list` | — | [`packages/util/chunked-list/src/index.ts`](../packages/util/chunked-list/src/index.ts) |
+| `@deepseek-ai/dsh-client-cloud-files` | — | [`packages/client/cloud-files/src/index.ts`](../packages/client/cloud-files/src/index.ts) |
 | `@deepseek-ai/dsh-client-store` | — | [`packages/client/store/src/index.ts`](../packages/client/store/src/index.ts) |
 | `@deepseek-ai/dsh-client-test-runtime` | — | [`packages/test-support/client-runtime/src/index.ts`](../packages/test-support/client-runtime/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-dockkit` | — | [`packages/client/ui-dockkit/src/index.ts`](../packages/client/ui-dockkit/src/index.ts) |

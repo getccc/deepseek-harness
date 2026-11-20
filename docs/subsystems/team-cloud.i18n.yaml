@@ -1,0 +1,13 @@
+# Bilingual-pair consistency record for team-cloud.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/team-cloud.md
+/hosted-team-conversations:
+  en: b4d15f28fcd2707f
+  zh: 63fc7f7a475c4434
+/hosted-team-conversations/session-identity-and-recovery:
+  en: 3370cdbc3d13235d
+  zh: b94877702a937efd
+/hosted-team-conversations/conversation-files:
+  en: c8610174f90b4c10
+  zh: 50e3fc2c255ed8e8

@@ -9,8 +9,8 @@
   en: b7174eab3476579d
   zh: 5ddab967320e3cff
 /dsh-cli-help/contents:
-  en: 29622274456b6e19
-  zh: da72780d97f5ab4f
+  en: 3b557217bffa541d
+  zh: 8c39cda3b7b22fe0
 /dsh-cli-help/dsh:
   en: e0695abcf7d8b521
   zh: 712c23b3c8a115ca
@@ -30,8 +30,11 @@
   en: 8a52cbae88118144
   zh: ea52bf1cc77284c2
 /dsh-cli-help/dsh-team:
-  en: 46a38b3dc0999b09
-  zh: b8599bb059c432d1
+  en: b557ea6dc9bdcb15
+  zh: a3ff8f773165539c
+/dsh-cli-help/dsh-team-cloud-agent:
+  en: 425333e12ad5eed6
+  zh: 44456a9f8f9169ce
 /dsh-cli-help/dsh-team-control-plane:
   en: 27353e69663491b7
   zh: b91294e764075525

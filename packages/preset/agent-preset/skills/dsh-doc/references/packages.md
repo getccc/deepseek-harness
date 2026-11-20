@@ -83,6 +83,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-acp-app` | no | The dsh ACP profile bundle: automation-only JSON-RPC stdio and process lifecycle over dsh-base |
 | `@deepseek-ai/dsh-headless` | yes | The dsh one-shot bundle: a direct core Agent/Session runner over dsh-base with no Host, HTTP, or browser layer |
 | `@deepseek-ai/dsh-sdk-app` | yes | The dsh SDK profile bundle: stdio JSON-RPC serving and process lifecycle over dsh-base |
+| `@deepseek-ai/dsh-team-cloud-agent` | no | Cloud runtime for organization members and published application Agents |
 | `@deepseek-ai/dsh-team-control-plane` | yes | The dsh Team Edition Control Plane bundle: a standalone server tree that deliberately mounts no Agent, filesystem, shell, or code-execution capability |
 | `@deepseek-ai/dsh-web-app` | yes | The dsh browser-surface bundle: the web patch layer over dsh-base plus the runtime glue plugin (frontend dist serving, bash runtime variables, URL line) |
 
@@ -556,6 +557,9 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-team-account-client` | yes | The Runner's team account: the device key it keeps, the credential it holds, and the calls it makes to the Control Plane |
 | `@deepseek-ai/dsh-team-admin-api` | yes | The administration console's browser API: JSON over the Control Plane session, with the same authorization and audit path a form post took |
 | `@deepseek-ai/dsh-team-admin-app` | no | Serving the administration console from the Control Plane: the built application's files under one address, and nothing else |
+| `@deepseek-ai/dsh-team-agent-apps` | yes | Organization application Agent drafts, immutable publications, service roles, and visitor grants |
+| `@deepseek-ai/dsh-team-cloud-bff` | yes | Organization-authenticated Web sessions and governed Agent execution on a cloud Host |
+| `@deepseek-ai/dsh-team-cloud-worker` | yes | Session-owned cloud files and isolated document jobs for the Team cloud Host |
 | `@deepseek-ai/dsh-team-console-menu-sqlite` | yes | SQLite-backed console menus: one database file holding an organization's administration navigation and the shipped entries it starts from |
 | `@deepseek-ai/dsh-team-control-plane-http` | yes | The Control Plane's Runner-facing binding endpoints: open a transaction, redeem an authorization code, exchange a refresh token |
 | `@deepseek-ai/dsh-team-desktop-update` | no | Desktop update control: the sidebar member-row action over the desktop shell's update bridge |

@@ -431,6 +431,66 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'agentApps',
+    summary: 'Owns drafts, immutable version snapshots and the delegation of an application\'s current resource role.',
+    description: 'Owns drafts, immutable version snapshots and the delegation of an application\'s current resource role.',
+    methods: [
+      {
+        signature: 'async create(org: OrgId, role: RoleId, draft: ApplicationDefinition): Promise<AgentApplication>',
+        description: 'Create an unpublished application with a distinct, noninteractive service subject.',
+        parameters: [{ name: 'org', description: 'managing organization.' }, { name: 'role', description: 'live resource role assigned by an authorized administrator.' }, { name: 'draft', description: 'validated configuration for the first draft.' }],
+        returns: 'the draft and its edit generation.',
+      },
+      {
+        signature: 'list(org: OrgId): AgentApplication[]',
+        description: 'List the configurations visible to an organization administrator.',
+        parameters: [{ name: 'org', description: 'managing organization.' }],
+        returns: 'applications ordered by creation.',
+      },
+      {
+        signature: 'save(org: OrgId, id: ApplicationId, expected: number, draft: ApplicationDefinition): AgentApplication',
+        description: 'Replace a draft if its generation still matches the editor\'s copy.',
+        parameters: [{ name: 'org', description: 'managing organization.' }, { name: 'id', description: 'application being edited.' }, { name: 'expected', description: 'generation observed by the editor.' }, { name: 'draft', description: 'complete replacement configuration.' }],
+        returns: 'the updated application.',
+      },
+      {
+        signature: 'publish(org: OrgId, id: ApplicationId, expected: number, version?: number): AgentApplication',
+        description: 'Publish a draft or point new visits at an earlier published version.',
+        parameters: [{ name: 'org', description: 'managing organization.' }, { name: 'id', description: 'public application locator.' }, { name: 'expected', description: 'editor\'s generation.' }, { name: 'version', description: 'existing published version for rollback, omitted to publish the draft.' }],
+        returns: 'the application and selected version.',
+      },
+      {
+        signature: 'async setAccess(org: OrgId, id: ApplicationId, expected: number, role: RoleId, enabled: boolean): Promise<AgentApplication>',
+        description: 'Replace the current service role or suspend the application and revoke outstanding visits.',
+        parameters: [{ name: 'org', description: 'managing organization.' }, { name: 'id', description: 'application to govern.' }, { name: 'expected', description: 'administrator\'s generation.' }, { name: 'role', description: 'role whose current grants govern every resource call.' }, { name: 'enabled', description: 'whether visits may start or continue.' }],
+        returns: 'the updated application.',
+      },
+      {
+        signature: 'preview(org: OrgId, id: ApplicationId, expected: number): { ticket: string; expiresAt: number }',
+        description: 'Mint a single-use test ticket for the exact draft the editor sees.',
+        parameters: [{ name: 'org', description: 'managing organization.' }, { name: 'id', description: 'application to test.' }, { name: 'expected', description: 'generation seen in the editor.' }],
+        returns: 'the one-time ticket and its absolute expiration.',
+      },
+      {
+        signature: 'open(org: OrgId, id: ApplicationId, ticket?: string): { visit: ApplicationVisit; accessToken: string }',
+        description: 'Start a visitor conversation against the current publication or a single-use preview.',
+        parameters: [{ name: 'org', description: 'configured organization of the calling deployment.' }, { name: 'id', description: 'public application locator.' }, { name: 'ticket', description: 'administrator-issued ticket when testing a draft.' }],
+        returns: 'the server-only delegation and pinned visit.',
+      },
+      {
+        signature: 'resolve(token: string): ApplicationVisit | undefined',
+        description: 'Resolve an unexpired visitor whose application is still enabled.',
+        parameters: [{ name: 'token', description: 'private delegation presented by the cloud Host.' }],
+        returns: 'the visitor and pinned runtime configuration, or undefined after revocation.',
+      },
+      {
+        signature: 'end(token: string): void',
+        description: 'Revoke a single visitor without affecting other conversations for the same service identity.',
+        parameters: [{ name: 'token', description: 'delegation belonging to the departing visitor.' }],
+      },
+    ],
+  },
+  {
     key: 'agentDefaultModel',
     summary: 'Owns the default model selection independently of any Host or transport.',
     description: 'Owns the default model selection independently of any Host or transport. Each operation reads the owning Config references.',
@@ -1130,6 +1190,157 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'cloudAccess',
+    summary: 'Keeps browser cookies distinct from upstream bearers and binds every resource call to its Session.',
+    description: 'Keeps browser cookies distinct from upstream bearers and binds every resource call to its Session.',
+    methods: [
+      {
+        signature: 'readonly sessions: CloudSessions',
+        description: 'Durable ownership and release bindings for employee and visitor Sessions.',
+        parameters: [],
+      },
+      {
+        signature: 'async login(loginName: string, password: string): Promise<{ cookie: string; login: CloudLogin }>',
+        description: 'Create a separate opaque browser cookie after a successful organization login.',
+        parameters: [{ name: 'loginName', description: 'member account.' }, { name: 'password', description: 'submitted password.' }],
+        returns: 'the new cookie and member assertion.',
+      },
+      {
+        signature: 'async authenticate(cookie: string): Promise<CloudLogin>',
+        description: 'Validate a browser login against the Control Plane for this operation.',
+        parameters: [{ name: 'cookie', description: 'opaque value presented by the browser.' }],
+        returns: 'the current member and its server-only delegation.',
+      },
+      {
+        signature: 'async logout(cookie: string): Promise<void>',
+        description: 'End the login at the gateway and remove the cloud Host\'s copy.',
+        parameters: [{ name: 'cookie', description: 'browser session being withdrawn.' }],
+      },
+      {
+        signature: 'withLogin<T>(login: CloudLogin | VisitLogin, operation: () => T): T',
+        description: 'Supply the verified requesting member to admission-time catalog reads.',
+        parameters: [{ name: 'login', description: 'result of this request\'s authentication.' }, { name: 'operation', description: 'Session operation initiated by the member.' }],
+        returns: 'the operation result.',
+      },
+      {
+        signature: 'async openVisit(appId: ApplicationId, ticket?: string): Promise<{ bearer: string; login: VisitLogin }>',
+        description: 'Obtain and privately store a visit for a newly opened Chatbox.',
+        parameters: [{ name: 'appId', description: 'public locator.' }, { name: 'ticket', description: 'single-use test ticket, if previewing.' }],
+        returns: 'a browser-only bearer and its private login.',
+      },
+      {
+        signature: 'async authenticateVisit(bearer: string, appId: ApplicationId): Promise<VisitLogin>',
+        description: 'Validate the browser bearer against its application and the live Control Plane.',
+        parameters: [{ name: 'bearer', description: 'browser\'s opaque Chatbox grant.' }, { name: 'appId', description: 'public application being addressed.' }],
+        returns: 'the isolated visitor and private credential.',
+      },
+      {
+        signature: 'async endVisit(login: VisitLogin): Promise<void>',
+        description: 'Revoke an ended visit and erase its server-side credential.',
+        parameters: [{ name: 'login', description: 'the verified visitor login.' }],
+      },
+      {
+        signature: 'async accessToken(): Promise<string>',
+        description: 'Resolve a resource bearer for the actual initiating Agent, or the authenticated admission request.',
+        parameters: [],
+        returns: 'the credential bound to this Session or request.',
+      },
+      {
+        signature: 'fileTools(token: string, signal?: AbortSignal): Promise<readonly string[]>',
+        description: 'Look up the file capabilities of the current human or application grant.',
+        parameters: [{ name: 'token', description: 'verified delegation retained on the server.' }, { name: 'signal', description: 'cancellation of the calling request or Agent step.' }],
+        returns: 'the currently allowed document operations.',
+      },
+      {
+        signature: 'async sessionToken(session: SessionId): Promise<string>',
+        description: 'Resolve the private delegation for a specific authorized cloud Session.',
+        parameters: [{ name: 'session', description: 'native Session under which a tool is preparing or running.' }],
+        returns: 'private credential used to ask the Control Plane.',
+      },
+    ],
+  },
+  {
+    key: 'cloudAuthorization',
+    summary: 'Issues and resolves revocable cloud member credentials within one organization.',
+    description: 'Issues and resolves revocable cloud member credentials within one organization.',
+    methods: [
+      {
+        signature: 'async member(token: string): Promise<CloudMember | undefined>',
+        description: 'Resolve the active member for each cloud request or resource operation.',
+        parameters: [{ name: 'token', description: 'opaque member credential.' }],
+        returns: 'the current organization, account and expiration, or undefined after refusal.',
+      },
+    ],
+  },
+  {
+    key: 'cloudFilePolicy',
+    summary: 'Current document tool grants for a hosted employee or an application visitor.',
+    description: 'Current document tool grants for a hosted employee or an application visitor.',
+    methods: [
+      {
+        signature: 'allowed(session: SessionId, signal: AbortSignal): Promise<readonly string[]>',
+        description: 'Recheck the current principal\'s effective file tools before use.',
+        parameters: [{ name: 'session', description: 'conversation whose resource credential authorizes the operation.' }, { name: 'signal', description: 'cancellation of the current request.' }],
+        returns: 'permitted document tool names.',
+      },
+    ],
+  },
+  {
+    key: 'cloudFiles',
+    summary: 'Provides scoped file metadata, attachment storage, reads and isolated execution.',
+    description: 'Provides scoped file metadata, attachment storage, reads and isolated execution.',
+    methods: [
+      {
+        signature: 'list(session: SessionId): CloudFile[]',
+        description: 'List only the authorized Session\'s files.',
+        parameters: [{ name: 'session', description: 'Session resolved from the authenticated request or the initiating Agent.' }],
+        returns: 'public metadata in arrival order.',
+      },
+      {
+        signature: 'resolve(session: SessionId, id: CloudFileId): FileAttachmentRef',
+        description: 'Resolve a file within the authorized Session.',
+        parameters: [{ name: 'session', description: 'authorized Session.' }, { name: 'id', description: 'scoped public handle.' }],
+        returns: 'its private native attachment reference.',
+      },
+      {
+        signature: 'input(session: SessionId, value: string): CloudFileId',
+        description: 'Resolve either file identifier supplied to a model tool.',
+        parameters: [{ name: 'session', description: 'initiating Agent\'s Session.' }, { name: 'value', description: 'a listed file ID or a native projected attachment address.' }],
+        returns: 'the Session-local file ID.',
+      },
+      {
+        signature: 'download(session: SessionId, id: CloudFileId, signal: AbortSignal): CloudDownload',
+        description: 'Read an authorized attachment as a verified stream.',
+        parameters: [{ name: 'session', description: 'authorized Session.' }, { name: 'id', description: 'scoped public handle.' }, { name: 'signal', description: 'receiver cancellation.' }],
+        returns: 'display name, byte length and content.',
+      },
+      {
+        signature: 'async upload( session: SessionId, key: string, name: string, data: AsyncIterable<Uint8Array>, declared: number | undefined, signal: AbortSignal, ): Promise<CloudFile>',
+        description: 'Admit one bounded upload. Retrying a committed or in-flight upload returns the original file.',
+        parameters: [{ name: 'session', description: 'authorized Session.' }, { name: 'key', description: 'browser-generated submission identifier.' }, { name: 'name', description: 'decoded display filename.' }, { name: 'data', description: 'raw HTTP body.' }, { name: 'declared', description: 'content length when advertised.' }, { name: 'signal', description: 'receiver cancellation.' }],
+        returns: 'the committed public file.',
+      },
+      {
+        signature: 'async generate( session: SessionId, key: string, action: DocumentAction, ids: readonly CloudFileId[], signal: AbortSignal, ): Promise<CloudFile>',
+        description: 'Run a file-producing task and publish its result in the initiating Session.',
+        parameters: [{ name: 'session', description: 'initiating Agent\'s Session.' }, { name: 'key', description: 'durable tool call identifier.' }, { name: 'action', description: 'file operation.' }, { name: 'ids', description: 'input handles from the same Session.' }, { name: 'signal', description: 'Agent turn cancellation.' }],
+        returns: 'the deliverable\'s public handle.',
+      },
+      {
+        signature: 'async extract( session: SessionId, id: CloudFileId, offset: number, signal: AbortSignal, ): Promise<{ text: string; nextOffset: number | null }>',
+        description: 'Extract a page of text from an attached document inside the Worker.',
+        parameters: [{ name: 'session', description: 'initiating Session.' }, { name: 'id', description: 'one attached text, PDF or Office file.' }, { name: 'offset', description: 'starting Unicode character offset.' }, { name: 'signal', description: 'turn cancellation.' }],
+        returns: 'text and the next offset if more text exists.',
+      },
+      {
+        signature: 'async preview(session: SessionId, id: CloudFileId, signal: AbortSignal): Promise<CloudDownload & { mediaType: string }>',
+        description: 'Resolve safe browser preview content or render an Office document to PDF inside the Worker.',
+        parameters: [{ name: 'session', description: 'authorized Session.' }, { name: 'id', description: 'scoped file handle.' }, { name: 'signal', description: 'browser cancellation.' }],
+        returns: 'safe response media type, name, size and bytes.',
+      },
+    ],
+  },
+  {
     key: 'commands',
     summary: 'Human-command registry.',
     description: 'Human-command registry. Plain-context definitions are global; definitions registered through a command-injected child of an agent context shadow globals for that agent.',
@@ -1810,6 +2021,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Resolve one staged receipt for the receiving Agent\'s exact Session.',
         parameters: [{ name: 'agent', description: 'receiving Agent.' }, { name: 'receiptId', description: 'opaque receipt minted for one completed upload.' }],
         returns: 'the staged file or image, or `undefined` for an unknown or foreign receipt.',
+      },
+      {
+        signature: 'stageStoredFiles(agent: Agent, files: readonly FileAttachmentRef[]): StoredPromptFiles',
+        description: 'Stage verified native attachments until the caller finishes admitting one prompt.',
+        parameters: [{ name: 'agent', description: 'receiving ordinary Agent.' }, { name: 'files', description: 'persisted references whose ownership the Host has established for this Session.' }],
+        returns: 'disposable receipts accepted by the ordinary prompt API.',
       },
       {
         signature: 'bindPrompt( agent: Agent, receiptIds: readonly FileUploadReceiptId[], requestId: string, ): PromptFileBinding',
@@ -6094,6 +6311,14 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
 /** Every harness event, sorted by name. */
 export const EVENT_API: readonly EventApiEntry[] = [
   {
+    name: 'access-control/service-roles',
+    mode: 'bail',
+    signature: '\'access-control/service-roles\'(orgId: OrgId, principalId: UserId): readonly RoleId[] | undefined',
+    summary: 'Resolve the current roles of a service identity that cannot sign in as an account.',
+    description: 'Resolve the current roles of a service identity that cannot sign in as an account.',
+    parameters: [{ name: 'orgId', description: 'organization owning the requested resource.' }, { name: 'principalId', description: 'authenticated service subject.' }],
+  },
+  {
     name: 'agent-loop/config-start-failed',
     mode: 'emit',
     signature: '\'agent-loop/config-start-failed\'(payload: { sessionId: SessionId; error: unknown }): void',
@@ -6476,6 +6701,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     summary: 'The provider topology changed: an adapter registered or unregistered routes, or the configurable-provider directory gained or lost entries.',
     description: 'The provider topology changed: an adapter registered or unregistered routes, or the configurable-provider directory gained or lost entries. This payload-free registry notification fires at each commit point (including registration disposal); consumers re-read `listProviders()`, `listModels()`, or `listConfigurableProviders()` for the new state. Observer failures are contained and cannot veto the registry mutation.',
     parameters: [],
+  },
+  {
+    name: 'llm/file-read-path',
+    mode: 'bail',
+    signature: '\'llm/file-read-path\'(ref: FileAttachmentRef): string | undefined',
+    summary: 'Supplies a read address for a stored file.',
+    description: 'Supplies a read address for a stored file. The first responding environment must accept that address in its file tools and reproduce it from the durable reference.',
+    parameters: [{ name: 'ref', description: 'file reference persisted in the Session.' }],
   },
   {
     name: 'llm/models-updated',
@@ -6978,6 +7211,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface Agent {\n    readonly id: SessionId;\n}',
   },
   {
+    name: 'AgentApplication',
+    declaration: 'export interface AgentApplication {\n    readonly appId: ApplicationId;\n    readonly roleId: RoleId;\n    readonly serviceId: UserId;\n    readonly enabled: boolean;\n    readonly generation: number;\n    readonly draftVersion: number;\n    readonly publishedVersion: number | null;\n    readonly draft: ApplicationDefinition;\n    readonly releases: readonly number[];\n}',
+  },
+  {
     name: 'AgentCancelCause',
     declaration: 'export type AgentCancelCause = {\n    readonly kind: \'user\';\n} | {\n    readonly kind: \'parent\';\n} | {\n    readonly kind: \'hook\';\n    readonly reason: string;\n} | {\n    readonly kind: \'disposed\';\n};',
   },
@@ -7068,6 +7305,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ApiSessionAgentResult',
     declaration: 'export type ApiSessionAgentResult = {\n    readonly agent: Agent;\n} | {\n    readonly error: ApiSessionAgentError;\n};',
+  },
+  {
+    name: 'ApplicationDefinition',
+    declaration: 'export interface ApplicationDefinition {\n    readonly title: string;\n    readonly instructions: string;\n    readonly modelRef: string;\n    readonly knowledgeRefs: readonly string[];\n    readonly tools: readonly string[];\n    readonly skills: readonly {\n        readonly name: string;\n        readonly instructions: string;\n    }[];\n}',
+  },
+  {
+    name: 'ApplicationId',
+    declaration: 'export type ApplicationId = Branded<\'ApplicationId\'>;',
+  },
+  {
+    name: 'ApplicationVisit',
+    declaration: 'export interface ApplicationVisit {\n    readonly kind: \'visitor\';\n    readonly orgId: OrgId;\n    readonly appId: ApplicationId;\n    readonly visitorId: VisitorId;\n    readonly principalId: UserId;\n    readonly version: number;\n    readonly preview: boolean;\n    readonly expiresAt: number;\n    readonly definition: ApplicationDefinition;\n}',
   },
   {
     name: 'Approval',
@@ -7448,6 +7697,34 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ClientArtifactBaseline',
     declaration: 'export interface ClientArtifactBaseline {\n    readonly path: string;\n    readonly mtimeMs: number;\n    readonly ctimeMs: number;\n    readonly size: number;\n}',
+  },
+  {
+    name: 'CloudBinding',
+    declaration: 'export interface CloudBinding {\n    readonly orgId: string;\n    readonly principalId: string;\n    readonly loginKey: string;\n    readonly application?: {\n        readonly appId: string;\n        readonly visitorId: string;\n        readonly version: number;\n        readonly definition: ApplicationDefinition;\n    };\n}',
+  },
+  {
+    name: 'CloudDownload',
+    declaration: 'export interface CloudDownload {\n    name: string;\n    bytes: number;\n    data: AsyncIterable<Uint8Array>;\n}',
+  },
+  {
+    name: 'CloudFile',
+    declaration: 'export interface CloudFile {\n    fileId: CloudFileId;\n    name: string;\n    bytes: number;\n    origin: \'upload\' | \'generated\';\n}',
+  },
+  {
+    name: 'CloudFileId',
+    declaration: 'export type CloudFileId = Branded<\'CloudFileId\'>;',
+  },
+  {
+    name: 'CloudLogin',
+    declaration: 'export interface CloudLogin extends Delegation {\n    readonly loginKey: string;\n}',
+  },
+  {
+    name: 'CloudMember',
+    declaration: 'export interface CloudMember {\n    readonly kind: \'member\';\n    readonly orgId: OrgId;\n    readonly principalId: UserId;\n    readonly displayName: string;\n    readonly expiresAt: number;\n}',
+  },
+  {
+    name: 'CloudSessions',
+    declaration: 'export class CloudSessions {\n    constructor(path: string, busyTimeoutMs: number);\n    close(): void;\n    reserve(id: SessionId, member: CloudMember, loginKey: string): void;\n    reserveVisit(id: SessionId, visit: ApplicationVisit, loginKey: string): void;\n    visitSession(visit: Pick<ApplicationVisit, \'orgId\' | \'appId\' | \'visitorId\' | \'version\'>): string | undefined;\n    publish(id: SessionId): void;\n    abandon(id: SessionId): void;\n    owned(member: Pick<CloudMember, \'orgId\' | \'principalId\'>): Set<string>;\n    owns(id: SessionId, member: CloudMember): boolean;\n    binding(id: SessionId): CloudBinding | undefined;\n    admit(id: SessionId, member: CloudMember, loginKey: string): boolean;\n}',
   },
   {
     name: 'CollectedOutput',
@@ -7850,6 +8127,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type DeepSeekLlmApiJson = null | boolean | number | string | DeepSeekLlmApiJson[] | {\n    [key: string]: DeepSeekLlmApiJson;\n};',
   },
   {
+    name: 'Delegation',
+    declaration: 'export interface Delegation {\n    readonly member: CloudMember;\n    readonly accessToken: string;\n}',
+  },
+  {
     name: 'DeliveryRetentionBounds',
     declaration: 'export interface DeliveryRetentionBounds {\n    readonly days: number;\n    readonly records: number;\n}',
   },
@@ -7928,6 +8209,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'DiscoveredCatalogModel',
     declaration: 'export interface DiscoveredCatalogModel {\n    readonly modelRef: string;\n    readonly displayName: string;\n    readonly inputModalities: readonly ModelInputModality[];\n}',
+  },
+  {
+    name: 'DocumentAction',
+    declaration: 'export type DocumentAction = {\n    operation: \'office\';\n    name: string;\n    title: string;\n    content: string;\n} | {\n    operation: \'python\';\n    name: string;\n    content: string;\n} | {\n    operation: \'command\';\n    name: string;\n    command: typeof TEXT_COMMANDS[number];\n} | {\n    operation: \'extract\';\n    name: string;\n    offset: number;\n    limit: number;\n} | {\n    operation: \'preview\';\n    name: string;\n};',
   },
   {
     name: 'Domain',
@@ -8879,7 +9164,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'KnowledgePrincipal',
-    declaration: 'export interface KnowledgePrincipal {\n    readonly orgId: OrgId;\n    readonly principalId: UserId;\n    readonly deviceId?: string;\n    readonly correlationId?: string;\n}',
+    declaration: 'export interface KnowledgePrincipal {\n    readonly orgId: OrgId;\n    readonly principalId: UserId;\n    readonly application?: {\n        readonly knowledgeRefs: readonly string[];\n    };\n    readonly deviceId?: string;\n    readonly correlationId?: string;\n}',
   },
   {
     name: 'KnowledgeRef',
@@ -11430,6 +11715,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface StoredImageAttachment {\n    ref: ImageAttachmentRef;\n    data: Uint8Array;\n}',
   },
   {
+    name: 'StoredPromptFiles',
+    declaration: 'export interface StoredPromptFiles extends Disposable {\n    readonly receipts: readonly FileUploadReceiptId[];\n}',
+  },
+  {
     name: 'StreamChunk',
     declaration: 'export type StreamChunk = {\n    type: \'block-start\';\n    index: number;\n    blockType: ContentBlockType;\n} | {\n    type: \'text-delta\';\n    index: number;\n    text: string;\n} | {\n    type: \'reasoning-delta\';\n    index: number;\n    text: string;\n} | {\n    type: \'tool-call-delta\';\n    index: number;\n    id: ToolCallId;\n    name?: string;\n    argumentsDelta: string;\n} | {\n    type: \'block-end\';\n    index: number;\n    block: ContentBlock;\n} | {\n    type: \'usage\';\n    usage: TokenUsage;\n} | {\n    type: \'finish\';\n    reason: FinishReason;\n    replayState?: ReplayEnvelope;\n};',
   },
@@ -12396,6 +12685,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ViewerPluginPolicy',
     declaration: 'export interface ViewerPluginPolicy {\n    readonly plugin: string;\n    readonly mode: \'all\' | \'none\' | \'selected\';\n    readonly endpoints?: readonly string[];\n}',
+  },
+  {
+    name: 'VisitLogin',
+    declaration: 'export interface VisitLogin {\n    readonly visit: ApplicationVisit;\n    readonly loginKey: string;\n    readonly accessToken: string;\n}',
+  },
+  {
+    name: 'VisitorId',
+    declaration: 'export type VisitorId = Branded<\'ApplicationVisitorId\'>;',
   },
   {
     name: 'WebBootBatch',

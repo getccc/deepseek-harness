@@ -9,6 +9,18 @@
 
 ```mermaid
 flowchart LR
+  pkg_team_agent_apps["team-agent-apps"]
+  svc_agentApps["ctx.agentApps<br/>Application Agent releases"]
+  pkg_team_admin_api["team-admin-api"]
+  pkg_team_control_plane_http["team-control-plane-http"]
+  pkg_team_cloud_bff["team-cloud-bff"]
+  svc_cloudAccess["ctx.cloudAccess<br/>Cloud conversation access"]
+  svc_cloudAuthorization["ctx.cloudAuthorization<br/>Cloud resource authorization"]
+  pkg_model_gateway_http["model-gateway-http"]
+  pkg_knowledge_gateway_http["knowledge-gateway-http"]
+  pkg_team_cloud_worker["team-cloud-worker"]
+  svc_cloudFilePolicy["ctx.cloudFilePolicy<br/>Cloud file tool permissions"]
+  svc_cloudFiles["ctx.cloudFiles<br/>Conversation file jobs"]
   pkg_action_cards["action-cards"]
   svc_actionCards["ctx.actionCards<br/>Optional action cards"]
   pkg_creation_recommendations["creation-recommendations"]
@@ -32,8 +44,6 @@ flowchart LR
   pkg_account_store_sqlite["account-store-sqlite"]
   pkg_account_auth_password["account-auth-password"]
   pkg_access_control_sqlite["access-control-sqlite"]
-  pkg_team_admin_api["team-admin-api"]
-  pkg_team_control_plane_http["team-control-plane-http"]
   pkg_team_shell["team-shell"]
   pkg_account_auth["account-auth"]
   svc_accountAuth["ctx.accountAuth<br/>Proving a member is who they claim"]
@@ -51,7 +61,6 @@ flowchart LR
   pkg_quota_sqlite["quota-sqlite"]
   pkg_model_gateway["model-gateway"]
   svc_modelGateway["ctx.modelGateway<br/>The company model catalog and the decision in front of it"]
-  pkg_model_gateway_http["model-gateway-http"]
   pkg_llm_http_transport["llm-http-transport"]
   svc_llmHttpTransport["ctx.llmHttpTransport<br/>How a model request reaches a provider"]
   pkg_llm_http_transport_team["llm-http-transport-team"]
@@ -571,8 +580,14 @@ flowchart LR
   pkg_subprocess_ssh --> svc_subprocess
   pkg_system_prompt --> svc_systemPrompt
   pkg_team_account_client --> svc_teamAccountClient
+  pkg_team_agent_apps --> svc_agentApps
+  pkg_team_cloud_bff --> svc_cloudAccess
+  pkg_team_cloud_bff --> svc_cloudFilePolicy
+  pkg_team_cloud_worker --> svc_cloudFilePolicy
+  pkg_team_cloud_worker --> svc_cloudFiles
   pkg_team_console_menu --> svc_consoleMenu
   pkg_team_console_menu_sqlite --> svc_consoleMenu
+  pkg_team_control_plane_http --> svc_cloudAuthorization
   pkg_team_release --> svc_teamReleases
   pkg_terminal --> svc_terminals
   pkg_terminal_bash --> svc_terminals
@@ -605,6 +620,8 @@ flowchart LR
   svc_accountStore --> pkg_team_shell
   svc_actionCards --> pkg_client_ui_action_cards
   svc_actionCards --> pkg_creation_recommendations
+  svc_agentApps --> pkg_team_admin_api
+  svc_agentApps --> pkg_team_control_plane_http
   svc_agentDefaultModel --> pkg_api_session_controller
   svc_agentDefaultModel --> pkg_headless
   svc_agentLoop --> pkg_base
@@ -631,6 +648,10 @@ flowchart LR
   svc_browserUse --> pkg_experimental_browser_use_playwright_mcp
   svc_browserUse --> pkg_experimental_browser_use_stagehand_native
   svc_clientModules --> pkg_client_hmr
+  svc_cloudAuthorization --> pkg_knowledge_gateway_http
+  svc_cloudAuthorization --> pkg_model_gateway_http
+  svc_cloudFilePolicy --> pkg_team_cloud_worker
+  svc_cloudFiles --> pkg_team_cloud_bff
   svc_compaction --> pkg_compaction_basic
   svc_computerUse --> pkg_experimental_computer_use_cua_driver_mcp
   svc_computerUse --> pkg_experimental_computer_use_cua_driver_native
@@ -792,6 +813,11 @@ flowchart LR
 
 | ctx 键 | 角色 | 所属包 | 实现 | 直接消费方 | 配套插件 | 说明 |
 | --- | --- | --- | --- | --- | --- | --- |
+| `ctx.agentApps` | `service` | [`team-agent-apps`](../packages/team/team-agent-apps) | - | [`team-admin-api`](../packages/team/team-admin-api), [`team-control-plane-http`](../packages/team/team-control-plane-http) | - | 保存应用草稿、发布版本和限定范围的访客授权。 |
+| `ctx.cloudAccess` | `service` | [`team-cloud-bff`](../packages/team/team-cloud-bff) | - | - | - | 将员工或应用凭据及资源调用绑定到会话所属身份。 |
+| `ctx.cloudAuthorization` | `service` | [`team-control-plane-http`](../packages/team/team-control-plane-http) | - | [`model-gateway-http`](../packages/llm/model-gateway-http), [`knowledge-gateway-http`](../packages/knowledge/knowledge-gateway-http) | - | 在组织控制面验证云端员工和应用的访问。 |
+| `ctx.cloudFilePolicy` | `seam` | [`team-cloud-worker`](../packages/team/team-cloud-worker) | [`team-cloud-bff`](../packages/team/team-cloud-bff) | [`team-cloud-worker`](../packages/team/team-cloud-worker) | - | 确定每个云端会话可以使用的文件工具。 |
+| `ctx.cloudFiles` | `service` | [`team-cloud-worker`](../packages/team/team-cloud-worker) | - | [`team-cloud-bff`](../packages/team/team-cloud-bff) | - | 按会话保存文件，并在隔离容器内运行有资源限制的文档任务。 |
 | `ctx.actionCards` | `service` | [`action-cards`](../packages/experimental/action-cards) | - | [`creation-recommendations`](../packages/experimental/creation-recommendations), [`client-ui-action-cards`](../packages/experimental/client-ui-action-cards) | - | 负责操作卡片工具、卡片状态、用户操作和状态提示。各类卡片分别注册自己的操作和处理器。 |
 | `ctx.forge` | `seam` | [`experimental-forge`](../packages/experimental/forge) | [`experimental-forge-github`](../packages/experimental/forge-github) | [`experimental-forge-session`](../packages/experimental/forge-session), [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | 提供方识别远端和变更请求 URL，按来源分支查找变更请求并批量读取状态。同一变更请求的观察者共用一个轮询循环。 |
 | `ctx.forgePanel` | `service` | [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | - | - | 为每个关注的 Session 推送面板状态，其中包含按 Session 权限执行的 Git 检查、识别出的代码托管服务及其登录状态，以及已绑定的变更请求与轮询状态。 |

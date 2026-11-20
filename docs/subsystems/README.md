@@ -35,6 +35,7 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures 
 | [access-control.md](access-control.md) | default-deny authorization: the closed permission catalog, roles, type and resource grants, governed resources, and the policy revision |
 | [device-authorization.md](device-authorization.md) | binding a successful authentication to one computer: PKCE and device-signature redemption, refresh-token families, and revocation |
 | [team-handoff.md](team-handoff.md) | local member login on 3090, administrator-only Control Plane access on 3095, and the device credential between them |
+| [team-cloud.md](team-cloud.md) | hosted employee and application conversations, session ownership, publication and conversation files |
 | [model-gateway.md](model-gateway.md) | the company model catalog and the decision in front of it: what a Runner may invoke, and what its call becomes |
 | [quota.md](quota.md) | the budget ledger: a reservation as the ceiling, one settlement per request, and the reconciler that closes what nobody settled |
 | [audit.md](audit.md) | the append-only audit trail: the closed action and metadata catalogs, the token rule, and the storage constraints that keep task content out |

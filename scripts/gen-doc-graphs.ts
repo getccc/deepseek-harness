@@ -107,6 +107,16 @@ const GROUP_ORDER = [
 ]
 
 const SERVICE_ROLES: ServiceRole[] = [
+  { key: 'agentApps', pkg: 'team-agent-apps', title: 'Application Agent releases', mode: 'service',
+    consumers: ['team-admin-api', 'team-control-plane-http'], note: 'Stores application drafts, published versions and scoped visitor grants.' },
+  { key: 'cloudAccess', pkg: 'team-cloud-bff', title: 'Cloud conversation access', mode: 'service',
+    note: 'Binds employee or application credentials and resource calls to the conversation owner.' },
+  { key: 'cloudAuthorization', pkg: 'team-control-plane-http', title: 'Cloud resource authorization', mode: 'service',
+    consumers: ['model-gateway-http', 'knowledge-gateway-http'], note: 'Validates cloud member and application access on the organization Control Plane.' },
+  { key: 'cloudFilePolicy', pkg: 'team-cloud-worker', title: 'Cloud file tool permissions', mode: 'seam',
+    implementations: ['team-cloud-bff'], consumers: ['team-cloud-worker'], note: 'Resolves the effective file tools for each hosted Session.' },
+  { key: 'cloudFiles', pkg: 'team-cloud-worker', title: 'Conversation file jobs', mode: 'service',
+    consumers: ['team-cloud-bff'], note: 'Stores per-Session files and executes bounded document jobs in isolated containers.' },
   {
     key: 'actionCards',
     pkg: 'action-cards',
@@ -1360,7 +1370,7 @@ type CallSiteIndex = Map<ts.SignatureDeclaration | ts.JSDocSignature, ts.CallExp
  * must appear here — the prefilter drops non-members before any branch runs,
  * so a branch for an unlisted name is silently dead.
  */
-const EVENT_API_METHODS = new Set(['on', 'once', 'emit', 'parallel', 'serial', 'waterfall', 'dispatch'])
+const EVENT_API_METHODS = new Set(['on', 'once', 'emit', 'parallel', 'serial', 'waterfall', 'bail', 'dispatch'])
 
 /**
  * Collect event dispatch/listener relations from real cross-file receiver types.
@@ -1518,7 +1528,7 @@ export class EventRelationCollector {
             const eventNames = this.eventNamesFromCall(node, receiverKind)
             if (method === 'on' || method === 'once') {
               for (const event of eventNames) this.ensure(event).listeners.add(source.pkg)
-            } else if (method === 'emit' || method === 'parallel' || method === 'serial' || method === 'waterfall') {
+            } else if (method === 'emit' || method === 'parallel' || method === 'serial' || method === 'waterfall' || method === 'bail') {
               for (const event of eventNames) this.addDispatcher(event, source.pkg, method)
             }
           }

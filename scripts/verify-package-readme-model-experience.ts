@@ -51,6 +51,9 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
  * blocks. A package moves on or off this list with its context behavior.
  */
 const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+  'packages/client/cloud-files': { kind: 'indirect', reason: 'The browser selects attachments subsequently projected by the native Session runtime.' },
+  'packages/team/team-agent-apps': { kind: 'indirect', reason: 'The Control Plane stores definitions consumed by the separate cloud Agent.' },
+  'packages/bundle/team-cloud-agent': { kind: 'indirect', reason: 'The profile selects runtime services, which own the application prompts and tool schemas.' },
   'packages/client/ui-context-menu': { kind: 'none', reason: 'Client menu presentation and contributed callbacks add no model input.' },
   'packages/client/ui-file-actions': { kind: 'none', reason: 'Explicit user file saves and clipboard operations add no model input.' },
   'packages/client/ui-entry-customization': { kind: 'none', reason: 'Controls browser launchers and prepares a reviewable Creator draft without submitting model input.' },

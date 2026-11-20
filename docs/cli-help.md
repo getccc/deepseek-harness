@@ -16,6 +16,7 @@ Run `pnpm run gen-cli-help` to regenerate; run `pnpm run verify-cli-help` to che
 - [`dsh sdk`](#dsh-sdk)
 - [`dsh sdk-minimal`](#dsh-sdk-minimal)
 - [`dsh team`](#dsh-team)
+- [`dsh team-cloud-agent`](#dsh-team-cloud-agent)
 - [`dsh team-control-plane`](#dsh-team-control-plane)
 
 <a id="dsh"></a>
@@ -209,6 +210,20 @@ Examples:
   dsh --profile web --tls-cert ./server-chain.pem --tls-key ./server-key.pem
                                              serve HTTPS with an existing certificate and key
 
+```
+
+<a id="dsh-team-cloud-agent"></a>
+## `dsh team-cloud-agent`
+
+Invocations: `dsh team-cloud-agent --help`, `dsh --profile team-cloud-agent --help`
+
+```text
+Usage: dsh --profile team-cloud-agent [options]
+
+Serve organization Web conversations and cloud Agents.
+
+Options:
+  -h, --help  show this help
 ```
 
 <a id="dsh-team-control-plane"></a>
