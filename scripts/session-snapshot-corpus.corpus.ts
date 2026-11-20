@@ -21,7 +21,7 @@ import { assertSnapshotCorpusPolicy } from './session-snapshot-corpus-policy.ts'
 
 const repoRoot = resolve(import.meta.dirname, '..')
 const corpusRoot = join(repoRoot, 'snapshots')
-const profiles = ['acp', 'sdk', 'session', 'web'] as const
+const profiles = ['acp', 'sdk', 'session', 'team-cloud-agent', 'web'] as const
 const snapshotAdapters = [
   'apps/web/tests/chat-preset.snapshot.ts',
   'apps/web/tests/code-language.snapshot.ts',
@@ -32,6 +32,7 @@ const snapshotAdapters = [
   'snapshots/acp/acp.snapshot.ts',
   'snapshots/sdk/sdk.snapshot.ts',
   'snapshots/session/headless.snapshot.ts',
+  'snapshots/team-cloud-agent/cloud.snapshot.ts',
 ] as const
 
 interface Scenario {
