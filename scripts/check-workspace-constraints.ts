@@ -213,6 +213,7 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@deepseek-ai/dsh-team-control-plane': ['cloud-members.patch.yml'],
   '@deepseek-ai/dsh-team-control-plane-http': ['lib/*.js'],
   '@deepseek-ai/dsh-team-agent-apps': ['lib/*.js'],
+  '@deepseek-ai/dsh-team-cloud-worker': ['lib/*.js', 'image'],
   '@deepseek-ai/dsh-client-ui-dockkit': ['lib/**/*.css'],
   '@deepseek-ai/dsh-client-ui-sidebar-documentpreview': ['lib/client.*.js'],
   '@deepseek-ai/dsh-client-ui-sidebar-terminal': ['lib/client.*.js'],

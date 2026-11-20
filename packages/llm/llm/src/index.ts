@@ -62,6 +62,13 @@ declare module '@deepseek-ai/cordis' {
 
   interface Events {
     /**
+     * Supplies a read address for a stored file. The first responding environment must accept that address in its file tools
+     * and reproduce it from the durable reference.
+     * @mode bail
+     * @param ref - file reference persisted in the Session.
+     */
+    'llm/file-read-path'(ref: FileAttachmentRef): string | undefined
+    /**
      * Waterfall around every streaming model call (retry, replay, routing).
      * Bound to the {@link LlmRuntime}; call `next()` to reach the resolved
      * adapter's stream, or yield your own chunks to short-circuit.
@@ -1075,6 +1082,8 @@ export class LlmRuntime extends TypertRemoteService {
    * reference through the mounted attachment and filesystem providers.
    */
   private fileReadPath(ref: FileAttachmentRef): string | undefined {
+    const provided = this.ctx.bail(this.ctx, 'llm/file-read-path', ref)
+    if (provided !== undefined) return provided
     let hostPath: string | undefined
     try {
       hostPath = this.ctx.get('attachments')?.fileHostPath(ref)

@@ -588,6 +588,7 @@
     { "path": "./packages/account/device-authorization" },
     { "path": "./packages/account/device-authorization-sqlite" },
     { "path": "./packages/team/team-agent-apps" },
+    { "path": "./packages/team/team-cloud-worker" },
     { "path": "./packages/team/team-control-plane-http" },
     { "path": "./packages/team/team-account-client" },
     { "path": "./packages/team/team-governed-wire" },

@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
+import type { FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type { CommandFileReceiptResolver } from '@deepseek-ai/dsh-commands'
 import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
@@ -36,6 +36,11 @@ export type AgentResolver = (sessionId: SessionId) => Promise<Agent>
 export interface PromptFileBinding extends Disposable {
   /** Keep the receipt bindings until queue or history observation retires them. */
   commit(): void
+}
+
+/** Short-lived prompt receipts for files already stored and authorized by a Host integration. */
+export interface StoredPromptFiles extends Disposable {
+  readonly receipts: readonly FileUploadReceiptId[]
 }
 
 class PromptFileBindingGuard implements PromptFileBinding {
@@ -193,6 +198,20 @@ export class FileUploads extends TypertRemoteService {
    */
   resolve(agent: Agent, receiptId: FileUploadReceiptId): StagedAttachment | undefined {
     return this.stagedFiles.get(agent.session)?.get(receiptId)?.attachment
+  }
+
+  /** Stage verified native attachments until the caller finishes admitting one prompt.
+   * @param agent - receiving ordinary Agent.
+   * @param files - persisted references whose ownership the Host has established for this Session.
+   * @returns disposable receipts accepted by the ordinary prompt API.
+   */
+  stageStoredFiles(agent: Agent, files: readonly FileAttachmentRef[]): StoredPromptFiles {
+    this.assertOrdinaryAgent(agent)
+    const receipts = files.map(attachment => this.stage(agent, { type: 'file', attachment }))
+    return { receipts, [Symbol.dispose]: () => {
+      const staged = this.stagedFiles.get(agent.session)
+      for (const id of receipts) staged?.delete(id)
+    } }
   }
 
   /**
