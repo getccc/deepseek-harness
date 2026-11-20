@@ -46,6 +46,7 @@ import {
 import {
   controlPlaneConfigFields,
   controlPlaneFetch,
+  type TeamResourceCredentials,
 } from '@deepseek-ai/dsh-team-account-client'
 import {
   COMMON_REFUSAL_REASONS,
@@ -99,14 +100,14 @@ export default class TeamKnowledge extends Knowledge {
    */
   private readonly call: GovernedClient
 
-  constructor(ctx: Context, public config: Config) {
+  constructor(ctx: Context, public config: Config, account: TeamResourceCredentials = ctx.teamAccountClient) {
     super(ctx)
     this.call = governedClient({
       fail: (reason, message) => new KnowledgeError(reason, message),
       reasons: KNOWN_REASONS,
-      fetch: controlPlaneFetch(ctx, config.controlPlaneCa, token => ctx.teamAccountClient.accessToken(token)),
+      fetch: controlPlaneFetch(ctx, config.controlPlaneCa, token => account.accessToken(token)),
       baseUrl: config.controlPlaneUrl,
-      account: ctx.teamAccountClient,
+      account,
     })
   }
 

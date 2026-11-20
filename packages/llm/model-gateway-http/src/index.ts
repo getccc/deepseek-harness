@@ -12,7 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { credentialRef, isCredentialRefName } from '@deepseek-ai/dsh-credentials'
-import type {} from '@deepseek-ai/dsh-device-authorization'
+import { verifyResourceToken } from '@deepseek-ai/dsh-team-control-plane-http/cloud'
 import { applyPlanToBody, type CallPlan } from '@deepseek-ai/dsh-model-gateway'
 import type { Settlement } from '@deepseek-ai/dsh-quota'
 import { TRANSPORT_OPERATIONS } from '@deepseek-ai/dsh-llm-http-transport'
@@ -111,14 +111,14 @@ export function apply(ctx: Context, config: Config): void {
         json(res, 401, { error: 'unauthorized' })
         return
       }
-      const claims = await ctx.deviceAuthorization.verifyAccessToken(token)
+      const claims = await verifyResourceToken(ctx, token)
       if (claims === undefined) {
         json(res, 401, { error: 'unauthorized' })
         return
       }
-      json(res, 200, {
-        models: await ctx.modelGateway.discover(claims.orgId, claims.principalId),
-      })
+      const models = await ctx.modelGateway.discover(claims.orgId, claims.principalId)
+      const release = claims.application
+      json(res, 200, { models: release ? models.filter(model => model.modelRef === release.modelRef) : models })
     },
   }
   ctx.effect(() => ctx.webServer.register(catalog), 'model-gateway-http: catalog route')
@@ -136,7 +136,7 @@ export function apply(ctx: Context, config: Config): void {
         json(res, 401, { error: 'unauthorized' })
         return
       }
-      const claims = await ctx.deviceAuthorization.verifyAccessToken(token)
+      const claims = await verifyResourceToken(ctx, token)
       // One answer for an unknown token, a lapsed one, and a revoked device:
       // which it was is what an attacker holding a stale token wants to learn.
       if (claims === undefined) {
@@ -154,12 +154,16 @@ export function apply(ctx: Context, config: Config): void {
         return
       }
 
+      if (claims.application && claims.application.modelRef !== request.modelRef) {
+        json(res, 403, { error: 'refused', reason: 'not-allowed' })
+        return
+      }
       let plan: CallPlan
       try {
         plan = await ctx.modelGateway.authorize({
           orgId: claims.orgId,
           principalId: claims.principalId,
-          deviceId: claims.deviceId,
+          ...(claims.deviceId === undefined ? {} : { deviceId: claims.deviceId }),
           modelRef: request.modelRef,
           period: request.period,
           inputTokens: request.inputTokens,

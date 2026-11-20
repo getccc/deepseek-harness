@@ -8,6 +8,11 @@
     "src"
   ],
   "references": [
+    { "path": "../../access/access-control" },
+    { "path": "../team-agent-apps" },
+    { "path": "../../credentials/credentials" },
+    { "path": "../../util/error" },
+    { "path": "../team-browser-session" },
     {
       "path": "../../../vendor/cordis"
     },

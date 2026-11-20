@@ -34,6 +34,7 @@
     "@deepseek-ai/dsh-llm-http-transport": "workspace:*",
     "@deepseek-ai/dsh-model-gateway": "workspace:*",
     "@deepseek-ai/dsh-quota": "workspace:*",
+    "@deepseek-ai/dsh-team-control-plane-http": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"
   },
   "peerDependencies": {

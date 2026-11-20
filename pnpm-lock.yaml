@@ -14739,6 +14739,9 @@ importers:
 
   packages/knowledge/knowledge-gateway-http:
     dependencies:
+      '@deepseek-ai/dsh-team-control-plane-http':
+        specifier: workspace:*
+        version: link:../../team/team-control-plane-http
       '@deepseek-ai/dsh-team-governed-wire':
         specifier: workspace:*
         version: link:../../team/team-governed-wire
@@ -15343,6 +15346,9 @@ importers:
       '@deepseek-ai/dsh-quota':
         specifier: workspace:*
         version: link:../../access/quota
+      '@deepseek-ai/dsh-team-control-plane-http':
+        specifier: workspace:*
+        version: link:../../team/team-control-plane-http
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -19112,6 +19118,37 @@ importers:
         specifier: workspace:*
         version: link:../../host/webserver
 
+  packages/team/team-agent-apps:
+    dependencies:
+      '@deepseek-ai/dsh-access-control':
+        specifier: workspace:*
+        version: link:../../access/access-control
+      '@deepseek-ai/dsh-account-store':
+        specifier: workspace:*
+        version: link:../../account/account-store
+      '@deepseek-ai/dsh-brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@deepseek-ai/dsh-error':
+        specifier: workspace:*
+        version: link:../../util/error
+      '@deepseek-ai/dsh-team-browser-session':
+        specifier: workspace:*
+        version: link:../team-browser-session
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-access-control-sqlite':
+        specifier: workspace:*
+        version: link:../../access/access-control-sqlite
+      '@deepseek-ai/dsh-account-store-sqlite':
+        specifier: workspace:*
+        version: link:../../account/account-store-sqlite
+
   packages/team/team-browser-session:
     dependencies:
       '@deepseek-ai/dsh-account-store':
@@ -19156,6 +19193,9 @@ importers:
 
   packages/team/team-control-plane-http:
     dependencies:
+      '@deepseek-ai/dsh-access-control':
+        specifier: workspace:*
+        version: link:../../access/access-control
       '@deepseek-ai/dsh-account-auth':
         specifier: workspace:*
         version: link:../../account/account-auth
@@ -19165,9 +19205,21 @@ importers:
       '@deepseek-ai/dsh-audit':
         specifier: workspace:*
         version: link:../../access/audit
+      '@deepseek-ai/dsh-credentials':
+        specifier: workspace:*
+        version: link:../../credentials/credentials
       '@deepseek-ai/dsh-device-authorization':
         specifier: workspace:*
         version: link:../../account/device-authorization
+      '@deepseek-ai/dsh-error':
+        specifier: workspace:*
+        version: link:../../util/error
+      '@deepseek-ai/dsh-team-agent-apps':
+        specifier: workspace:*
+        version: link:../team-agent-apps
+      '@deepseek-ai/dsh-team-browser-session':
+        specifier: workspace:*
+        version: link:../team-browser-session
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery

@@ -158,7 +158,9 @@ export async function openRequest<Reason extends string>(
   }
   return {
     body,
-    principal: { orgId: claims.orgId, principalId: claims.principalId, deviceId: claims.deviceId },
+    principal: { orgId: claims.orgId, principalId: claims.principalId,
+      ...(claims.deviceId === undefined ? {} : { deviceId: claims.deviceId }),
+      ...(claims.application === undefined ? {} : { application: claims.application }) },
   }
 }
 

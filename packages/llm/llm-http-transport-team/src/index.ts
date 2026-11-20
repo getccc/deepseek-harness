@@ -32,6 +32,7 @@ import {
   controlPlaneFetch,
   type ControlPlaneFetch,
   type Response,
+  type TeamResourceCredentials,
 } from '@deepseek-ai/dsh-team-account-client'
 
 /** Plugin config: which Control Plane, and which budget period. */
@@ -62,9 +63,9 @@ export class TeamLlmHttpTransport extends LlmHttpTransport {
   /** The fetch both calls below go through, carrying this deployment's trust. */
   private readonly fetch: ControlPlaneFetch
 
-  constructor(ctx: Context, public config: Config) {
+  constructor(ctx: Context, public config: Config, private readonly account: TeamResourceCredentials = ctx.teamAccountClient) {
     super(ctx)
-    this.fetch = controlPlaneFetch(ctx, config.controlPlaneCa, token => ctx.teamAccountClient.accessToken(token))
+    this.fetch = controlPlaneFetch(ctx, config.controlPlaneCa, token => account.accessToken(token))
   }
 
   async send(request: TransportRequest): Promise<TransportResponse> {
@@ -129,7 +130,7 @@ export class TeamLlmHttpTransport extends LlmHttpTransport {
   /** The Runner's current access token, or the reason there is none. */
   private async accessToken(): Promise<string> {
     try {
-      return await this.ctx.teamAccountClient.accessToken()
+      return await this.account.accessToken()
     } catch (error) {
       // Not bound and refused are different things to a member: one is "connect
       // this computer", the other is "ask an administrator".

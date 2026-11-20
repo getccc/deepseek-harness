@@ -136,7 +136,10 @@ export class SqliteAccessControl extends AccessControl {
     const revision = org.policyRevision
 
     const principal = await this.ctx.accountStore.getUser(request.principalId)
-    if (principal === undefined || principal.orgId !== request.orgId || principal.status !== 'active') {
+    const serviceRoles = principal === undefined
+      ? this.ctx.bail(this.ctx, 'access-control/service-roles', request.orgId, request.principalId)
+      : undefined
+    if (principal === undefined ? serviceRoles === undefined : principal.orgId !== request.orgId || principal.status !== 'active') {
       return refuse(revision, 'default-deny')
     }
 
@@ -148,7 +151,7 @@ export class SqliteAccessControl extends AccessControl {
     if (resource === undefined) return refuse(revision, 'no-grant')
     if (resource.enabled === 0) return refuse(revision, 'resource-disabled')
 
-    const roles = await this.rolesOf(request.principalId)
+    const roles = serviceRoles ?? await this.rolesOf(request.principalId)
     if (roles.length === 0) return refuse(revision, 'default-deny')
 
     const placeholders = roles.map(() => '?').join(', ')

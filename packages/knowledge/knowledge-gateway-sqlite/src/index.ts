@@ -204,8 +204,19 @@ export default class SqliteKnowledgeGateway extends KnowledgeGateway {
     return this.catalog.setEnabled(orgId, ref, enabled)
   }
 
-  async directory(principal: KnowledgePrincipal): Promise<readonly KnowledgeBaseEntry[]> {
+  private async visibleEntries(principal: KnowledgePrincipal): Promise<readonly KnowledgeCatalogEntry[]> {
     const entries = await this.catalog.authorizedEntries(principal, SEARCH_ACTION)
+    const release = principal.application
+    return release ? entries.filter(entry => release.knowledgeRefs.includes(entry.ref)) : entries
+  }
+
+  private async admit(principal: KnowledgePrincipal, ref: KnowledgeRef, action: string): Promise<KnowledgeBaseRow | undefined> {
+    if (principal.application && !principal.application.knowledgeRefs.includes(ref)) return undefined
+    return this.catalog.admit(principal, ref, action)
+  }
+
+  async directory(principal: KnowledgePrincipal): Promise<readonly KnowledgeBaseEntry[]> {
+    const entries = await this.visibleEntries(principal)
     return entries.map(entry => ({
       ref: entry.ref,
       displayName: entry.displayName,
@@ -219,7 +230,7 @@ export default class SqliteKnowledgeGateway extends KnowledgeGateway {
   }
 
   async documents(request: GovernedDocumentsRequest): Promise<KnowledgeDocumentPage> {
-    const row = await this.catalog.admit(request, request.ref, DOCUMENT_LIST_ACTION)
+    const row = await this.admit(request, request.ref, DOCUMENT_LIST_ACTION)
     if (row === undefined) {
       // An unknown, disabled, and unauthorized knowledge base are one refusal,
       // so a member holding nothing cannot learn that one exists.
@@ -273,7 +284,7 @@ export default class SqliteKnowledgeGateway extends KnowledgeGateway {
 
   async documentContent(request: GovernedDocumentRequest): Promise<KnowledgeDocumentContent> {
     const parts = parseKnowledgeDocRef(request.docRef)
-    const row = parts === undefined ? undefined : await this.catalog.admit(request, parts.ref, DOCUMENT_READ_ACTION)
+    const row = parts === undefined ? undefined : await this.admit(request, parts.ref, DOCUMENT_READ_ACTION)
     if (parts === undefined || row === undefined) {
       await this.record(
         { ...request, resourceRef: parts?.ref ?? request.docRef }, 'denied', undefined, 'no-grant',
@@ -418,7 +429,7 @@ export default class SqliteKnowledgeGateway extends KnowledgeGateway {
     if (request.scope.mode === 'all') {
       // Every authorized entry came from a catalog row, so the lookup cannot
       // miss: `authorizedEntries` enumerates the same table.
-      const authorized = new Set<string>((await this.catalog.authorizedEntries(request, SEARCH_ACTION)).map(entry => entry.ref))
+      const authorized = new Set<string>((await this.visibleEntries(request)).map(entry => entry.ref))
       return this.catalog.rows(request.orgId).filter(row => authorized.has(row.knowledge_ref))
     }
     return this.resolveSelected(request, request.scope.refs)
@@ -436,7 +447,7 @@ export default class SqliteKnowledgeGateway extends KnowledgeGateway {
   ): Promise<readonly KnowledgeBaseRow[]> {
     const rows: KnowledgeBaseRow[] = []
     for (const ref of refs) {
-      const row = await this.catalog.admit(request, ref, SEARCH_ACTION)
+      const row = await this.admit(request, ref, SEARCH_ACTION)
       if (row === undefined) {
         await this.record({ ...request, resourceRef: ref }, 'denied', undefined, 'no-grant')
         throw new KnowledgeError('not-allowed', 'a knowledge base in scope is not available')

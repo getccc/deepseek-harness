@@ -20,6 +20,9 @@ import type { DeviceAuthorization } from '@deepseek-ai/dsh-device-authorization'
 import SqliteDeviceAuthorization from '@deepseek-ai/dsh-device-authorization-sqlite'
 import { newSecret, pkceChallenge } from '@deepseek-ai/dsh-device-authorization'
 import * as endpoints from '../src/index.ts'
+import * as cloud from '../src/cloud.ts'
+import { hashToken } from '@deepseek-ai/dsh-team-browser-session'
+import { CloudAuthorization } from '../src/cloud-authorization.ts'
 import {
   DEVICE_PATH_PREFIX,
   LOGIN_PATH,
@@ -95,6 +98,66 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await ctx.fiber.dispose()
+})
+
+describe('cloud member delegation', () => {
+  const serviceSecret = 'test-cloud-host'
+  let currentSecret: string
+
+  beforeEach(async () => {
+    currentSecret = serviceSecret
+    ctx.provide('credentials', { resolve: async () => ({ value: currentSecret, source: 'memory' }) })
+    await ctx.plugin(CloudAuthorization, {
+      organizationId: orgId, maxRequestBodyBytes: 4096, sessionTtlMs: 60_000, serviceCredentialRef: 'CLOUD_HOST',
+    }).await()
+  })
+
+  function request(path: string, token?: string, body?: object, hostSecret = serviceSecret): Promise<Response> {
+    return fetch(origin + path, {
+      method: path === cloud.CLOUD_SESSION_PATH ? 'GET' : 'POST',
+      headers: {
+        [cloud.CLOUD_SERVICE_HEADER]: hostSecret,
+        ...(token === undefined ? {} : { authorization: 'Bearer ' + token }),
+        'content-type': 'application/json',
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+  }
+
+  async function signIn(): Promise<string> {
+    const response = await request(cloud.CLOUD_LOGIN_PATH, undefined, {
+      loginName: 'alice', secret: PASSWORD, principalId: 'different-user',
+    })
+    expect(response.status).toBe(200)
+    const { accessToken, member } = await response.json() as { accessToken: string; member: cloud.CloudMember }
+    expect(member).toMatchObject({ orgId, principalId: alice, kind: 'member' })
+    return accessToken
+  }
+
+  it('derives the member from their credentials and keeps the resource token out of the admin namespace', async () => {
+    const token = await signIn()
+    expect(await store.resolveBrowserSession(hashToken(token))).toBeUndefined()
+    expect(await cloud.verifyResourceToken(ctx, token)).toMatchObject({ orgId, principalId: alice })
+    expect((await request(cloud.CLOUD_SESSION_PATH, token)).status).toBe(200)
+    expect((await request(cloud.CLOUD_LOGOUT_PATH, token)).status).toBe(200)
+    expect((await request(cloud.CLOUD_SESSION_PATH, token)).status).toBe(401)
+    expect(await cloud.verifyResourceToken(ctx, token)).toBeUndefined()
+  })
+
+  it('refuses password or account credentials from a host whose service secret has been rotated', async () => {
+    const token = await signIn()
+    currentSecret = 'replacement'
+    expect((await request(cloud.CLOUD_SESSION_PATH, token)).status).toBe(401)
+    expect((await request(cloud.CLOUD_LOGIN_PATH, undefined, { loginName: 'alice', secret: PASSWORD })).status).toBe(401)
+    expect((await request(cloud.CLOUD_SESSION_PATH, token, undefined, currentSecret)).status).toBe(200)
+    await store.setUserStatus(alice, 'suspended')
+    expect(await cloud.verifyResourceToken(ctx, token)).toBeUndefined()
+  })
+
+  it('keeps cloud endpoints an explicit deployment choice', () => {
+    expect(endpoints.Config({ organizationId: orgId, pathPrefix: '/team/device', maxRequestBodyBytes: 4096 }).cloud).toBeUndefined()
+    expect(() => endpoints.Config({ organizationId: orgId, cloud: {} } as never)).toThrow()
+  })
 })
 
 describe('opening a transaction', () => {

@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-knowledge-gateway-http",
-  "description": "Runner-facing knowledge endpoints for the DeepSeek Harness Control Plane — device-token verification, protocol-version negotiation, strict request parsing, and closed refusal mapping",
+  "description": "Runner-facing knowledge endpoints for the DeepSeek Harness Control Plane \u2014 device-token verification, protocol-version negotiation, strict request parsing, and closed refusal mapping",
   "version": "0.2.2-rc.4",
   "publishConfig": {
     "access": "public"
@@ -37,6 +37,7 @@
     "@deepseek-ai/dsh-knowledge-gateway": "workspace:*"
   },
   "dependencies": {
+    "@deepseek-ai/dsh-team-control-plane-http": "workspace:*",
     "@deepseek-ai/dsh-team-governed-wire": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"
   },

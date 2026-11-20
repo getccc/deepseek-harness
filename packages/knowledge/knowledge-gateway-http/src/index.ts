@@ -1,11 +1,8 @@
 /**
  * The Control Plane's Runner-facing knowledge endpoints.
  *
- * Every route is arranged around one fact: a request must not be able to say
- * who is asking or where the answer comes from. The
- * principal is recovered from a verified device token and never read from a
- * body; the source is resolved from the catalog and has no place in a request
- * at all.
+ * A verified token identifies the caller and any knowledge bases in its
+ * application release. The gateway resolves sources from the governed catalog.
  *
  * The protocol version is checked before any other field is decoded, so a
  * Runner this build cannot speak to is told to update rather than having its
@@ -15,7 +12,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import type {} from '@deepseek-ai/dsh-device-authorization'
+import { verifyResourceToken } from '@deepseek-ai/dsh-team-control-plane-http/cloud'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import {
   KnowledgeDocRef,
@@ -167,7 +164,7 @@ export function apply(ctx: Context, config: Config): void {
     reasonOf: error => error instanceof KnowledgeError ? error.reason : undefined,
     protocol: PROTOCOL,
     limit,
-    verify: token => ctx.deviceAuthorization.verifyAccessToken(token),
+    verify: token => verifyResourceToken(ctx, token),
   }, parse)
 
   const catalog: WebRoute = {

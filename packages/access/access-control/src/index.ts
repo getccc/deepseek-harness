@@ -24,6 +24,7 @@ import type {
 
 export { GrantId, GroupId, ResourceId, RoleId } from './brand.ts'
 export {
+  CLOUD_FILE_ACTIONS,
   GOVERNED_RESOURCE_TYPES,
   PERMISSION_CATALOG,
   isRegisteredPermission,
@@ -43,6 +44,17 @@ export type {
 declare module '@deepseek-ai/cordis' {
   interface Context {
     accessControl: AccessControl
+  }
+
+  interface Events {
+    /**
+     * Resolve the current roles of a service identity that cannot sign in as an account.
+     * @mode bail
+     * @param orgId - organization owning the requested resource.
+     * @param principalId - authenticated service subject.
+     * @returns the active roles of an owned subject or undefined to delegate.
+     */
+    'access-control/service-roles'(orgId: OrgId, principalId: UserId): readonly RoleId[] | undefined
   }
 }
 

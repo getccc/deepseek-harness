@@ -31,6 +31,12 @@ export interface AuditActionSpec {
  * trust.
  */
 export const AUDIT_ACTIONS = {
+  'agent.app.create': { resourceType: 'agent_app', metadata: [] },
+  'agent.app.edit': { resourceType: 'agent_app', metadata: [] },
+  'agent.app.preview': { resourceType: 'agent_app', metadata: [] },
+  'agent.app.publish': { resourceType: 'agent_app', metadata: [] },
+  'agent.app.rollback': { resourceType: 'agent_app', metadata: [] },
+  'agent.app.access': { resourceType: 'agent_app', metadata: [] },
   'member.login': { resourceType: 'member', metadata: ['authMethod'] },
   'member.logout': { resourceType: 'member', metadata: [] },
   'member.create': { resourceType: 'member', metadata: [] },

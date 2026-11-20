@@ -351,6 +351,14 @@ describe('searching an authorized set', () => {
     expect(await ctx.knowledgeSource.search({ upstreamIds: [A], query: '年假', maxResults: 5 })).toHaveLength(1)
   })
 
+  it.each([{}, { maxDocuments: 2 }])('returns question and answer text only from authorized FAQ results', async (options) => {
+    const content = 'Q: Which formats can I upload?\nAnswers:\n- Word and Excel.'
+    const { ctx } = await mount([ok([wireHit(B, { chunk_type: 'faq', content: 'Private FAQ' }),
+      wireHit(A, { chunk_type: 'faq', content }), wireHit(A, { chunk_type: 'image' })])])
+    const hits = await ctx.knowledgeSource.search({ upstreamIds: [A], query: 'formats', maxResults: 5, ...options })
+    expect(hits.map(hit => hit.text)).toEqual([content])
+  })
+
   it('neutralizes source references and never emits a loadable URL', async () => {
     const { ctx } = await mount([ok([wireHit(A, { content: '见附件 resource://kb/1/img.png 的说明' })])])
     const [passage] = await ctx.knowledgeSource.search({ upstreamIds: [A], query: '附件', maxResults: 5 })

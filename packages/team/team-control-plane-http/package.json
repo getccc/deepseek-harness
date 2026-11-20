@@ -18,10 +18,15 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./cloud": {
+      "types": "./lib/types/cloud.d.ts",
+      "default": "./lib/cloud.js"
+    }
   },
   "files": [
     "lib/index.js",
+    "lib/*.js",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",
@@ -29,10 +34,15 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "@deepseek-ai/dsh-access-control": "workspace:*",
     "@deepseek-ai/dsh-account-auth": "workspace:*",
     "@deepseek-ai/dsh-account-store": "workspace:*",
     "@deepseek-ai/dsh-audit": "workspace:*",
+    "@deepseek-ai/dsh-credentials": "workspace:*",
     "@deepseek-ai/dsh-device-authorization": "workspace:*",
+    "@deepseek-ai/dsh-error": "workspace:*",
+    "@deepseek-ai/dsh-team-agent-apps": "workspace:*",
+    "@deepseek-ai/dsh-team-browser-session": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"
   },
   "peerDependencies": {

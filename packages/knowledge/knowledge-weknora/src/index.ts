@@ -300,10 +300,7 @@ export default class WeknoraKnowledgeSource extends KnowledgeSource {
     const passages: UpstreamPassage[] = []
     for (const entry of data) {
       const result = toSearchResult(entry)
-      // Non-text chunks carry their payload in `image_info`, which this
-      // delivery has no way to redeem, and a hit from a base nobody named is
-      // one the gateway never authorized.
-      if (result.chunkType !== 'text' || !authorized.has(result.upstreamId)) continue
+      if (!isSearchPassage(result, authorized)) continue
       passages.push(this.toPassage(result))
       // `match_count` is not a hard cap while context enrichment is on: the
       // endpoint returns the top matches plus their parent, nearby, and
@@ -340,7 +337,7 @@ export default class WeknoraKnowledgeSource extends KnowledgeSource {
     const groups = new Map<string, UpstreamPassage[]>()
     for (const entry of data) {
       const result = toSearchResult(entry)
-      if (result.chunkType !== 'text' || !authorized.has(result.upstreamId)) continue
+      if (!isSearchPassage(result, authorized)) continue
       const passage = this.toPassage(result)
       const key = passage.upstreamDocId ?? `${passage.upstreamId}\u0000${passage.title}`
       const group = groups.get(key)
@@ -691,6 +688,11 @@ function documentState(parseStatus: string, enableStatus: string): KnowledgeDocu
     default:
       return 'unavailable'
   }
+}
+
+/** WeKnora returns the question and its answers together in an FAQ hit's text content. */
+function isSearchPassage(result: SearchFields, authorized: ReadonlySet<string>): boolean {
+  return (result.chunkType === 'text' || result.chunkType === 'faq') && authorized.has(result.upstreamId)
 }
 
 /** Validate one search result, refusing a row this build cannot attribute. */

@@ -24,6 +24,9 @@ import {
   type StartRequest,
 } from '@deepseek-ai/dsh-device-authorization'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
+import { CloudAuthorization, type CloudAuthorizationConfig } from './cloud-authorization.ts'
+export type { CloudAuthorization } from './cloud-authorization.ts'
+import { bearerToken, json, readJson } from './http.ts'
 import {
   DEVICE_PATH_PREFIX,
   MINIMUM_PROTOCOL_VERSION,
@@ -73,6 +76,8 @@ export const inject = ['webServer', 'accountStore', 'accountAuth', 'audit', 'dev
 
 /** Plugin config: account namespace, endpoint prefix, and request limit. */
 export interface Config {
+  /** Enables the separate cloud BFF and member delegation endpoints for this organization. */
+  cloud?: CloudAuthorizationConfig | false
   /** The organization this single-organization Control Plane serves. */
   organizationId: string
   /** Path prefix the endpoints are served under. */
@@ -83,38 +88,14 @@ export interface Config {
 
 /** Plugin config schema. */
 export const Config: z<Config> = z.object({
+  cloud: z.union([
+    z.const(false),
+    z.object({ serviceCredentialRef: z.string().required(), sessionTtlMs: z.natural().min(1).required() }),
+  ]),
   organizationId: z.string().required(),
   pathPrefix: z.string().default(DEVICE_PATH_PREFIX),
   maxRequestBodyBytes: z.natural().min(1).default(16 * 1024),
 })
-
-/** Read a JSON body, or the reason it cannot be read. */
-async function readJson(req: IncomingMessage, limit: number): Promise<Record<string, unknown> | string> {
-  const chunks: Buffer[] = []
-  let size = 0
-  for await (const chunk of req) {
-    const buffer = chunk as Buffer
-    size += buffer.byteLength
-    if (size > limit) return 'body too large'
-    chunks.push(buffer)
-  }
-  try {
-    const parsed: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? parsed as Record<string, unknown>
-      : 'body must be a JSON object'
-  } catch {
-    // A Runner that sent something unparsable gets the same answer as one that
-    // sent the wrong shape: this is a wire boundary, and nothing beyond it runs.
-    return 'body must be JSON'
-  }
-}
-
-/** Write one JSON response. */
-function json(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })
-  res.end(JSON.stringify(body))
-}
 
 /**
  * Map a rejected seam call onto the wire.
@@ -231,16 +212,6 @@ function parseRefreshRotation(body: Record<string, unknown>): RefreshRotationReq
   return { ...parseRefresh(body), nextRefreshTokenHash }
 }
 
-/** Read the bearer token a request presents, or undefined when it presents none. */
-function bearerToken(req: IncomingMessage): string | undefined {
-  const header = req.headers.authorization
-  if (typeof header !== 'string') return undefined
-  const [scheme, token, ...rest] = header.split(' ')
-  return scheme?.toLowerCase() === 'bearer' && token !== undefined && token.length > 0 && rest.length === 0
-    ? token
-    : undefined
-}
-
 /**
  * Answer a Runner whose protocol version this build does not speak.
  *
@@ -275,6 +246,9 @@ export function apply(ctx: Context, config: Config): void {
     throw new Error('team-control-plane-http: organizationId must name the organization this Control Plane serves')
   }
   const organizationId = OrgId(config.organizationId)
+  if (config.cloud) {
+    ctx.plugin(CloudAuthorization, { ...config.cloud, organizationId, maxRequestBodyBytes: config.maxRequestBodyBytes })
+  }
   const prefix = config.pathPrefix
   const limit = config.maxRequestBodyBytes
 

@@ -47,6 +47,8 @@ Administration methods — `sync`, `catalogView`, `setEnabled` — take an organ
 
 Authorization is never cached with a token, so revoking a grant, disabling a knowledge base, suspending a member, or revoking a device all take effect on the next call.
 
+For an application principal, the provider limits the directory, search and document access to the intersection of the published knowledge references and the current role grants.
+
 ### One resource type, two meanings
 
 `KNOWLEDGE_CATALOG_RESOURCE` is the governed resource standing for the catalog itself, so a grant to administer it is a grant over the catalog rather than over each knowledge base. It shares `KNOWLEDGE_RESOURCE_TYPE` with the knowledge bases, which has a consequence every implementation must handle: an `all`-mode type grant on `knowledge.search` admits it too. Every member-facing path therefore enumerates the durable catalog and joins it to managed resources, and never enumerates the resources of that type.

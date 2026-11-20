@@ -122,6 +122,8 @@ export interface KnowledgeCatalogView {
 export interface KnowledgePrincipal {
   readonly orgId: OrgId
   readonly principalId: UserId
+  /** For application calls, only these published bases can be authorized by the current role. */
+  readonly application?: { readonly knowledgeRefs: readonly string[] }
   /** The device the request arrived from, when one is bound to it. */
   readonly deviceId?: string
   /** Opaque correlation for the Session; never a local session id. */

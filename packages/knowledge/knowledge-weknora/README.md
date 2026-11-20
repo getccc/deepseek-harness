@@ -106,7 +106,7 @@ The media type comes from the file name, never from the source. These bytes reac
 
 `hybrid-search` takes no `resource_urls` parameter. That switch exists only on WeKnora's chat and session endpoints, where `public` rewrites `resource://` references into loadable links, and none of those endpoints is on this path. Invariant 10 therefore rests on the retrieval endpoint having no way to produce a loadable upstream URL rather than on this provider asking it not to. A contract test asserts that no forwarded field carries an `http` or `https` URL, because a later WeKnora version could add the parameter or change its default.
 
-Passages do carry `resource://` references, which nothing in this delivery can redeem, so the provider replaces them with a neutral placeholder rather than showing a model a scheme it cannot use, and drops chunks whose `chunk_type` is not `text`.
+Search returns `text` passages and the question and answers contained in a `faq` hit from an authorized knowledge base. The provider replaces embedded `resource://` references with a neutral placeholder and discards other chunk types.
 
 ### Failures
 

@@ -1,0 +1,19 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    { "path": "../../../vendor/cordis" },
+    { "path": "../../../vendor/schemastery" },
+    { "path": "../../account/account-store" },
+    { "path": "../../access/access-control" },
+    { "path": "../../util/brand" },
+    { "path": "../../util/error" },
+    { "path": "../team-browser-session" }
+  ]
+}

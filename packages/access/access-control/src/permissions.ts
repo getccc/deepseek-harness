@@ -17,6 +17,15 @@ export interface Permission {
   readonly action: string
 }
 
+/** Independently grantable operations on an organization's hosted document worker. */
+export const CLOUD_FILE_ACTIONS = {
+  list_session_files: 'cloud.files.list',
+  read_session_file: 'cloud.files.read',
+  create_office_file: 'cloud.files.create',
+  process_file_python: 'cloud.files.python',
+  process_text_command: 'cloud.files.command',
+} as const
+
 /**
  * Every permission this build governs.
  *
@@ -26,6 +35,7 @@ export interface Permission {
  * row.
  */
 export const PERMISSION_CATALOG: readonly Permission[] = [
+  ...Object.values(CLOUD_FILE_ACTIONS).map(action => ({ resourceType: 'cloud_tool', action })),
   { resourceType: 'organization', action: 'organization.admin.access' },
   { resourceType: 'organization', action: 'organization.read' },
   { resourceType: 'organization', action: 'organization.settings.manage' },
@@ -70,6 +80,9 @@ export const PERMISSION_CATALOG: readonly Permission[] = [
   { resourceType: 'web_search', action: 'web.search' },
   { resourceType: 'release', action: 'release.staged' },
   { resourceType: 'release', action: 'release.manage' },
+  { resourceType: 'agent_app', action: 'agent.app.read' },
+  { resourceType: 'agent_app', action: 'agent.app.manage' },
+  { resourceType: 'agent_app', action: 'agent.app.publish' },
   { resourceType: 'plugin', action: 'plugin.discover' },
   { resourceType: 'plugin', action: 'plugin.download' },
   { resourceType: 'plugin', action: 'plugin.use' },

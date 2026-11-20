@@ -371,6 +371,25 @@ describe('who may see what', () => {
     expect((await gateway.directory({ orgId: ORG, principalId: BOB })).map(e => e.ref)).toEqual([REF_B])
   })
 
+  it('checks each published application base before reading and audits refusals under its service identity', async () => {
+    await syncBoth()
+    const role = await roleFor(ALICE, 'Application service')
+    const grant = await access.grantType(role.id, KNOWLEDGE_RESOURCE_TYPE, 'knowledge.search')
+    const principal = { orgId: ORG, principalId: ALICE, application: { knowledgeRefs: [REF_A] } }
+    expect((await gateway.directory(principal)).map(entry => entry.ref)).toEqual([REF_A])
+    await gateway.search({ ...principal, scope: { mode: 'all' }, query: 'travel' })
+    expect(source.searched.map(request => request.upstreamIds)).toEqual([[A]])
+    await expect(gateway.documents({ ...principal, ref: REF_B })).rejects.toMatchObject({ reason: 'not-allowed' })
+    await expect(gateway.documentContent({ ...principal, docRef: KnowledgeDocRef(`${REF_B}/doc-1`) })).rejects.toMatchObject({ reason: 'not-allowed' })
+    expect(source.listed).toHaveLength(0)
+    expect(source.described).toHaveLength(0)
+    await access.revokeGrant(grant)
+    await expect(gateway.search({ ...principal, scope: { mode: 'all' }, query: 'travel' })).rejects.toMatchObject({ reason: 'not-allowed' })
+    expect(source.searched).toHaveLength(1)
+    const refused = await audit.query({ orgId: ORG, principalId: ALICE, outcome: 'denied' })
+    expect(refused.map(row => row.action)).toEqual(['knowledge.search', 'knowledge.document.read', 'knowledge.document.list'])
+  })
+
   it('unions the grants of several roles', async () => {
     await syncBoth()
     const first = await roleFor(ALICE, 'lingang')

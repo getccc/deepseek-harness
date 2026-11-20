@@ -47,7 +47,7 @@ import type { BindingHandle, StoredCredential, TeamAccountState } from './types.
 export { DEVICE_KEY_RECORD, TEAM_CREDENTIAL_RECORD } from './storage.ts'
 export { controlPlaneConfigFields, controlPlaneFetch } from './transport.ts'
 export type { ControlPlaneFetch, RequestInit, Response } from './transport.ts'
-export type { BindingHandle, StoredCredential, TeamAccountState, TeamMemberIdentity } from './types.ts'
+export type { BindingHandle, StoredCredential, TeamAccountState, TeamMemberIdentity, TeamResourceCredentials } from './types.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {

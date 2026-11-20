@@ -40,3 +40,12 @@ export interface TeamAccountState {
   /** Member identity available for Runner-local account chrome. */
   readonly member?: TeamMemberIdentity
 }
+/** Supplies the current subject's bearer for one governed resource operation. */
+export interface TeamResourceCredentials {
+  /**
+   * Read or recheck the credential for the calling device or cloud Session.
+   * @param rejectedToken - bearer a gateway has just refused, when rechecking a response.
+   * @returns a currently usable bearer for this subject.
+   */
+  accessToken(rejectedToken?: string): Promise<string>
+}

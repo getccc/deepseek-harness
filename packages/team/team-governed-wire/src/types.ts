@@ -26,11 +26,13 @@ export interface GovernedProtocol<Reason extends string> {
   readonly statusByReason: Readonly<Record<Reason | 'unauthenticated', number>>
 }
 
-/** The member a verified device token stands for. */
+/** The governed principal and the originating device when using a Runner. */
 export interface VerifiedClaims {
   readonly orgId: OrgId
   readonly principalId: UserId
-  readonly deviceId: string
+  readonly deviceId?: string
+  /** Pinned resource ceiling on a visitor grant, further restricted by the live resource policy. */
+  readonly application?: { readonly modelRef: string; readonly knowledgeRefs: readonly string[] }
 }
 
 /** A request that passed method, body, version, and identity checks. */
