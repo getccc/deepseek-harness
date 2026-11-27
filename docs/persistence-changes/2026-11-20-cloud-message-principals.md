@@ -27,20 +27,20 @@ id: 2026-11-20-cloud-message-principals
 baseline: false
 changes:
   - root: "event:agent/inbox/spliced"
-    previous: "2026-10-27-retry-control-input"
-    after: "bffb6e416ff5566a91042dea675d97ab94c8af7311a4201d0219bc9146ed6e39"
+    previous: "2026-11-19-cua-input-notices"
+    after: "b2111a76d206ea4779013b0297e67690b357f06bc71d413339e6ca7aaae1dba7"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-10-27-retry-control-input"
-    after: "340ac2d6450e358f09debc3de4496c79cf84f3a59bd6de6181ec73145bc26978"
+    previous: "2026-11-19-cua-input-notices"
+    after: "5a282f6011fc86c33ed1ee6bf527d0ffd574cd0383a60a05a65b8bf75e1c418e"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-10-27-retry-control-input"
-    after: "7259ecd4ed1b1f1e82f4dc9e19bfe5b838f4e68f524b1738b611c7bf82c3441b"
+    previous: "2026-11-19-cua-input-notices"
+    after: "83d09870bbd11381917e2106e7339b86f8e8ef2b4e626039c0a75eea36da8bec"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-10-27-retry-control-input"
-    after: "341412d04785f4d95516c8438edb9e319167dcced65cc5c2692501479d8c417b"
+    previous: "2026-11-19-cua-input-notices"
+    after: "fe098f60b4beb8b2476b34c17534074854c4dfd4a23781d09fef760732b3e074"
     decision: same-version
 ```
 

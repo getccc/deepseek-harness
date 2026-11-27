@@ -11,7 +11,7 @@ kind: "package-reference"
 
 为 `deepseek-official` 注册鉴权、模型发现和官方模型列表，并在挂载了 LLM HTTP Transport 时注册 `built-in` 路由。通过 [llm-deepseek](../llm-deepseek/README.zh.md) 共用 Messages 请求实现；本包拥有凭据解析、目录可用性判断和模型准入。
 
-鉴权解析将验证后的 API key 放入 `x-api-key`，供 Messages 和 Files 请求共同使用。
+鉴权解析向 [`ctx.deepseekAuth`](../../account/deepseek-auth/README.zh.md) 索取验证后的 API key，放入 `x-api-key`，供 Messages、Files 和列表请求使用。路由把自己的路由 id、基础地址和 `apiKeyEnv` 引用登记到该服务，使 DeepSeek Web 提供方以 Bearer 令牌把同一密钥发往同一部署。密钥只对该基础地址所在 origin 下的目的地释放。
 
 ## 目录
 
@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用此包
 
-`apiKeyEnv` 默认为 `DEEPSEEK_API_KEY`，在每次请求时解析凭据。已组合 credentials 服务时，按其优先级解析；只有未组合该服务时才直接读取启动环境。只有该引用可解析时才注册路由，因此没有密钥的组合不会公布任何 DeepSeek 模型，而模型卡片和首次运行的密钥提示仍保持声明；选择该休眠路由的请求以 `NO_ADAPTER` 失败，并指明 `llm-deepseek` 设置分区。插件在该引用的每次 `credentials/reference-updated` 提交、配置更新以及 credentials 接缝挂载或卸载时重新判定该路由；没有该接缝时由启动环境决定，且只在加载时判定。注册后密钥消失的请求以 `MISSING_CREDENTIAL` 失败；格式错误以 `INVALID_CREDENTIAL` 失败。模型发现只判断密钥是否存在：存在但格式错误的密钥仍列出已配置目录，由模型请求报告错误。
+`apiKeyEnv` 默认为 `DEEPSEEK_API_KEY`，在每次请求时解析凭据。已组合 credentials 服务时，按其优先级解析；只有未组合该服务时才直接读取启动环境。只有该引用可解析时才注册路由，因此没有密钥的组合不会公布任何 DeepSeek 模型，而模型卡片和首次运行的密钥提示仍保持声明；选择该休眠路由的请求以 `NO_ADAPTER` 失败，并指明 `llm-deepseek` 设置分区。插件在该引用的每次 `credentials/reference-updated` 提交、配置更新以及 credentials 接缝挂载或卸载时重新判定该路由；没有该接缝时由启动环境决定，且只在加载时判定。注册后密钥消失的请求以 `MISSING_CREDENTIAL` 失败；格式错误以 `INVALID_CREDENTIAL` 失败。模型发现只判断密钥是否存在：存在但格式错误的密钥仍列出已配置目录，由模型请求报告错误。 请求通过 `ctx.deepseekAuth` 认证。
 
 ```yaml
 - id: llm-deepseek
@@ -35,7 +35,7 @@ kind: "package-reference"
     apiKeyEnv: DEEPSEEK_API_KEY
 ```
 
-端点和凭据引用来自同一次配置解析；进行中的请求保留该快照，后续配置更新仅影响后续请求。账号登录态不影响该路由使用的凭据。
+端点和凭据引用来自同一次配置解析；进行中的请求保留该快照，后续配置更新仅影响后续请求。账号登录态不影响该路由使用的凭据。对其他 origin 的目的地或内嵌凭据的 URL，`ctx.deepseekAuth` 不释放密钥，也不读取凭据存储。
 
 `models` 是该 provider 独立的可配置目录；默认值和协议能力来自共享传输包。当 `models` 等于内置目录、且 Messages 的 origin 是官方 API `https://api.deepseek.com` 时，路由改为提供官方 `GET https://api.deepseek.com/models` 列表。列表请求用 `x-api-key` 携带 API key，带上 harness 的 `User-Agent`，并拒绝重定向；没有 API key 时不发任何请求。其他端点，包括由 `baseURL` 或 `$DEEPSEEK_BASE_URL` 指定的端点，提供 `models`，不请求列表。目录判断不探测推理端点。
 

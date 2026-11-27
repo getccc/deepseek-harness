@@ -46,15 +46,16 @@ export function apply(ctx: Context): void {
   const console: WebResourceRoute = {
     kind: 'prefix',
     path: CONSOLE_PREFIX,
+    auth: 'anonymous',
     resource: (request) => {
       const url = new URL(request.url)
       url.pathname = url.pathname.slice(CONSOLE_PREFIX.length) || '/'
+      const isIndex = url.pathname === '/' || url.pathname === '/index.html'
       return serveStatic(
-        new Request(url, { method: request.method, headers: request.headers }),
+        new Request(url, { method: request.method, headers: request.headers, signal: request.signal }),
         distRoot,
         distIndex,
-        () => undefined,
-        page => page.replace(/<head(?:\s[^>]*)?>/iu, open => `${open}<base href="${CONSOLE_PREFIX}/">`),
+        isIndex ? page => page.replace(/<head(?:\s[^>]*)?>/iu, open => `${open}<base href="${CONSOLE_PREFIX}/">`) : undefined,
       )
     },
   }

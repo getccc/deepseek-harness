@@ -66,6 +66,8 @@ Electron starts the private Desktop Host in Electron Node mode. The Host invokes
 | [`core/scope`](subsystems/scope.md) | The per-agent scoped-registration primitive | library, no key |
 | [`llm/llm`](subsystems/llm-streaming.md) | Message and stream vocabulary plus the adapter seam | `ctx.llm` |
 
+<a id="events"></a>
+
 ## Events
 
 Events provide extension points in three domains.
@@ -80,6 +82,8 @@ AgentLoop rolls back failed initialization and awaits serial `agent/created` bef
 
 [Event producers and consumers](event-producer-consumer.md).
 
+<a id="turn-flow"></a>
+
 ## Turn flow
 
 A **step** is one model request plus the tools it calls. A **turn** is zero or more steps: it opens before its first input is claimed and closes once nothing is owed.
@@ -93,7 +97,7 @@ turn/start
      reject, or a first enter rewritten empty -> close the turn with no step
      step/start
      agent/request -> prepareCall (cancellation commits neither system nor users)
-     reconcile system/message using the prepared call capability
+     commit system/message updates; rebuild the system head after compaction
      append entered messages as user/message; reconcile retained runtime context
      log request/header and request/context as needed
      derive and freeze model history from the log
@@ -109,11 +113,15 @@ turn/end
 
 `turn/*`, `step/*`, `system/message`, `user/message`, `assistant/message`, `assistant/attempt`, and `tool/*` are durable session events; the rest are live extension points across three domains. `agent/assistant-stream` publishes process-local start, transient chunk, and end frames. The loop commits the complete compact stream as one message or log-only attempt before a committed end frame, and the Web Session-follow adapter is the live event's only remote consumer. `agent/pre-step`, `agent/request`, `llm/stream`, and the three `tools/*` events are waterfalls, whose listeners must call `next()` to delegate; `agent/turn-stopping` is serial and has no `next()`.
 
-Factory setup follows SessionStore entry and `session/created`, preceding `agent/created`; closing events commit before removal.
+Fork creation stores the caller-supplied history; a sharing backend persists the parent prefix first ([lifecycle](../packages/core/agent-loop/README.md#understand-the-implementation)). Factory setup follows SessionStore entry and `session/created`, preceding `agent/created`; closing events commit before removal.
 
 One inbox feeds the driver; injected context waits for a waking message. AgentLoop’s durable `inbox` projection exposes pending input without live Agents.
 
-The loop snapshots `AssembleContext.modelSelection` and `agent/pre-step.modelSelection` before assembly and reuses the selection across retries. Omitted reasoning effort uses the adapter default. `agent/pre-step` accepts, rewrites, or rejects claimed messages. An empty or rejected first claim closes the turn without a step. An enter decision with `startsRequestSeries` opens a new request series. Wrapping listeners preserve it with `{ ...decision, messages }`. After assembly and `step/start`, `agent/request` and `prepareCall()` resolve the actual route. Cancellation during either phase commits no prompt or user messages. Failure there still records the input. On each attempt, the driver uses prepared capabilities, refreshes runtime facts, reconciles the prompt, admits users once, restores removed context, logs request metadata, and freezes the request. Retries reuse assembly and pre-step decisions. Surface replacement or image offload after attachment opens a new series, including during resumed preparation. An unchanged resume continues its series. The system head precedes user messages even when an empty prompt produces no wire message. `system/message` carries the prompt. An empty rendering clears all active system nodes. Capable routes can append prompt and supported tool updates after cached history. Other routes and new series consolidate the prompt in the first system node and log empty replacements for later non-empty nodes ([decision](../.agents/notes/implemented/architecture/2026-09-02-system-prompt-as-surface-node.md) and [decision rule](../packages/core/agent-loop/README.md#understand-the-implementation)).
+Assembly captures the selected model, system sources, and committed admissions. `agent/pre-step` accepts, rewrites, or rejects claimed messages. A rejected first claim closes the turn without a step. Listeners that wrap this decision preserve `startsRequestSeries`, which opens a new request series.
+
+After `step/start`, the deprecated `agent/request` hook adjusts controls and `prepareCall()` binds the adapter. Cancellation leaves the system candidates and accepted input uncommitted. Other preparation failures record the accepted input and reserve an empty system head when needed.
+
+Retries keep their assembly and refresh runtime facts. Surface replacements and image offloading start new request series. The first attempt after a compaction summary uses ordinary `system/message` events to clear prior additions and replace the initial system node. See [agent-loop](../packages/core/agent-loop/README.md#understand-the-implementation) for request timing.
 
 The loop sends immutable requests with live cancellation and reuses freeze evidence for frozen identities; [agent-loop](../packages/core/agent-loop/README.md) owns construction and cancellation causes.
 
@@ -166,7 +174,7 @@ New behavior attaches to a documented extension point. Changing the loop itself 
 | Add durable session state | extend `SessionEventMap`; render and replay from the log |
 | Generate session titles | register the sole `ctx.sessionTitle` provider |
 | Manage a same-session objective | use `ctx.goals`; continue through `agent/*` |
-| Fork at a turn boundary | `ctx.agents.create({ sessionId, seed, inheritedEventCount, meta: { isSeeded: true } })` — only agent-loop-published sessions persist |
+| Fork at a turn boundary | `ctx.agents.create({ sessionId, source, inheritedEventCount, meta: { isSeeded: true } })` stores the supplied parent prefix and child events before publication |
 | Store sessions in a new backend | implement `SessionPersistence` (`create`/`open`/`stat`/`list`/`export`) over the shared handle scaffolding |
 | Scope a registration to one agent | use that agent's `agent.ctx` |
 

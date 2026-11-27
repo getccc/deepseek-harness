@@ -107,7 +107,7 @@
 }
 
 /* Scrollbars in the column are a pointer affordance: the shell adds this
-   class whenever the pointer is not inside (SidebarRoot.tsx owns the linger),
+   class whenever the pointer is not inside (SidebarRoot.tsx tracks it),
    and rebinding ui-theme's indirection pair to `transparent` takes the thumb
    out of every scroll region nested under it.
    `transparent` rather than `display: none` on the bar: the reservation
@@ -117,6 +117,9 @@
 .root.quietBars {
   --dsh-scrollbar-thumb: transparent;
   --dsh-scrollbar-thumb-hover: transparent;
+  transition:
+    --dsh-scrollbar-thumb 200ms linear 2000ms,
+    --dsh-scrollbar-thumb-hover 200ms linear 2000ms;
 }
 
 /* Collapse phase 1: the whole frozen-width content fades out in place over
@@ -397,8 +400,8 @@
   background-color: var(--dsw-alias-interactive-bg-hover);
 }
 
-.panelEntryWide .panelTitle {
-  padding-right: 24px;
+.panelEntryWide .panelRow {
+  padding-right: 38px;
 }
 
 .panelUnpin {
@@ -421,13 +424,6 @@
 
 .panelUnpin:focus-visible {
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-}
-
-@media (hover: hover) {
-  .panelUnpin { opacity: 0; }
-  .panelEntry:hover .panelUnpin,
-  .panelEntry:focus-within .panelUnpin { opacity: 1; }
-  .panelUnpin:hover { color: var(--dsw-alias-label-primary); }
 }
 
 /* Panel entries and the New chat / New work task entries share a 12px
@@ -674,6 +670,43 @@
   overflow: visible;
 }
 
+.panelTrailing {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.collapsed .panelTrailing {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+}
+
+@media (hover: hover) {
+  .panelUnpin { opacity: 0; }
+  .panelEntry:hover { background-color: var(--dsw-alias-interactive-bg-hover); }
+  .panelEntry .panelRow:hover { background: transparent; }
+  .panelUnpin:hover { color: var(--dsw-alias-label-primary); }
+  .panelEntry:hover .panelUnpin,
+  .panelEntry:has(:focus-visible) .panelUnpin { opacity: 1; }
+
+  /* The unpin action shows only while its row is hovered or holds keyboard focus, so trailing content rests in the
+     action's place, as a Session row's time rests in the place of its actions: its trailing edge is the unpin glyph's,
+     7px from the row's, and its box fills the rest of the 38px the row keeps for the action. */
+  .panelEntryWide .panelRow { padding-right: 7px; }
+  .panelEntryWide .panelTrailing {
+    justify-content: flex-end;
+    min-width: 31px;
+  }
+  .panelEntry:has(.panelUnpin):hover .panelTrailing,
+  .panelEntry:has(.panelUnpin):has(:focus-visible) .panelTrailing { opacity: 0; }
+}
+
 
 /* The workspace seat stays mounted while its wide and rail bodies change. */
 .regionArea {
@@ -729,5 +762,10 @@
   .railIn .regionArea {
     transition: none;
     animation: none;
+  }
+
+  /* The delay is not motion: keep it and drop only the fade. */
+  .root.quietBars {
+    transition-duration: 0s;
   }
 }

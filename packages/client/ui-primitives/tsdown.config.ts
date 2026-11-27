@@ -1,6 +1,9 @@
-import { staticLinked } from '../tsdown.client.ts'
+import { clientShell, staticLinked } from '../tsdown.client.ts'
 
-export default staticLinked(
-  import.meta.dirname,
-  ['lib/types/index.js', 'lib/types/chat-controls.js'],
-)
+const platform = staticLinked(import.meta.dirname, ['lib/types/index.js'])
+const chatbox = clientShell(import.meta.dirname, ['lib/types/chat-controls.js'])
+
+export default ((options) => [
+  ...platform(options),
+  ...chatbox(options),
+]) satisfies typeof platform

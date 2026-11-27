@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+这些路由校验控制面的 Bearer 令牌。
+
 在 `team-control-plane` 组合中，把它挂载在 web 服务器、受治理网关和设备授权之后。
 
 ### 最小配置

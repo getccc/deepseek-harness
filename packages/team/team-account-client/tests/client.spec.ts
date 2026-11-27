@@ -563,6 +563,7 @@ describe('a refusal this Runner cannot read', () => {
     bare.webServer.register({
       kind: 'prefix',
       path: '/team/device',
+      auth: 'anonymous',
       handler: (_req, res) => {
         res.writeHead(503, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ retryAfter: 30 }))
@@ -585,6 +586,7 @@ describe('an answer that is not JSON', () => {
     bare.webServer.register({
       kind: 'prefix',
       path: '/team/device',
+      auth: 'anonymous',
       handler: (_req, res) => {
         res.writeHead(404, { 'content-type': 'text/plain' })
         res.end('not found')
@@ -605,6 +607,7 @@ describe('a Control Plane that speaks another protocol', () => {
     older.webServer.register({
       kind: 'prefix',
       path: '/team/device',
+      auth: 'anonymous',
       handler: (_req, res) => {
         res.writeHead(426, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ error: 'refused', reason: 'protocol-unsupported', minimum: 4, current: 7 }))
@@ -626,6 +629,7 @@ describe('a Control Plane that speaks another protocol', () => {
     terse.webServer.register({
       kind: 'prefix',
       path: '/team/device',
+      auth: 'anonymous',
       handler: (_req, res) => {
         res.writeHead(426, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ error: 'refused' }))

@@ -199,6 +199,7 @@ export function apply(ctx: Context, config: Config): void {
   const login: WebRoute = {
     kind: 'exact',
     path: LOGIN_PATH,
+    auth: 'trusted-host',
     handler: async (req, res) => {
       if (req.method === 'GET') {
         const url = new URL(req.url ?? LOGIN_PATH, 'http://dsh.invalid')
@@ -240,6 +241,7 @@ export function apply(ctx: Context, config: Config): void {
   const open: WebRoute = {
     kind: 'exact',
     path: OPEN_PATH,
+    auth: 'trusted-host',
     handler: async (req, res) => {
       if (!isTopLevelNavigation(req)) {
         html(res, 405, problemPage(copy, copy.navigationOnly))
@@ -262,6 +264,7 @@ export function apply(ctx: Context, config: Config): void {
   const logout: WebRoute = {
     kind: 'exact',
     path: LOGOUT_PATH,
+    auth: 'trusted-host',
     handler: async (req, res) => {
       if (!isTopLevelNavigation(req)) {
         html(res, 405, problemPage(copy, copy.navigationOnly))
@@ -280,6 +283,7 @@ export function apply(ctx: Context, config: Config): void {
   const account: WebRoute = {
     kind: 'exact',
     path: ACCOUNT_PATH,
+    auth: 'trusted-host',
     handler: async (req, res) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         json(res, 405, { error: 'method not allowed' })
@@ -305,6 +309,7 @@ export function apply(ctx: Context, config: Config): void {
   const password: WebRoute = {
     kind: 'exact',
     path: PASSWORD_PATH,
+    auth: 'trusted-host',
     handler: async (req, res) => {
       if (req.method !== 'POST') {
         json(res, 405, { error: 'method not allowed' })
@@ -339,6 +344,7 @@ export function apply(ctx: Context, config: Config): void {
   const product: WebRoute = {
     kind: 'exact',
     path: PRODUCT_PATH,
+    auth: 'trusted-host',
     handler: (req, res) => {
       if (req.method !== 'GET') {
         json(res, 405, { error: 'method not allowed' })

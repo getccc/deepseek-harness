@@ -1,15 +1,17 @@
 ---
-description: "账户能力族的包地图：保存组织与成员账户的后端中立存储，以及持久化它们的 SQLite 后端。"
+description: "团队身份、DeepSeek 账号登录和请求认证。"
 kind: "package-group"
 ---
 
-# account/ — 成员是谁
+# account/ — 账号服务
 
 [English](README.md) | 中文
 
 ## 概述
 
-`account/` 组保存 Team Edition 所授权的身份：一个组织及其中的成员账户，每个账户带有登录名、状态，以及锁定策略要读取的登录状态。该存储只是一个仓储，别无其他——它记录发生了什么并报告冲突，而「失败次数意味着什么」这一策略、以及任何认证材料的格式，都属于经它读写的认证提供方。把存储与认证方式拆开，正是为了让外部身份提供方日后替换登录方式时，无需触碰已存储的账户、角色和设备。
+Team Edition 使用这一组包保存组织和成员账户、校验密码，并通过浏览器登录绑定设备。账户存储、锁定策略和设备绑定分别由各自的提供方负责。
+
+DeepSeek 通过浏览器登录，并把授权保存在 [`credentials/`](../credentials/README.zh.md)。模型和 Web 提供方通过 `ctx.deepseekAuth` 获取绑定到请求目标的凭据，客户端通过 `account` Remote 命名空间获取账号状态。
 
 ## 目录
 
@@ -22,8 +24,6 @@ kind: "package-group"
 <a id="packages"></a>
 ## 包
 
-六个包跨三个接缝覆盖本能力族；完整契约由各自的子 README 拥有。
-
 | 包 | 作用 | ctx key |
 |---|---|---|
 | [`account-store/`](account-store/README.zh.md) | Service Definition：组织、成员账户与登录状态 | `ctx.accountStore` |
@@ -32,6 +32,8 @@ kind: "package-group"
 | [`account-auth-password/`](account-auth-password/README.zh.md) | 对着已存哈希校验，并拥有锁定策略 | 注册 `ctx.accountAuth` |
 | [`device-authorization/`](device-authorization/README.zh.md) | Service Definition：把浏览器会话绑定到一台电脑，以及两侧共同导出的那些值 | `ctx.deviceAuthorization` |
 | [`device-authorization-sqlite/`](device-authorization-sqlite/README.zh.md) | 运行绑定状态机并持有设备注册表 | 注册 `ctx.deviceAuthorization` |
+| [`deepseek-account/`](deepseek-account/README.zh.md) | 浏览器登录、已存授权、Platform 资料、余额与通知读取，以及面向允许目标的仅限 Host 的请求凭据 | `ctx.deepseekAccount` |
+| [`deepseek-auth/`](deepseek-auth/README.zh.md) | 面向所有 DeepSeek API 消费方的请求鉴权：按计费方式排定 API 密钥与账号登录的顺序，把每一种绑定到其部署，并释放请求头 | `ctx.deepseekAuth` |
 
 -----
 
@@ -42,6 +44,8 @@ kind: "package-group"
 - [设备授权子系统](../../docs/subsystems/device-authorization.zh.md)——浏览器会话如何变成一台电脑上的凭据。
 - [能力接缝](../../docs/capability-seams.zh.md)——本能力族遵循的 Service Definition / Service Provider / Consumer 拆分。
 - [`team-control-plane/`](../bundle/team-control-plane/README.zh.md)——这些包被组合进的服务端 profile。
+- [凭据子系统参考](../../docs/subsystems/credentials.zh.md)——保存授权的凭据记录。
+- [生成配置目录](../../docs/config-catalog.zh.md#deepseek-aidsh-deepseek-account)——账号服务的每个受支持字段。
 
 <a id="dev-note"></a>
 ## 开发备注
@@ -49,6 +53,6 @@ kind: "package-group"
 <details>
 <summary>维护者的工作上下文——点击展开</summary>
 
-认证属于它自己的能力族而不在此处，因此替换登录方式永远不会迁移已存储的身份。
+无。
 
 </details>

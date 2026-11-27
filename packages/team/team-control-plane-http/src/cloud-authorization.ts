@@ -140,7 +140,7 @@ export class CloudAuthorization extends Service {
   }
 
   private route(path: string, method: string, action: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>): void {
-    this.ctx.effect(() => this.ctx.webServer.register({ kind: 'exact', path, handler: async (req, res) => {
+    this.ctx.effect(() => this.ctx.webServer.register({ kind: 'exact', path, auth: 'anonymous', handler: async (req, res) => {
       if (req.method !== method) { json(res, 405, { error: 'method-not-allowed' }); return }
       const supplied = req.headers[CLOUD_SERVICE_HEADER]
       if (typeof supplied !== 'string' || !sameSecret(supplied, await this.serviceSecret())) {

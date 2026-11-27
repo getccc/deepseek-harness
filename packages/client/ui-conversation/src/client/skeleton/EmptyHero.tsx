@@ -66,6 +66,8 @@ export interface HeroShellProps {
   t: HeroTranslate
   /** Authorized renderer for the hero headline slot. */
   renderSlot: ConversationContentProps['renderSlot']
+  /** Text shown instead of the default headline and preview badge. */
+  headline?: string | undefined
   /** Overlay content after the stack (modals). */
   children?: ReactNode
 }
@@ -75,7 +77,7 @@ export interface HeroShellProps {
  * @param props - see {@link HeroShellProps}.
  * @returns the centered hero element tree.
  */
-export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
+export function HeroShell({ t, renderSlot, headline, children }: HeroShellProps) {
   return (
     <div className={css.root}>
       <div className={css.stack}>
@@ -83,7 +85,7 @@ export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
           {/* A composition that knows who is signed in greets them by name;
               one that does not says the same thing to everyone. */}
           {renderSlot('conversation.hero.headline', { className: css.headlineText ?? '' }, {
-            fallback: <span className={css.headlineText}>{t('hero.headline')}</span>,
+            fallback: <span className={css.headlineText}>{headline ?? t('hero.headline')}</span>,
           })}
         </div>
         <div className={css.body}>

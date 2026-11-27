@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-team-chatbox",
   "description": "Embeddable visitor conversation for a published application Agent",
-  "version": "0.2.2-rc.4",
+  "version": "0.2.3-alpha.2",
   "publishConfig": {
     "access": "public"
   },

@@ -1,6 +1,7 @@
 - banner:
   - navigation "Session hierarchy": Reply exactly CHAT_PRESET_REQUEST_OK and
   - text: Chat mode
+  - button "Session panel"
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
@@ -22,7 +23,6 @@
 - button "Web access on, press to turn off" [pressed]: Web
 - button "Transcribe" [disabled]
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
-- button "Voice input" [disabled]
 - button "Send message" [disabled]
 - button "1 turns 1 steps · {{throughput}} tok/s": 1 turns 1 steps{{throughput}} tok/s
 - button "14 tok · Cache hit 0%": 14 tokCache hit 0%

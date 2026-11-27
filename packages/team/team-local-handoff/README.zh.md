@@ -37,6 +37,8 @@ plugins:
 
 -----
 
+交接与令牌认证提供器一起挂载。Connection 校验 Host，交接处理器校验浏览器导航和回调状态。
+
 <a id="understand-the-implementation"></a>
 ## 理解实现
 

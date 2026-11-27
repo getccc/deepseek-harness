@@ -169,6 +169,7 @@ export function apply(ctx: Context, config: Config): void {
   const manifest: WebRoute = {
     kind: 'exact',
     path: RELEASE_MANIFEST_PATH,
+    auth: 'anonymous',
     handler: async (req, res) => {
       const principal = await open(req, res)
       if (principal === undefined) return

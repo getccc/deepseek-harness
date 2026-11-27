@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/account/README.md
 /:
-  en: c605831d898c7a00
-  zh: 76e4f473b8f50478
-/account-who-a-member-is:
-  en: 6cc8cbe04b64acd5
-  zh: 8113e1b2e6faf2eb
-/account-who-a-member-is/summary:
-  en: 89512d86a08b4889
-  zh: bf590f907905c4ab
-/account-who-a-member-is/table-of-contents:
+  en: 5c230bf06245c2f7
+  zh: 8a88b1e824c8a41a
+/account-account-services:
+  en: e603b66af2f639f4
+  zh: 6b1125eda2cb4b99
+/account-account-services/summary:
+  en: fc880f4ae4d177dd
+  zh: d7e31ce83810c81c
+/account-account-services/table-of-contents:
   en: 1eb35b015a6c423f
   zh: a8a3dceee2c9e943
-/account-who-a-member-is/packages:
-  en: ed791a66d2ba8b18
-  zh: 1104eabf64047b78
-/account-who-a-member-is/related-documentation:
-  en: 3ab9649213efb94d
-  zh: 7c8fe948c96098af
-/account-who-a-member-is/dev-note:
-  en: f2539f7c3b565fa2
-  zh: 734e15dec96684eb
+/account-account-services/packages:
+  en: a8ce8c468ada4ba7
+  zh: f7efbb16a3ca2d04
+/account-account-services/related-documentation:
+  en: 566c3f6cd636701f
+  zh: c49a34c8aa0cc96d
+/account-account-services/dev-note:
+  en: 5de1d6304e00c58f
+  zh: 8d8225361cfa29e5

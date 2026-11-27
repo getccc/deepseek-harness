@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+These routes verify Control Plane bearer tokens.
+
 Mount it in the Control Plane after the web server, the GMO gateway, and device authorization.
 
 ### Minimal configuration

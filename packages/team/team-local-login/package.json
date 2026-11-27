@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-team-local-login",
   "description": "The Team Runner's local member sign-in and application-entry endpoints",
-  "version": "0.2.2-rc.4",
+  "version": "0.2.3-alpha.2",
   "publishConfig": {
     "access": "public"
   },

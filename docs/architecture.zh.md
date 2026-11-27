@@ -97,7 +97,7 @@ turn/start
      reject, or a first enter rewritten empty -> close the turn with no step
      step/start
      agent/request -> prepareCall (cancellation commits neither system nor users)
-     reconcile system/message using the prepared call capability
+     commit system/message updates; rebuild the system head after compaction
      append entered messages as user/message; reconcile retained runtime context
      log request/header and request/context as needed
      derive and freeze model history from the log
@@ -113,11 +113,15 @@ turn/end
 
 `turn/*`、`step/*`、`system/message`、`user/message`、`assistant/message`、`assistant/attempt` 和 `tool/*` 是持久会话事件；其余是分属三个事件域的实时扩展点。`agent/assistant-stream` 发布进程本地 start、瞬态 chunk 与 end frame。loop 会在 committed end frame 前把完整紧凑 stream 提交为一个 message 或仅日志 attempt；Web Session-follow adapter 是该 live event 唯一的远程消费方。`agent/pre-step`、`agent/request`、`llm/stream` 和三个 `tools/*` 事件是 waterfall（瀑布式事件），其监听器必须调用 `next()` 才能委托下去；`agent/turn-stopping` 是 serial 事件，没有 `next()`。
 
-工厂 setup 在 Session 进入 SessionStore 并完成 `session/created` 之后、`agent/created` 之前运行；收尾事件在移除之前提交。
+fork 创建存储调用方提供的历史；共享前缀的后端先持久化父前缀（[生命周期](../packages/core/agent-loop/README.zh.md#understand-the-implementation)）。工厂 setup 在 Session 进入 SessionStore 并完成 `session/created` 之后、`agent/created` 之前运行；收尾事件在移除之前提交。
 
 输入通过同一个 inbox 到达驱动器；注入的上下文等待一条唤醒消息。AgentLoop 的持久 `inbox` 投影使待处理输入在没有活跃 Agent 时仍可读取。
 
-循环在组装前快照 `AssembleContext.modelSelection` 和 `agent/pre-step.modelSelection`，重试沿用该选择。省略推理强度时使用适配器默认值。`agent/pre-step` 接纳、改写或拒绝已领取的消息。首次领取为空或被拒绝时，轮次不经步骤便关闭。携带 `startsRequestSeries` 的 enter 决策开启新请求序列。包装监听器用 `{ ...decision, messages }` 保留该声明。组装与 `step/start` 后，`agent/request` 和 `prepareCall()` 解析实际路由。任一阶段取消均不提交提示词或用户消息，此处失败仍记录输入。每次尝试时，驱动器依据已准备调用的能力，刷新运行时事实、协调提示词、仅接纳一次用户消息、恢复被移除的上下文、记录请求元数据并冻结请求。重试沿用组装和 pre-step 决策。附接后的 surface 替换或图片卸载会开启新序列，恢复后的准备阶段也适用。未发生变更的恢复延续原序列。系统头节点位于用户消息之前，即使空提示词不产生协议消息。`system/message` 承载提示词。空渲染清除所有生效的系统节点。具备能力的路由可在缓存历史后追加提示词与受支持的工具更新。其他路由和新序列把提示词归并到首个系统节点，并为之后的非空系统节点记录空替换（[决策](../.agents/notes/implemented/architecture/2026-09-02-system-prompt-as-surface-node.zh.md)与[决策规则](../packages/core/agent-loop/README.zh.md#understand-the-implementation)）。
+组装时捕获所选模型、系统指令来源和已提交的准入结果。`agent/pre-step` 接纳、改写或拒绝已领取的消息。首次领取被拒绝时，轮次结束且不产生步骤。包装该决定的监听器保留用于开启新请求序列的 `startsRequestSeries`。
+
+`step/start` 后，已弃用的 `agent/request` hook 调整控制参数，`prepareCall()` 绑定适配器。取消时不提交候选系统指令和已接纳输入。其他准备失败会记录已接纳的输入，并在需要时保留空的系统提示头部。
+
+重试保留组装结果并刷新运行时事实。替换 surface 或卸载图片会开启新的请求序列。压缩摘要后的首次尝试通过普通 `system/message` 事件清空此前追加的内容，并替换初始系统节点。请求时序见 [agent-loop](../packages/core/agent-loop/README.zh.md#understand-the-implementation)。
 
 循环发送不可变请求，同时保持取消有效，仅对完全冻结的对象复用冻结证据；[agent-loop](../packages/core/agent-loop/README.zh.md) 负责请求构建与取消原因。
 
@@ -170,7 +174,7 @@ seam 正是替换一个提供方就能改变整个产品的原因。文件系统
 | 添加持久会话状态 | 扩展 `SessionEventMap`；从日志渲染和回放 |
 | 生成会话标题 | 注册唯一的 `ctx.sessionTitle` 提供方 |
 | 管理同会话目标 | 使用 `ctx.goals`；通过 `agent/*` 续跑 |
-| 在轮次边界 fork 会话 | `ctx.agents.create({ sessionId, seed, inheritedEventCount, meta: { isSeeded: true } })`——只有经 agent-loop 发布的会话才会持久化 |
+| 在轮次边界 fork 会话 | `ctx.agents.create({ sessionId, source, inheritedEventCount, meta: { isSeeded: true } })` 在发布之前存储提供的父前缀与子会话事件 |
 | 在新后端存储会话 | 基于共享的句柄脚手架实现 `SessionPersistence`（`create`/`open`/`stat`/`list`/`export`） |
 | 将注册项限定到单个 agent | 使用该 agent 的 `agent.ctx` |
 

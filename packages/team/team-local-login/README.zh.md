@@ -37,6 +37,8 @@ plugins:
 
 -----
 
+登录入口由 Connection 校验 Host。登录处理器在读取凭据前校验浏览器来源。
+
 <a id="understand-the-implementation"></a>
 ## 理解实现
 

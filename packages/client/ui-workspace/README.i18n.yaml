@@ -15,26 +15,26 @@
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
 /deepseek-ai-dsh-client-ui-workspace/use-this-package:
-  en: ed4749c79ef45472
-  zh: 33473e828379e8a9
+  en: 08db77e1120cbbde
+  zh: 9e240548ded9b804
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/reordering-and-view-options:
-  en: 55054408b8593c70
-  zh: 9fdf9861a48abba3
+  en: a77f25e9153d6782
+  zh: 7f60489e53305d20
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/workspace-hierarchy:
   en: cd8635fa6516441d
   zh: c06e251fe3dd895b
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/search:
-  en: 148f2ab562fecc09
-  zh: 9ba7c07999705b31
+  en: 1a1e90c2ed1fd3c1
+  zh: b57fedcec1f00367
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/managing-sessions:
-  en: 29b6b357fc6be99a
-  zh: 182996efed35029c
+  en: 0515aae59aa89cce
+  zh: 83b150ab0e233d8a
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/pending-interactions:
-  en: 9fb88260380bf093
-  zh: 3bace2b96ecd4a82
+  en: 27089341ac2cbcc4
+  zh: 63d818a53a7c20e9
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/active-schedule-markers:
-  en: 72f58ce19facef73
-  zh: e18b89abbae5719f
+  en: 30e60e572a8a8a87
+  zh: f722670d4cdfcddb
 /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation:
   en: 285a4bd8e56a063b
   zh: 56d996aa50ab053e
@@ -45,8 +45,8 @@
   en: 029ec1761656801e
   zh: 524dfd341be0e62e
 /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation/session-row-actions:
-  en: 74019916b78c3e5d
-  zh: 39fdf5e0de4cff17
+  en: e7dfcf2c03443cf3
+  zh: 1880e28fc28ecbb3
 /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation/session-row-actions/packaged-client-plugin:
   en: 36934671b80b11ae
   zh: 8e0aea6162e35e77

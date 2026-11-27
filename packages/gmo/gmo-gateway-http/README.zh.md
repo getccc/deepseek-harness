@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+这些路由校验控制面的 Bearer 令牌。
+
 在 web server、GMO 网关与设备授权之后挂载到 Control Plane。
 
 ### 最小配置

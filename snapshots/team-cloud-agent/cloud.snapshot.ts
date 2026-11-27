@@ -1,5 +1,5 @@
 /** Replay an employee Web prompt through the shipped cloud profile and its governed gateways. */
-import { glob, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { glob, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -32,8 +32,8 @@ function modelReplies(fixture: string): FixtureDelta[][] {
 function employeeLog(raw: string, member: { orgId: string; principalId: string }): string {
   interface Source { principal?: { kind: string; orgId: string; principalId: string } }
   return raw.trimEnd().split('\n').map(line => {
-    const row = JSON.parse(line) as { type: string; data?: { source?: Source; inserted?: { source?: Source }[] } }
-    const sources = row.type === 'user/message' ? [row.data?.source]
+    const row = JSON.parse(line) as { type: string; data?: { message?: { source?: Source }; inserted?: { source?: Source }[] } }
+    const sources = row.type === 'user/message' ? [row.data?.message?.source]
       : row.type === 'agent/inbox/spliced' ? row.data?.inserted?.map(item => item.source) ?? [] : []
     for (const source of sources) {
       if (!source?.principal) continue
@@ -55,7 +55,7 @@ it('employee-knowledge replays the submitted message, scoped search, answer and 
   const prompt = recorded && recorded.type === 'user/message' ? recorded.data.content.find(p => p.type === 'text')?.text
     : 'Search for travel guidance in the employee handbook and quote the policy.'
   if (!prompt) throw new Error('The employee recording needs one text prompt.')
-  const root = await mkdtemp(join(tmpdir(), 'dsh-cloud-recording-'))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'dsh-cloud-recording-')))
   let cp: Awaited<ReturnType<typeof startControlPlane>> | undefined
   let host: Awaited<ReturnType<typeof startCloudHost>> | undefined
   try {

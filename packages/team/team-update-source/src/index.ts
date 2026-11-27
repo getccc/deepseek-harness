@@ -56,6 +56,7 @@ export function apply(ctx: Context, config: Config): void {
   const manifest: WebRoute = {
     kind: 'exact',
     path: SHELL_MANIFEST_PATH,
+    auth: 'anonymous',
     handler: async (_req, res) => {
       const answer = await ask()
       res.writeHead(answer.status, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })

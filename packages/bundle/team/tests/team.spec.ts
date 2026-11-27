@@ -8,8 +8,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import * as yaml from 'js-yaml'
-import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
+import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
 import { evaluate } from '@deepseek-ai/cordis-plugin-loader'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -24,9 +23,8 @@ interface PatchRow {
 }
 
 function patchRows(): PatchRow[] {
-  const parsed = yaml.load(
+  const parsed = parseEntryYaml(
     readFileSync(resolve(root, 'cordis.patch.yml'), 'utf8'),
-    { schema: entryListSchema },
   )
   if (!Array.isArray(parsed)) throw new TypeError('team patch must parse to a patch list')
   return parsed as PatchRow[]

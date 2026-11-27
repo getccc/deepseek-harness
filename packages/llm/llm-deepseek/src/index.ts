@@ -2,7 +2,6 @@
  * DeepSeek Messages transport, the transport-carried Chat Completions route,
  * request configuration, model capabilities, and the official model listing.
  */
-export { deepSeekApiKeyConfigured, rejectDeepSeekAccountToken, resolveDeepSeekAccountToken, resolveDeepSeekApiKey } from './credential.ts'
 export { catalogModelFields, deepSeekConfigFields, Config, isBuiltInCatalog, plainOptions, resolveAdapterOptions, PUBLIC_BASE_URL } from './config.ts'
 export type { Options, ResolvedDeepSeekOptions } from './config.ts'
 export {
@@ -24,10 +23,10 @@ export {
   DEFAULT_LOW_DETAIL_IMAGE_PIXEL_BUDGET,
   DEFAULT_MAX_IMAGES_PER_REQUEST,
   DEFAULT_MAX_REQUEST_FILES_BYTES,
-  DEFAULT_REQUEST_IMAGE_MAX_BYTES,
+  DEFAULT_REQUEST_IMAGE_TARGET_BYTES,
   REQUEST_IMAGE_MAX_DIMENSION,
   deepSeekImageRequestPricing,
-  resolveRequestImageMaxBytes,
+  resolveRequestImageTargetBytes,
   resolveRequestImageTarget,
 } from './request-pricing.ts'
 export { deepSeekImageTokens, deepSeekRequestImageDimensions } from './image-tokens.ts'

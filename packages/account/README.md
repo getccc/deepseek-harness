@@ -1,15 +1,17 @@
 ---
-description: "Package map for the account capability family: the backend-neutral store that holds organizations and member accounts, and the SQLite backend that persists them."
+description: "Team identities, DeepSeek account sign-in, and request authentication."
 kind: "package-group"
 ---
 
-# account/ — who a member is
+# account/ — Account services
 
 English | [中文](README.zh.md)
 
 ## Summary
 
-The `account/` group holds the identities Team Edition authorizes: one organization and the member accounts inside it, each with a login name, a status, and the sign-in state a lockout policy reads. The store is a repository and nothing more — it records what happened and reports conflicts, while the policy that decides what a failure count means, and the format of any authentication material, belong to the authentication provider that reads and writes through it. Splitting storage from authentication method is what lets an external identity provider replace sign-in later without touching stored accounts, roles, or devices.
+Team Edition uses this group to store organizations and member accounts, verify passwords, and link devices to a browser sign-in. Separate providers own account storage, lockout policy, and device binding.
+
+DeepSeek uses browser sign-in and stores the grant in [`credentials/`](../credentials/README.md). Model and Web providers obtain destination-bound request credentials from `ctx.deepseekAuth`; clients receive account status through the `account` Remote namespace.
 
 ## Table of Contents
 
@@ -22,8 +24,6 @@ The `account/` group holds the identities Team Edition authorizes: one organizat
 <a id="packages"></a>
 ## Packages
 
-Six packages cover the family across three seams; each child README owns the full contract.
-
 | Package | Role | ctx key |
 |---|---|---|
 | [`account-store/`](account-store/README.md) | Service Definition: organizations, member accounts, and sign-in state | `ctx.accountStore` |
@@ -32,6 +32,8 @@ Six packages cover the family across three seams; each child README owns the ful
 | [`account-auth-password/`](account-auth-password/README.md) | Verifies against a stored hash and owns the lockout policy | registers `ctx.accountAuth` |
 | [`device-authorization/`](device-authorization/README.md) | Service Definition: bind a browser session to one computer, and the values both sides derive | `ctx.deviceAuthorization` |
 | [`device-authorization-sqlite/`](device-authorization-sqlite/README.md) | Runs the binding state machine and holds the device registry | registers `ctx.deviceAuthorization` |
+| [`deepseek-account/`](deepseek-account/README.md) | Browser sign-in, the stored grant, Platform profile, balance, and notification reads, and Host-only request credentials for allowed destinations | `ctx.deepseekAccount` |
+| [`deepseek-auth/`](deepseek-auth/README.md) | Request authentication for every DeepSeek API consumer: orders the API key and the account sign-in by billing, binds each to its deployment, and releases request headers | `ctx.deepseekAuth` |
 
 -----
 
@@ -42,6 +44,8 @@ Six packages cover the family across three seams; each child README owns the ful
 - [Device-authorization subsystem](../../docs/subsystems/device-authorization.md) — how a browser session becomes a credential on one computer.
 - [Capability seams](../../docs/capability-seams.md) — the Service Definition / Service Provider / Consumer split this family follows.
 - [`team-control-plane/`](../bundle/team-control-plane/README.md) — the server profile these packages are composed into.
+- [Credentials subsystem reference](../../docs/subsystems/credentials.md) — the credential records the grant is stored in.
+- [Generated configuration catalog](../../docs/config-catalog.md#deepseek-aidsh-deepseek-account) — every accepted field of the account service.
 
 <a id="dev-note"></a>
 ## Dev Note
@@ -49,6 +53,6 @@ Six packages cover the family across three seams; each child README owns the ful
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-Authentication lives in its own family rather than here, so replacing the sign-in method never migrates stored identity.
+None.
 
 </details>

@@ -38,7 +38,7 @@ describe('Team conversation layout', () => {
       controlPlane = await startAccountControlPlane()
       const { context, origin, alice } = controlPlane
       context.effect(() => context.webServer.register({
-        kind: 'exact', path: MODEL_CATALOG_PATH,
+        kind: 'exact', path: MODEL_CATALOG_PATH, auth: 'anonymous',
         handler: async (request, response) => {
           const token = request.headers.authorization?.replace(/^Bearer /u, '') ?? ''
           const member = await context.deviceAuthorization.verifyAccessToken(token)

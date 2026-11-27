@@ -258,6 +258,7 @@ export function apply(ctx: Context, config: Config): void {
   ): WebRoute => ({
     kind: 'exact',
     path: `${prefix}${path}`,
+    auth: 'anonymous',
     handler: async (req, res) => {
       if (req.method !== 'POST') {
         json(res, 405, { error: 'method not allowed' })

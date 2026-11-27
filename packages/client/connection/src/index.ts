@@ -3,36 +3,28 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-attachment'
-import type {} from '@deepseek-ai/dsh-credentials'
 // Activates the webServer Context merge used below.
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import { API_PATH } from './api-path.ts'
-import { CONNECT_PATH } from './connect-protocol.ts'
 import { bridge, DEFAULT_MAX_REQUEST_BODY_BYTES } from './http-bridge.ts'
 import { assertTrustedAuthority } from './api-request-trust.ts'
-import { BrowserAuth } from './browser-auth.ts'
 import { HostConnectionService } from './rpc-host.ts'
-import type {
-  ConnectionIndexRequest,
-  ConnectionIndexResponse,
-  ConnectionTrustRequest,
-} from './rpc.ts'
+import type { ConnectionTrustRequest } from './rpc.ts'
+import { ConnectionAuthentication } from './authentication.ts'
 import { ConnectionRecoveryConfigSchema, resolveConnectionConfig, type ConnectionRecoveryConfig } from './recovery-config.ts'
+import type { ConnectionConfig } from './types.ts'
 
 export type {
+  AuthenticationProvider,
   PeerAdmission,
-  ConnectionAdmission,
   ConnectionFetchMethod,
   ConnectionFetchHandler,
   ConnectionFetchRoute,
-  ConnectionIndexRequest,
-  ConnectionIndexResponse,
   ConnectionRpcEndpointMatcher,
   ConnectionRpcAttachment,
   ConnectionRpcFailure,
   ConnectionRpcHandler,
   ConnectionRpcHandlerResult,
-  ConnectionRequestRejection,
   ConnectionRpcResult,
   ConnectionRequestBodyMode,
   ConnectionTrustRequest,
@@ -57,6 +49,7 @@ export {
   serverResponseSchema,
 } from './rpc-schema.ts'
 export { HostConnectionService } from './rpc-host.ts'
+export { ConnectionAuthentication } from './authentication.ts'
 
 export { API_PATH } from './api-path.ts'
 
@@ -71,10 +64,7 @@ export const LOCK_PATH = '/lock'
  * The local browser session, as a navigation endpoint outside this package
  * needs it.
  *
- * Only two operations are published: ask whether this browser already holds the
- * session, and hand it one. Everything else about the cookie — its name, its
- * signature, its lifetime — stays here, so a second plugin cannot mint a
- * session this package would then have to keep compatible with.
+ * The authentication provider owns cookie signing, expiration, and navigation responses.
  */
 export interface BrowserSession {
   /**
@@ -91,7 +81,7 @@ export interface BrowserSession {
    * @param destination - same-origin path to hand the browser to, such as `/`.
    * @returns true when the session was issued.
    */
-  issueSession(req: ConnectionIndexRequest, res: ConnectionIndexResponse, destination: string): boolean
+  issueSession(req: IncomingMessage, res: ServerResponse, destination: string): boolean
   /**
    * Expire the request's valid session cookie and redirect to a same-origin destination.
    * @param req - the navigation request carrying the browser session.
@@ -99,12 +89,12 @@ export interface BrowserSession {
    * @param destination - same-origin path opened after the session ends.
    * @returns whether an authenticated session was ended.
    */
-  endSession(req: ConnectionIndexRequest, res: ConnectionIndexResponse, destination: string): boolean
+  endSession(req: IncomingMessage, res: ServerResponse, destination: string): boolean
 }
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    /** The local browser session; provided by `client-connection` when it mounts. */
+    /** Browser cookies for local navigation, provided by the token authentication plugin. */
     browserSession: BrowserSession
   }
 }
@@ -144,102 +134,53 @@ function assertImageBodyCapacity(ctx: Context, maxRequestBodyBytes: number): voi
 }
 
 /** Services required before providing Connection. */
-export const inject = ['credentials']
+export const inject: string[] = []
 
-/** Browser authentication, request limits, and connection recovery configuration. */
-export interface ConnectionConfig {
-  /** Browser recovery timing, injected into each served page. */
-  recovery?: ConnectionRecoveryConfig
-  /**
-   * Authorities this deployment serves beyond loopback: exact `host:port`, or
-   * port-less `host` matching any port. The fence accepts loopback and the
-   * listener's own bind IP independently; other remote authorities require
-   * an entry here. A non-canonical or non-bare authority fails plugin load.
-   */
-  trustedHosts?: string[]
-  /** Absolute browser and API cookie lifetime in days. Default: 30. */
-  cookieMaxAgeDays?: number
-  /** Maximum buffered JSON body for every `/api` request. Default: 300 MiB. */
-  maxRequestBodyBytes?: number
-}
+export type { ConnectionConfig } from './types.ts'
 
-export const Config: z<ConnectionConfig> = z.object({
-  recovery: ConnectionRecoveryConfigSchema.default({}),
+/** Host request limits and trusted authorities; `recovery` is synced to the browser. */
+export const Config: z<Omit<ConnectionConfig, 'recovery'> & { recovery?: ConnectionRecoveryConfig }, ConnectionConfig> = z.object({
+  recovery: ConnectionRecoveryConfigSchema.default({}).volatile(),
   trustedHosts: z.array(String).default([]),
-  cookieMaxAgeDays: z.natural().min(1).default(30),
   maxRequestBodyBytes: z.natural().min(1).default(DEFAULT_MAX_REQUEST_BODY_BYTES),
 })
 
 /**
  * Provides carrier-neutral RPC and Fetch registries. When `webServer` is
- * present, the plugin also mounts the `/api` browser transport with Host/Origin
- * checks and persistent browser authentication.
+ * present, the plugin applies Host/Origin checks and registered authentication
+ * to WebServer routes and mounts the `/api` browser transport.
  * @param ctx - Host plugin context.
  * @param config - resolved plugin config (schema defaults applied).
  */
-export async function apply(ctx: Context, config?: ConnectionConfig): Promise<void> {
-  const recovery = resolveConnectionConfig(config?.recovery)
+export function apply(ctx: Context, config?: ConnectionConfig): void {
+  // Config boundary: the schema admits a NaN backoff factor, which the synced Config projection cannot carry as lossless
+  // JSON; rejecting it at load keeps a row with an unprojectable recovery value off the graph.
+  resolveConnectionConfig(config?.recovery?.get())
   // The Loader resolves schema defaults; hand-built test contexts may pass none.
   const trustedHosts = config?.trustedHosts ?? []
-  const cookieMaxAgeDays = config?.cookieMaxAgeDays ?? 30
   const maxRequestBodyBytes = config?.maxRequestBodyBytes ?? DEFAULT_MAX_REQUEST_BODY_BYTES
   // Config boundary: a malformed entry fails the load loudly here rather than
   // silently authorizing its hostname prefix at request time.
   for (const entry of trustedHosts) assertTrustedAuthority(entry)
   assertImageBodyCapacity(ctx, maxRequestBodyBytes)
-  const browserAuth = await BrowserAuth.create(ctx.root, ctx.credentials, cookieMaxAgeDays)
-  const connection = new HostConnectionService(ctx, trustedHosts, browserAuth)
-  ctx.inject(['webServer'], (webCtx) => {
-    assertImageBodyCapacity(webCtx, maxRequestBodyBytes)
-    webCtx.on('webserver/index-inject', (table) => {
-      table.push({ kind: 'global', name: '__DSH_CONNECTION_RECOVERY__', value: recovery })
+  new ConnectionAuthentication(ctx)
+  ctx.inject(['connection.authentication'], (connectionCtx) => {
+    const connection = new HostConnectionService(connectionCtx, trustedHosts)
+    connectionCtx.inject(['webServer'], (webCtx) => {
+      assertImageBodyCapacity(webCtx, maxRequestBodyBytes)
+      const fetchHandler = connection.createSharedFetchHandler(API_PATH)
+      const route: WebRoute = {
+        kind: 'prefix',
+        path: API_PATH,
+        auth: 'required',
+        handler: async (req, res, peer) => {
+          if (peer === undefined || res.destroyed) return
+          await webCtx.waterfall('connection/request', req, res, () => bridge(req, res, fetchHandler, peer, maxRequestBodyBytes))
+        },
+      }
+      webCtx.effect(() => webCtx.webServer.register(route), 'client-connection: /api route')
     })
-    const fetchHandler = connection.createSharedFetchHandler(API_PATH)
-    const route: WebRoute = {
-      kind: 'prefix',
-      path: API_PATH,
-      handler: async (req, res) => {
-        const admission = connection.admit(req)
-        if ('rejection' in admission) {
-          res.writeHead(admission.rejection)
-          res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden')
-          return
-        }
-        await webCtx.waterfall('connection/request', req, res, () => bridge(req, res, fetchHandler, admission.peer, maxRequestBodyBytes))
-      },
-    }
-    webCtx.effect(() => webCtx.webServer.register(route), 'client-connection: /api route')
-    // Navigation-only, and deliberately outside the /api prefix: it carries no
-    // RPC, reads no request body, and reaches no Host capability, so the browser
-    // trust fence that guards /api has nothing to guard here. What protects it is
-    // the cookie's own SameSite=Strict — see BrowserAuth.lock.
-    const lockRoute: WebRoute = {
-      kind: 'exact',
-      path: LOCK_PATH,
-      handler: (req, res) => {
-        if (req.method !== 'GET' && req.method !== 'HEAD') {
-          res.writeHead(405, { 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8' })
-          res.end('method not allowed\n')
-          return
-        }
-        browserAuth.lock(req, res, webCtx.webServer.protocol === 'https:')
-      },
-    }
-    webCtx.effect(() => webCtx.webServer.register(lockRoute), 'client-connection: lock route')
-    webCtx.effect(() => webCtx.webServer.register({
-      kind: 'exact', path: CONNECT_PATH,
-      handler: (req, res) => { connection.authorizeConnect(req, res) },
-    }), 'client-connection: /connect route')
   })
-  // Published for local navigation endpoints that must hand a browser the same
-  // session this package checks — the team handoff is the current one. The
-  // cookie audience follows the protocol of the listener that serves them.
-  const listenerSecure = (): boolean => ctx.get('webServer')?.protocol === 'https:'
-  ctx.provide('browserSession', {
-    isAuthenticated: request => browserAuth.isAuthenticated(request, listenerSecure()),
-    issueSession: (req, res, destination) => browserAuth.issueSession(req, res, destination, listenerSecure()),
-    endSession: (req, res, destination) => browserAuth.endSession(req, res, destination, listenerSecure()),
-  } satisfies BrowserSession)
   ctx.inject(['attachments'], (attachmentCtx) => {
     assertImageBodyCapacity(attachmentCtx, maxRequestBodyBytes)
   })

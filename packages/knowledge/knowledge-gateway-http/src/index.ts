@@ -170,12 +170,14 @@ export function apply(ctx: Context, config: Config): void {
   const catalog: WebRoute = {
     kind: 'exact',
     path: KNOWLEDGE_CATALOG_PATH,
+    auth: 'anonymous',
     handler: serve(opened => async () => ({ entries: await ctx.knowledgeGateway.directory(opened.principal) })),
   }
 
   const documents: WebRoute = {
     kind: 'exact',
     path: KNOWLEDGE_DOCUMENTS_PATH,
+    auth: 'anonymous',
     handler: serve((opened) => {
       const ref = opened.body['ref']
       const page = readCount(opened.body['page'])
@@ -193,6 +195,7 @@ export function apply(ctx: Context, config: Config): void {
   const document: WebRoute = {
     kind: 'exact',
     path: KNOWLEDGE_DOCUMENT_PATH,
+    auth: 'anonymous',
     handler: serve((opened) => {
       const docRef = opened.body['docRef']
       const maxBytes = readCount(opened.body['maxBytes'])
@@ -219,6 +222,7 @@ export function apply(ctx: Context, config: Config): void {
   const search: WebRoute = {
     kind: 'exact',
     path: KNOWLEDGE_SEARCH_PATH,
+    auth: 'anonymous',
     handler: serve((opened) => {
       const query = opened.body['query']
       const scope = readScope(opened.body['scope'])

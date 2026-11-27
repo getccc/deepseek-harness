@@ -73,7 +73,7 @@ async function mountSwitch(config: ToolWeb.Config, seed: Logged[] = [], withComm
     })
   }
   ctx.provide('sessionProjections', {
-    register: (definition: ProjectionDefinition<'webAccess', WebAccessProjection>) => { state.projections.push(definition); return () => {} },
+    register: (definition: ProjectionDefinition<'webAccess', WebAccessProjection>) => { if (definition.key === 'webAccess') state.projections.push(definition); return () => {} },
   })
   // The agent's own context inherits the minting plugin's dependency API, as
   // the production chain does; a scope minted from a bare root could not restrict.

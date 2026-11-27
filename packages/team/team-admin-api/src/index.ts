@@ -2457,6 +2457,7 @@ export function apply(ctx: Context, config: Config): void {
   const api: WebRoute = {
     kind: 'prefix',
     path: API_PREFIX,
+    auth: 'anonymous',
     handler: async (req, res) => {
       /* v8 ignore next -- node:http always supplies url on server requests. */
       const url = new URL(req.url ?? '/', 'http://dsh.invalid')

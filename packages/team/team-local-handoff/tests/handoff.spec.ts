@@ -30,6 +30,7 @@ import type { DeviceAuthorization, TransactionId } from '@deepseek-ai/dsh-device
 import * as controlPlaneHttp from '@deepseek-ai/dsh-team-control-plane-http'
 import TeamAccountClient from '@deepseek-ai/dsh-team-account-client'
 import * as clientConnection from '@deepseek-ai/dsh-client-connection'
+import * as TokenAuthentication from '@deepseek-ai/dsh-host-authentication-token'
 import * as handoff from '../src/index.ts'
 
 /** One response, read the way a browser would see it. */
@@ -189,6 +190,7 @@ async function bootRunner(controlPlaneUrl: string): Promise<Context> {
     `    dshHome: '${home}'`,
     '    watch: false',
     "- name: '@deepseek-ai/dsh-client-connection'",
+    "- name: '@deepseek-ai/dsh-host-authentication-token'",
     "- name: '@deepseek-ai/dsh-team-account-client'",
     '  config:',
     `    controlPlaneUrl: '${controlPlaneUrl}'`,
@@ -199,6 +201,7 @@ async function bootRunner(controlPlaneUrl: string): Promise<Context> {
     ['@deepseek-ai/dsh-host-webserver', HttpServer],
     ['@deepseek-ai/dsh-credentials-local', LocalCredentials],
     ['@deepseek-ai/dsh-client-connection', clientConnection],
+    ['@deepseek-ai/dsh-host-authentication-token', TokenAuthentication],
     ['@deepseek-ai/dsh-team-account-client', TeamAccountClient],
     ['@deepseek-ai/dsh-team-local-handoff', handoff],
   ]))
@@ -524,7 +527,7 @@ describe('when things do not work', () => {
       'Sec-Fetch-Mode: navigate',
       'Sec-Fetch-Dest: document',
     ])
-    expect(raw).toContain('401')
+    expect(raw).toContain('403')
     expect(raw).not.toContain('Set-Cookie')
   })
 

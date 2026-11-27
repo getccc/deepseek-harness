@@ -37,6 +37,8 @@ Each answers 405 unless the request is a top-level document navigation. They car
 
 -----
 
+Compose the handoff with the token authentication provider. Connection checks the Host authority, and the handoff validates navigation and callback state.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 

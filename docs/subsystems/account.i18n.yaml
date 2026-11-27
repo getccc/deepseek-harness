@@ -26,3 +26,15 @@
 /accounts/consumers:
   en: 57d2123ea49fdd96
   zh: ec9a74fe8aa13d14
+/accounts/deepseek-account:
+  en: 0e43f79db11b2ea0
+  zh: b14ca4b563e0cd6b
+/accounts/request-credentials:
+  en: a5d0001547d8341f
+  zh: 0c553f214b9ce6ea
+/accounts/embedded-platform-credentials:
+  en: 9a651d70acbe83a6
+  zh: 4624b0299f5fdd8e
+/accounts/cordis-api/deepseek-account-events/deepseek-account-signed-out-emit:
+  en: 3065c17cb319f756
+  zh: e69c2692a109c38b

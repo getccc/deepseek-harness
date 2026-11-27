@@ -86,7 +86,7 @@ export function apply(ctx: Context, config: Config): void {
   ctx.effect(() => installMemberPolicy(ctx), 'cloud member Remote policy')
   installVisitors(ctx, config, origin, publicFailure)
   installFollow(ctx, { origin, cookie: COOKIE, maxMessages: config.maxPageMessages, recheckIntervalMs: config.recheckIntervalMs })
-  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: PREFIX, handler: async (req, res) => {
+  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: PREFIX, auth: 'anonymous', handler: async (req, res) => {
     try {
       await handle(req, res)
     } catch (error) {

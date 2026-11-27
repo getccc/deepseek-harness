@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+These routes verify Control Plane bearer tokens.
+
 Mount it in a `team-control-plane` composition after the web server, the governed gateway, and device authorization.
 
 ### Minimal configuration

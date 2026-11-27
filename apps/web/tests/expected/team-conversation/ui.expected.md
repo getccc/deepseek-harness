@@ -4,11 +4,13 @@
 - banner:
   - navigation "会话层级": Reply exactly CHAT_PRESET_REQUEST_OK and
   - text: 聊天模式
+  - button "会话面板" [expanded]
   - button "更多操作"
   - button "打开右侧边栏"
   - tablist:
     - tab "对话" [selected]
     - tab "轨迹"
+- complementary "会话面板"
 - text: Reply exactly CHAT_PRESET_REQUEST_OK and stop. {{clock}}
 - button "复制"
 - text: 小微 Agent {{clock}}

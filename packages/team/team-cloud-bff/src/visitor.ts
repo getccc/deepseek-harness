@@ -25,7 +25,7 @@ export function installVisitors(
   ctx: Context, config: Config, origin: string, failureOf: (error: unknown) => CloudRefusal,
 ): void {
   ctx.effect(() => installVisitorPolicy(ctx), 'application visitor access')
-  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/chatbox/api', handler: async (req, res) => {
+  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/chatbox/api', auth: 'anonymous', handler: async (req, res) => {
     try { await handle(req, res) } catch (error) {
       const refusal = failureOf(error)
       if (!res.headersSent) sendTeamJson(res, refusal.status, { error: refusal.code })

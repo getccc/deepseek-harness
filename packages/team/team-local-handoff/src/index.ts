@@ -91,6 +91,7 @@ export function apply(ctx: Context, config: Config): void {
   const start: WebRoute = {
     kind: 'exact',
     path: START_PATH,
+    auth: 'trusted-host',
     handler: async (req, res) => {
       if (!isTopLevelNavigation(req)) {
         html(res, 405, problemPage('This address is opened by navigating to it.'))
@@ -115,6 +116,7 @@ export function apply(ctx: Context, config: Config): void {
   const open: WebRoute = {
     kind: 'exact',
     path: OPEN_PATH,
+    auth: 'trusted-host',
     handler: async (req, res) => {
       if (!isTopLevelNavigation(req)) {
         html(res, 405, problemPage('This address is opened by navigating to it.'))
@@ -142,6 +144,7 @@ export function apply(ctx: Context, config: Config): void {
   const callback: WebRoute = {
     kind: 'exact',
     path: CALLBACK_PATH,
+    auth: 'trusted-host',
     handler: async (req, res) => {
       if (!isTopLevelNavigation(req)) {
         html(res, 405, problemPage('This address is opened by navigating to it.'))

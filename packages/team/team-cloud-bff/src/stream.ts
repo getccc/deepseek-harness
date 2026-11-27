@@ -33,6 +33,7 @@ export function installFollow(ctx: Context, options: FollowOptions): void {
   }, 'cloud follow sockets')
   ctx.effect(() => ctx.webServer.registerUpgrade({
     path: '/cloud/api/follow',
+    auth: 'anonymous',
     handler: async (req, socket, head) => {
       if (req.headers.origin !== options.origin) { reject(socket, 403); return }
       const cookie = readCookie(req, options.cookie)

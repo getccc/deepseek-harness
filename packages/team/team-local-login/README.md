@@ -33,7 +33,7 @@ plugins:
     locale: en-US
 ```
 
-Compose it after `client-connection` and `team-account-client`. Configure the Web runtime to open `/team/open`; unlike the standalone Web root, this entry must not receive a process-token URL. An installer also sets `productVersion` to the release it installed; without it, Settings shows the DSH version the client was built from.
+Compose it with `client-connection`, `host-authentication-token`, and `team-account-client`. Connection gates the Host authority. The login handler checks browser origin before reading credentials. Configure the Web runtime to open `/team/open`; unlike the standalone Web root, this entry must not receive a process-token URL. An installer also sets `productVersion` to the release it installed; without it, Settings shows the DSH version the client was built from.
 
 -----
 

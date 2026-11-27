@@ -11,7 +11,7 @@ English | [中文](README.zh.md)
 
 Register authentication, model discovery, and the official model listing for `deepseek-official`, and the `built-in` route while an LLM HTTP transport is mounted. This plugin shares the [Messages transport](../llm-deepseek/README.md) and owns credential resolution, catalog availability, and model admission.
 
-Authentication resolution returns the validated API key in `x-api-key` for both Messages and Files requests.
+Authentication resolution asks [`ctx.deepseekAuth`](../../account/deepseek-auth/README.md) for the validated API key in `x-api-key` for Messages, Files, and listing requests. The route connects its route id, base URL, and `apiKeyEnv` reference to that service, so the DeepSeek web providers send the same key as a bearer token to the same deployment. The key is released only for destinations under the origin of that base URL.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ Authentication resolution returns the validated API key in `x-api-key` for both 
 <a id="use-this-package"></a>
 ## Use this package
 
-`apiKeyEnv` defaults to `DEEPSEEK_API_KEY` and resolves per request. When the credentials service exists, its precedence applies; only compositions without that service read the launch environment directly. The route is registered only while that reference resolves, so a keyless composition advertises no DeepSeek models while the Models card and the first-run key prompt stay declared; a request selecting the dormant route fails with `NO_ADAPTER` naming the `llm-deepseek` settings section. The plugin re-judges the route on every `credentials/reference-updated` commit for that reference, on a configuration update, and when the credentials seam attaches or detaches; without the seam the launching environment decides, and only at load. A request whose key vanished after registration fails with `MISSING_CREDENTIAL`; malformed credentials fail with `INVALID_CREDENTIAL`. Discovery judges presence only: a present but malformed key still lists the configured catalog, and the model request reports it.
+`apiKeyEnv` defaults to `DEEPSEEK_API_KEY` and resolves per request. When the credentials service exists, its precedence applies; only compositions without that service read the launch environment directly. The route is registered only while that reference resolves, so a keyless composition advertises no DeepSeek models while the Models card and the first-run key prompt stay declared; a request selecting the dormant route fails with `NO_ADAPTER` naming the `llm-deepseek` settings section. The plugin re-judges the route on every `credentials/reference-updated` commit for that reference, on a configuration update, and when the credentials seam attaches or detaches; without the seam the launching environment decides, and only at load. A request whose key vanished after registration fails with `MISSING_CREDENTIAL`; malformed credentials fail with `INVALID_CREDENTIAL`. Discovery judges presence only: a present but malformed key still lists the configured catalog, and the model request reports it. Request authentication uses `ctx.deepseekAuth`.
 
 ```yaml
 - id: llm-deepseek
@@ -35,7 +35,7 @@ Authentication resolution returns the validated API key in `x-api-key` for both 
     apiKeyEnv: DEEPSEEK_API_KEY
 ```
 
-The endpoint and credential reference come from one configuration resolution. In-flight requests retain that snapshot; subsequent updates affect subsequent calls. Account login state cannot change this route’s credential.
+The endpoint and credential reference come from one configuration resolution. In-flight requests retain that snapshot; subsequent updates affect subsequent calls. Account login state cannot change this route’s credential. For a destination at another origin, or a URL that embeds credentials, `ctx.deepseekAuth` releases no key and does not read the credential store.
 
 `models` is an independently configurable catalog for this provider; defaults and protocol capabilities come from the shared transport. While `models` equals the built-in catalog and the Messages origin is the official API, `https://api.deepseek.com`, the route serves the official `GET https://api.deepseek.com/models` listing instead. Listing requests carry the API key in `x-api-key` and the harness `User-Agent`, and reject redirects; without an API key the route requests nothing. Any other endpoint, including one named by `baseURL` or `$DEEPSEEK_BASE_URL`, serves `models` and requests no listing. Discovery does not probe inference endpoints.
 

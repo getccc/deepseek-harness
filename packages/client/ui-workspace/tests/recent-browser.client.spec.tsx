@@ -5,13 +5,13 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import {
-  allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, SlotTestRuntime, usePinnedBrowserLanguages,
+  allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, SlotTestRuntime, syncedConfig, usePinnedBrowserLanguages,
 } from '@deepseek-ai/dsh-client-test-runtime'
 import * as ContextMenus from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import { apply, inject } from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session/client'
+import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
@@ -229,13 +229,13 @@ describe('RecentBrowser assembled with the Workspace browser', () => {
       SidebarFrame as never,
     )
     await runtime.mount(ContextMenus)
-    await runtime.mount({ inject: [...inject], apply })
+    await runtime.mount({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 }))
     const view = runtime.renderRoot()
 
     const row = (await view.findByText('Chat title')).closest('[role="treeitem"]')!
     fireEvent.click(within(row as HTMLElement).getByLabelText('会话“Chat title”的操作'))
     expect((await view.findAllByRole('menuitem')).map(item => item.textContent)).toEqual([
-      '置顶会话', '重命名', '分叉会话', '复制 Session ID', '归档会话',
+      '置顶会话', '重命名', '标为未读', '分叉会话', '复制 Session ID', '归档会话',
     ])
     // The rename row raises the overlay dialog the tree's rows use.
     fireEvent.click(view.getByRole('menuitem', { name: '重命名' }))

@@ -96,6 +96,7 @@ async function collectClientBundles(
     const client = configs.find(config => config.name === `${manifest.name}/client`)
     if (client === undefined) throw new Error(`browser notices: ${manifest.name} has no browser build config`)
     if (typeof client.inputOptions === 'function') throw new Error(`browser notices: ${manifest.name} needs resolved input options`)
+    if (typeof client.outputOptions === 'function') throw new Error(`browser notices: ${manifest.name} needs resolved output options`)
     const bundle = await Rolldown.rolldown({
       ...client.inputOptions,
       cwd: dir,
@@ -106,7 +107,7 @@ async function collectClientBundles(
       tsconfig: resolve(root, 'tsconfig.base.client.json'),
     })
     try {
-      await bundle.generate({ format: 'cjs', sourcemap: false })
+      await bundle.generate({ format: 'cjs', ...client.outputOptions, sourcemap: false })
     } finally {
       await bundle.close()
     }
@@ -143,7 +144,14 @@ async function collectShell(
     await vite.build({
       root: dir,
       logLevel: 'error',
-      plugins: [browserDependencyAnalysis(), recorder(seen, workspaceNames, true)],
+      plugins: [
+        browserDependencyAnalysis(),
+        recorder(seen, workspaceNames, true),
+        {
+          name: 'dsh-browser-notice-html-entries',
+          options(options: { input?: unknown }) { return { ...options, input: pages } },
+        },
+      ],
       resolve: { alias: browserSourceAliases(root) },
       build: {
         write: false,
@@ -151,7 +159,6 @@ async function collectShell(
         sourcemap: false,
         reportCompressedSize: false,
         rollupOptions: {
-          input: pages.length === 1 ? pages[0] : pages,
           // Chunk coloring expects full third-party bodies; the disclosure walk stops at their imports.
           output: { manualChunks: () => undefined },
         },

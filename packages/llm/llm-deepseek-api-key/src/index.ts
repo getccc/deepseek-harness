@@ -10,25 +10,26 @@
  * @module @deepseek-ai/dsh-llm-deepseek-api-key
  */
 import { FiberState, type Context } from '@deepseek-ai/cordis'
-import { APP_IDENTITY, LlmError } from '@deepseek-ai/dsh-llm'
+import { APP_IDENTITY, INVALID_CREDENTIAL_CODE, LlmError } from '@deepseek-ai/dsh-llm'
 import type { AdapterRegistrationHandle, LlmAdapter, LlmModelBadge, ResolvedRetryPolicy } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
-import type {} from '@deepseek-ai/dsh-credentials'
+import { credentialRefConfigured } from '@deepseek-ai/dsh-credentials'
 import type {} from '@deepseek-ai/dsh-llm-http-transport'
+import { DeepSeekAuthError } from '@deepseek-ai/dsh-deepseek-auth'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
 import { deepEqualJson } from '@deepseek-ai/dsh-util-values'
 import {
   BUILT_IN_PROVIDER, catalogModelInfo, createBuiltInAdapter, createDeepSeekAdapter, createModelListingCache,
-  deepSeekApiKeyConfigured, refuseListedModel, requestModelListing, resolveDeepSeekApiKey, resolveListedCatalog,
+  refuseListedModel, resolveListedCatalog,
 } from '@deepseek-ai/dsh-llm-deepseek'
-import type { CatalogRefusal, DeepSeekCatalogModel, ListingView, ModelListing } from '@deepseek-ai/dsh-llm-deepseek'
+import type { CatalogRefusal, DeepSeekCatalogModel, DeepSeekRequestAuth, ListingView, ModelListing } from '@deepseek-ai/dsh-llm-deepseek'
 import { Config, plainOptions, resolveAdapterOptions } from './config.ts'
 import type { ResolvedDeepSeekOptions } from './config.ts'
 
-export { Config, plainOptions, resolveAdapterOptions } from './config.ts'
+export { Config } from './config.ts'
 export type { Options, ResolvedDeepSeekOptions } from './config.ts'
 export const name = 'llm-deepseek-api-key'
-export const inject = ['llm']
+export const inject = ['llm', 'deepseekAuth']
 
 const PROVIDER = 'deepseek-official'
 /** Fiber states in which a late credential lookup must leave the registry alone. */
@@ -75,30 +76,41 @@ function routeRegistration(ctx: Context, adapter: LlmAdapter, retryPolicy: () =>
 }
 
 export async function apply(ctx: Context, config: Config): Promise<void> {
+  const settingsNs = ctx.fiber.entry?.options.id ?? name
   const options = () => resolveAdapterOptions(plainOptions(config), launchEnvironmentOf(ctx))
   options()
-  const resolveApiKey = async (connection: ResolvedDeepSeekOptions): Promise<string> => {
-    const ref = connection.apiKeyEnv
-    const key = await resolveDeepSeekApiKey(ctx, ref)
-    if (key !== undefined) return key
-    throw new LlmError(
-      `llm-deepseek: no API key for provider route "${PROVIDER}"; store ${ref} through the credentials`
-      + ` service (the web Models page writes it), or export ${ref} in the launching environment`,
-      'MISSING_CREDENTIAL',
-    )
-  }
-  /** The API key, or `undefined` when none is configured; other credential failures propagate. */
-  const presentApiKey = async (connection: ResolvedDeepSeekOptions): Promise<string | undefined> => {
-    try { return await resolveApiKey(connection) }
-    catch (error) {
-      if (error instanceof LlmError && error.code === 'MISSING_CREDENTIAL') return undefined
+  // Every other DeepSeek consumer billed by the API key sends this route's key to this route's deployment.
+  ctx.effect(() => ctx.deepseekAuth.connect('api-key', PROVIDER, () => {
+    const connection = options()
+    return { baseURL: connection.baseURL, reference: connection.apiKeyEnv, owner: settingsNs }
+  }), 'llm-deepseek-api-key: API-key deployment')
+  /**
+   * The key `ctx.deepseekAuth` releases for `endpoint` from one configuration generation, in the header Messages
+   * expects; `undefined` when none is configured or `endpoint` is outside the route's deployment. An unusable key fails
+   * as this route's `INVALID_CREDENTIAL`; store failures propagate.
+   */
+  const resolveAuth = async (connection: ResolvedDeepSeekOptions, endpoint: string): Promise<DeepSeekRequestAuth | undefined> => {
+    try {
+      return await ctx.deepseekAuth.authorize({
+        consumer: settingsNs, accepts: ['api-key'], billing: 'api-key', destination: { url: endpoint },
+        connections: { 'api-key': { baseURL: connection.baseURL, reference: connection.apiKeyEnv } },
+        apiKeyHeaders: ['x-api-key'],
+      })
+    } catch (error) {
+      if (error instanceof DeepSeekAuthError && error.code === 'INVALID_CREDENTIAL') {
+        throw new LlmError(error.message, INVALID_CREDENTIAL_CODE, { cause: error })
+      }
       throw error
     }
   }
+  const missingCredential = (connection: ResolvedDeepSeekOptions) => new LlmError(
+    `llm-deepseek: no API key for provider route "${PROVIDER}"; store ${connection.apiKeyEnv} through the credentials`
+    + ` service (the web Models page writes it), or export ${connection.apiKeyEnv} in the launching environment`,
+    'MISSING_CREDENTIAL',
+  )
   const listings = createModelListingCache(ctx, name, PROVIDER, {
     settings: () => options().listing,
-    credential: async () => presentApiKey(options()),
-    load: (url, apiKey, signal) => requestModelListing(url, { 'x-api-key': apiKey }, signal),
+    credential: async url => (await resolveAuth(options(), url))?.headers,
   })
   let reportedListing: ModelListing | undefined
   /** Resolve the catalog, reporting each listing's hidden entries and dropped badges once. */
@@ -120,7 +132,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // The declaration outlives the route: it is what keeps the Models card and
   // the first-run key prompt reachable while the route below is dormant.
   ctx.llm.registerConfigurableProviders([
-    { provider: PROVIDER, displayName: 'DeepSeek', settingsNs: ctx.fiber.entry?.options.id ?? name, settingsPath: [] },
+    { provider: PROVIDER, displayName: 'DeepSeek API', settingsNs, settingsPath: [] },
   ])
   const retryPolicy = (): ResolvedRetryPolicy => options().retryPolicy
 
@@ -143,13 +155,21 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       }
       return connectionOf(connection, view)
     },
-    resolveAuth: async connection => ({ headers: { 'x-api-key': await resolveApiKey(connection) } }),
+    resolveAuth,
+    missingCredential,
     admit: (connection, model) => { refuseListedModel(model, connection.refusals.get(model)) },
     // The route is registered only while a key is present, so discovery lists the catalog without
     // judging the key; a key no request header can carry is reported by the model request.
     discoverModels: async (provider) => {
       const connection = options()
-      if (connection.listing === undefined) return connection.models.map(model => catalogModelInfo(provider, model))
+      if (connection.listing === undefined) {
+        try {
+          if (await resolveAuth(connection, connection.baseURL) === undefined) return []
+        } catch (error) {
+          if (!(error instanceof LlmError && error.code === INVALID_CREDENTIAL_CODE)) throw error
+        }
+        return connection.models.map(model => catalogModelInfo(provider, model))
+      }
       let view: ListingView
       try { view = await listings.view(connection.listing) }
       catch (error) {
@@ -173,7 +193,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   let evaluation = 0
   const reevaluateMemberRoute = async (): Promise<void> => {
     const generation = ++evaluation
-    const configured = await deepSeekApiKeyConfigured(ctx, options().apiKeyEnv)
+    const configured = await credentialRefConfigured(ctx, options().apiKeyEnv)
     if (generation !== evaluation || INACTIVE_STATES.has(ctx.fiber.state)) return
     memberKeyConfigured = configured
     syncMember()

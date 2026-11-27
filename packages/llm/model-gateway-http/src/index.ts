@@ -101,6 +101,7 @@ export function apply(ctx: Context, config: Config): void {
   const catalog: WebRoute = {
     kind: 'exact',
     path: MODEL_CATALOG_PATH,
+    auth: 'anonymous',
     handler: async (req, res) => {
       if (req.method !== 'GET') {
         json(res, 405, { error: 'method not allowed' })
@@ -126,6 +127,7 @@ export function apply(ctx: Context, config: Config): void {
   const route: WebRoute = {
     kind: 'exact',
     path: MODEL_INVOKE_PATH,
+    auth: 'anonymous',
     handler: async (req, res) => {
       if (req.method !== 'POST') {
         json(res, 405, { error: 'method not allowed' })

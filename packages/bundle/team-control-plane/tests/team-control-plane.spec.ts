@@ -9,8 +9,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import * as yaml from 'js-yaml'
-import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
+import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -62,9 +61,8 @@ const LOCAL_EXECUTION_PACKAGES: readonly string[] = [
 ]
 
 function rows(): Row[] {
-  const parsed = yaml.load(
+  const parsed = parseEntryYaml(
     readFileSync(resolve(root, 'cordis.patch.yml'), 'utf8'),
-    { schema: entryListSchema },
   )
   if (!Array.isArray(parsed)) throw new TypeError('control-plane patch must parse to a patch list')
   return (parsed as Row[]).flatMap(patch => patch.insert ?? [])

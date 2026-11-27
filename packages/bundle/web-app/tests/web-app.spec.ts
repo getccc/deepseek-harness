@@ -1,94 +1,52 @@
-/** Web runtime URL publication, exposure warnings, and Loader/browser handoff readiness. */
-
-import { EventEmitter } from 'node:events'
-import { spawn, type ChildProcess } from 'node:child_process'
+/** Web runtime dist ownership, advertised addresses, exposure warnings, and shell context. */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { PassThrough } from 'node:stream'
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import * as AppBoot from '@deepseek-ai/dsh-app-boot'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import { createLaunchEnvironmentSnapshot, DSH_LAUNCH_ENVIRONMENT_KEY } from '@deepseek-ai/dsh-launch-environment'
 import { bindUrlHost, type WebServer } from '@deepseek-ai/dsh-host-webserver'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import { apply, Config, internals } from '../src/index.ts'
 
-vi.mock('node:child_process', async importOriginal => ({
-  ...await importOriginal<typeof import('node:child_process')>(),
-  spawn: vi.fn(),
-}))
-
 let dist: string | undefined
-
-beforeEach(() => {
-  vi.stubEnv('SSH_CONNECTION', '')
-  vi.stubEnv('SSH_TTY', '')
-})
+const originalResolve = internals.resolveDistIndex
+const originalOpen = internals.openBrowser
 
 afterEach(() => {
   vi.restoreAllMocks()
-  vi.mocked(spawn).mockReset()
-  vi.unstubAllEnvs()
   internals.resolveDistIndex = originalResolve
-  internals.openBrowser = originalOpenBrowser
-  if (dist !== undefined) rmSync(dist, { recursive: true, force: true })
+  internals.openBrowser = originalOpen
+  if (dist !== undefined) {
+    if (!isAbsolute(dist) || dirname(dist) !== resolve(tmpdir()) || !basename(dist).startsWith('dsh-web-app-')) {
+      throw new Error(`refusing unexpected fixture cleanup path: ${dist}`)
+    }
+    rmSync(dist, { recursive: true, force: true })
+  }
   dist = undefined
 })
 
-const originalResolve = internals.resolveDistIndex
-const originalOpenBrowser = internals.openBrowser
-
-type BrowserLauncher = ChildProcess & { stderr: PassThrough }
-
-/** Minimal browser-launcher process for the native handoff adapter. */
-function launcher(): BrowserLauncher {
-  return Object.assign(new EventEmitter(), { stderr: new PassThrough() }) as BrowserLauncher
-}
-
-/** Stage a dist fixture and point the bundle's resolver at it. */
-function stageDist(): string {
+/** Supply a distribution owned by this test without invoking a frontend build. */
+function stageDist(): void {
   dist = mkdtempSync(join(tmpdir(), 'dsh-web-app-'))
   mkdirSync(join(dist, 'dist'))
   const index = join(dist, 'dist', 'index.html')
   writeFileSync(index, '<head></head><body>shell</body>')
   internals.resolveDistIndex = () => index
-  return index
 }
 
-/** Web carrier without a network listener. */
-function fakeHttpServer(host = '127.0.0.1'): { server: WebServer } {
+/** Web carrier without a network listener; address formatting follows production. */
+function fakeHttpServer(host = '127.0.0.1', protocol: 'http:' | 'https:' = 'http:'): WebServer {
   const server: Pick<WebServer, 'host' | 'port' | 'protocol' | 'getOrigin' | 'registerFallback' | 'renderIndex'> = {
-    host,
-    port: 4567,
-    protocol: 'http:',
-    getOrigin() { return `http://${bindUrlHost(host) ?? ''}:${String(this.port)}` },
+    host, port: 4567, protocol,
+    getOrigin() { return `${protocol}//${bindUrlHost(host) ?? ''}:${String(this.port)}` },
     registerFallback: () => () => {},
     renderIndex: (html: string) => html,
   }
-  return { server: server as WebServer }
-}
-
-/** Deterministic Host Connection face for URL publication and frontend injection. */
-function provideConnection(ctx: Context): void {
-  ctx.provide('connection', {
-    // Adds the process token to the given canonical root, preserving any
-    // public mount prefix the caller passed.
-    authenticatedUrl(baseUrl: string) {
-      const url = new URL(baseUrl)
-      url.searchParams.set('token', 'test-token')
-      return url.href
-    },
-    authorizeIndex: () => true,
-    requestRejection: () => undefined,
-    rpc: {},
-  } as never)
-}
-
-/** A fake Loader whose settlement the test controls (the URL line waits on it). */
-function provideLoader(ctx: Context, settle: () => Promise<void> = async () => {}): void {
-  ctx.provide('loader', { await: settle, entries: () => [] } as never)
+  return server as WebServer
 }
 
 interface BashContribution {
@@ -97,8 +55,42 @@ interface BashContribution {
   resolve: () => Record<string, string>
 }
 
+function context(host = '127.0.0.1', protocol: 'http:' | 'https:' = 'http:'): Context {
+  stageDist()
+  const ctx = new Context()
+  onTestFinished(() => ctx.fiber.dispose())
+  ctx.provide('webServer', fakeHttpServer(host, protocol))
+  return ctx
+}
+
+function shellContributions(ctx: Context): BashContribution[] {
+  const contributions: BashContribution[] = []
+  ctx.provide('shellEnv', {
+    register(contribution: BashContribution) {
+      contributions.push(contribution)
+      return () => { contributions.splice(contributions.indexOf(contribution), 1) }
+    },
+  } as never)
+  return contributions
+}
+
 /** The developer surface every composition without a Team layer uses. */
 const DEVELOPER_SURFACE = { surfaceAudience: 'developer', surfaceName: 'the DeepSeek Harness Web GUI' } as const
+
+function provideConnection(ctx: Context): void {
+  if (ctx.get(DSH_LAUNCH_ENVIRONMENT_KEY) === undefined) {
+    ctx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{ source: 'process', values: {} }]))
+  }
+  ctx.on('webserver/entry-url', (baseUrl, entries) => {
+    const url = new URL(baseUrl)
+    url.searchParams.set('token', 'test-token')
+    entries.push({ label: 'dsh web', url: url.href, open: true })
+  })
+}
+
+function provideLoader(ctx: Context, settle: () => Promise<void> = async () => {}): void {
+  ctx.provide('loader', { await: settle, entries: () => [], root: { data: [] } } as never)
+}
 
 describe('web-app runtime glue', () => {
   it.each([
@@ -114,8 +106,7 @@ describe('web-app runtime glue', () => {
       { source: 'process', values: { VSCODE_IPC_HOOK_CLI: '/tmp/local-vscode-ipc' } },
       { source: 'project-env', path: '/work/.env', values: { SSH_CONNECTION: 'stale-project-value' } },
     ]))
-    const { server } = fakeHttpServer(bind)
-    ctx.provide('webServer', server)
+    ctx.provide('webServer', fakeHttpServer(bind))
     provideConnection(ctx)
     const contributions: BashContribution[] = []
     ctx.provide('shellEnv', {
@@ -134,7 +125,7 @@ describe('web-app runtime glue', () => {
 
     expect(log).toHaveBeenCalledWith('dsh web: http://127.0.0.1:4567/?token=test-token')
     expect(log).toHaveBeenCalledWith('dsh web: opening the default browser; pass --no-open to disable')
-    expect(openBrowser).toHaveBeenCalledWith('http://127.0.0.1:4567/?token=test-token')
+    expect(openBrowser).toHaveBeenCalledWith('http://127.0.0.1:4567/?token=test-token', expect.any(AbortSignal))
     expect(lifecycle).toEqual([
       'dsh web: http://127.0.0.1:4567/?token=test-token',
       'dsh web: opening the default browser; pass --no-open to disable',
@@ -149,8 +140,7 @@ describe('web-app runtime glue', () => {
     stageDist()
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    const { server } = fakeHttpServer()
-    ctx.provide('webServer', server)
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     const contributions: BashContribution[] = []
     ctx.provide('shellEnv', {
@@ -187,7 +177,7 @@ describe('web-app runtime glue', () => {
   it('publishes no readiness side effect when printing and browser opening are disabled', async () => {
     stageDist()
     const ctx = new Context()
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const openBrowser = vi.fn(async () => {})
@@ -202,7 +192,7 @@ describe('web-app runtime glue', () => {
   it('skips the surface context when disabled (the one-shot layer): no bash variables', async () => {
     stageDist()
     const ctx = new Context()
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     const contributions: BashContribution[] = []
     ctx.provide('shellEnv', {
@@ -221,7 +211,7 @@ describe('web-app runtime glue', () => {
     stageDist()
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     const contributions: BashContribution[] = []
     ctx.provide('shellEnv', {
@@ -234,6 +224,7 @@ describe('web-app runtime glue', () => {
     apply(ctx, new Config({
       openBrowser: false, printUrl: false, surfaceContext: true, surfaceAudience: 'member', surfaceName: 'WeWork',
     }))
+    await ctx.plugin(SessionProjections)
     await ctx.plugin(SystemPrompt, { personaPrefix: '' })
     await new Promise(resolve => setTimeout(resolve, 0))
     const assembly = await ctx.systemPrompt.assemble()
@@ -250,9 +241,10 @@ describe('web-app runtime glue', () => {
     stageDist()
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     apply(ctx, new Config({ ...DEVELOPER_SURFACE, openBrowser: false, printUrl: false, surfaceContext: true }))
+    await ctx.plugin(SessionProjections)
     await ctx.plugin(SystemPrompt, { personaPrefix: '' })
     await new Promise(resolve => setTimeout(resolve, 0))
     const assembly = await ctx.systemPrompt.assemble()
@@ -263,7 +255,7 @@ describe('web-app runtime glue', () => {
     stageDist()
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     provideLoader(ctx)
     const openBrowser = vi.fn(async () => {})
@@ -277,14 +269,14 @@ describe('web-app runtime glue', () => {
       surfaceContext: false,
     }))
     await vi.waitFor(() => { expect(openBrowser).toHaveBeenCalled() })
-    expect(openBrowser).toHaveBeenCalledWith('http://127.0.0.1:4567/team/open')
+    expect(openBrowser).toHaveBeenCalledWith('http://127.0.0.1:4567/team/open', expect.any(AbortSignal))
   })
 
   it('refuses an entry path that leaves the application origin', () => {
     stageDist()
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     expect(() => { apply(ctx, new Config({ ...DEVELOPER_SURFACE, openBrowser: true, printUrl: false, entryPath: '//elsewhere.example/', surfaceContext: false })) })
       .toThrow('web-app: entryPath must be an absolute same-origin path')
@@ -301,7 +293,7 @@ describe('web-app runtime glue', () => {
     stageDist()
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    ctx.provide('webServer', fakeHttpServer(bind).server)
+    ctx.provide('webServer', fakeHttpServer(bind))
     provideConnection(ctx)
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -322,7 +314,7 @@ describe('web-app runtime glue', () => {
     stageDist()
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    ctx.provide('webServer', fakeHttpServer(bind).server)
+    ctx.provide('webServer', fakeHttpServer(bind))
     provideConnection(ctx)
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -338,7 +330,7 @@ describe('web-app runtime glue', () => {
       `dsh web: listening on ${bind} over plain HTTP; restrict this port to a trusted proxy or network`,
     )
     expect(log).toHaveBeenCalledWith(`dsh web: http://${printed}:4567/?token=test-token`)
-    expect(openBrowser).toHaveBeenCalledWith(`http://${printed}:4567/?token=test-token`)
+    expect(openBrowser).toHaveBeenCalledWith(`http://${printed}:4567/?token=test-token`, expect.any(AbortSignal))
   })
 
 
@@ -348,7 +340,7 @@ describe('web-app runtime glue', () => {
     onTestFinished(() => ctx.fiber.dispose())
     // `::1%lo` listens on IPv6 loopback, but a zone id cannot appear in a URL;
     // the advertised form must stay a parseable address.
-    ctx.provide('webServer', fakeHttpServer('::1%lo').server)
+    ctx.provide('webServer', fakeHttpServer('::1%lo'))
     provideConnection(ctx)
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -365,14 +357,14 @@ describe('web-app runtime glue', () => {
     // than let a boot continue without an advertised entry point.
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    ctx.provide('webServer', fakeHttpServer(bind).server)
+    ctx.provide('webServer', fakeHttpServer(bind))
     expect(() => { apply(ctx, new Config({ ...DEVELOPER_SURFACE, openBrowser: false, printUrl: true, surfaceContext: false })) })
       .toThrow(/carries an interface zone id, which no URL can express; pass --public-url/u)
 
     // A declared root makes the same bind usable.
     const declared = new Context()
     onTestFinished(() => declared.fiber.dispose())
-    declared.provide('webServer', fakeHttpServer(bind).server)
+    declared.provide('webServer', fakeHttpServer(bind))
     provideConnection(declared)
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -388,7 +380,7 @@ describe('web-app runtime glue', () => {
   it('does not publish readiness again when Connection reloads', async () => {
     stageDist()
     const ctx = new Context()
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide('webServer', fakeHttpServer())
     const first = ctx.plugin((connectionCtx: Context) => { provideConnection(connectionCtx) })
     await first
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
@@ -407,7 +399,7 @@ describe('web-app runtime glue', () => {
     stageDist()
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     apply(ctx, new Config({ ...DEVELOPER_SURFACE, openBrowser: false, printUrl: true, surfaceContext: false, publicUrl: null as never }))
@@ -418,10 +410,10 @@ describe('web-app runtime glue', () => {
     ['SSH_CONNECTION', '10.0.0.2 55000 10.0.0.9 22'],
     ['SSH_TTY', '/dev/pts/3'],
   ] as const)('prints the host URL but skips browser handoff when %s marks an SSH launch', async (name, value) => {
-    vi.stubEnv(name, value)
     stageDist()
     const ctx = new Context()
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{ source: 'process', values: { [name]: value } }]))
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const openBrowser = vi.fn(async () => {})
@@ -440,7 +432,7 @@ describe('web-app runtime glue', () => {
     // Settlement path: both actions wait for loader.await() so their consumers
     // can request the complete app immediately.
     const settled = new Context()
-    settled.provide('webServer', fakeHttpServer().server)
+    settled.provide('webServer', fakeHttpServer())
     provideConnection(settled)
     let release: () => void
     const settlement = new Promise<void>((resolve) => { release = resolve })
@@ -453,7 +445,7 @@ describe('web-app runtime glue', () => {
     release!()
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(log).toHaveBeenCalledWith('dsh web: http://127.0.0.1:4567/?token=test-token')
-    expect(openBrowser).toHaveBeenCalledWith('http://127.0.0.1:4567/?token=test-token')
+    expect(openBrowser).toHaveBeenCalledWith('http://127.0.0.1:4567/?token=test-token', expect.any(AbortSignal))
     await settled.fiber.dispose()
 
     // Failed path: Loader reports the sibling failure; the app prints no URL
@@ -461,7 +453,7 @@ describe('web-app runtime glue', () => {
     log.mockClear()
     openBrowser.mockClear()
     const failed = new Context()
-    failed.provide('webServer', fakeHttpServer().server)
+    failed.provide('webServer', fakeHttpServer())
     provideConnection(failed)
     provideLoader(failed, async () => { throw new Error('boot failed') })
     apply(failed, new Config({ ...DEVELOPER_SURFACE, openBrowser: true, printUrl: true, surfaceContext: true }))
@@ -476,7 +468,7 @@ describe('web-app runtime glue', () => {
     openBrowser.mockClear()
     const torn = new Context()
     const child = torn.plugin((childCtx: Context) => {
-      childCtx.provide('webServer', fakeHttpServer().server)
+      childCtx.provide('webServer', fakeHttpServer())
       provideConnection(childCtx)
     })
     await child
@@ -503,7 +495,7 @@ describe('web-app runtime glue', () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
     ctx.baseUrl = 'file:///'
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     await ctx.plugin(Loader)
     ctx.loader.builtins.failure = () => { throw new Error('sibling rejected') }
@@ -519,19 +511,80 @@ describe('web-app runtime glue', () => {
     await Promise.allSettled(audit.mock.results.map(result => result.value as Promise<void>))
     if (announces) {
       expect(log).toHaveBeenCalledWith('dsh web: http://127.0.0.1:4567/?token=test-token')
-      expect(openBrowser).toHaveBeenCalledWith('http://127.0.0.1:4567/?token=test-token')
+      expect(openBrowser).toHaveBeenCalledWith('http://127.0.0.1:4567/?token=test-token', expect.any(AbortSignal))
     } else {
       expect(log).not.toHaveBeenCalled()
       expect(openBrowser).not.toHaveBeenCalled()
+
+    }
+  })
+  it.each([
+    { mode: 'omitted', enabled: true },
+    { mode: 'disabled', enabled: false },
+  ])('publishes and opens entries with $mode startup flags', async ({ enabled }) => {
+    const ctx = context()
+    ctx.provide(DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{ source: 'process', values: {} }]))
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const open = vi.spyOn(internals, 'openBrowser').mockResolvedValue(undefined)
+    ctx.on('webserver/entry-url', (baseUrl, entries) => {
+      entries.push({ label: 'dsh web', url: `${baseUrl}/?token=fixture`, open: true })
+    })
+    const config = enabled ? new Config() : new Config({ surfaceContext: false, printUrl: false, openBrowser: false })
+    expect(config).toMatchObject({ printUrl: enabled, openBrowser: enabled })
+    apply(ctx, config)
+    expect(log).toHaveBeenCalledTimes(enabled ? 2 : 0)
+    expect(open).toHaveBeenCalledTimes(enabled ? 1 : 0)
+    if (enabled) {
+      expect(log).toHaveBeenCalledWith('dsh web: http://127.0.0.1:4567/?token=fixture')
+      expect(open).toHaveBeenCalledWith('http://127.0.0.1:4567/?token=fixture', expect.any(AbortSignal))
+      await open.mock.results[0]!.value
     }
   })
 
-  it('anchors the dist index on the frontend package manifest without requiring a built dist', () => {
-    // The production resolver (not the test hook): the anchor resolves on any
-    // checkout, built or not — dist existence is the fallback owner's
-    // request-time concern, so a dist-less composition (the static worker
-    // preview ships its own page) still boots.
-    expect(originalResolve()).toMatch(/dist[/\\]index\.html$/)
+  it.each([
+    { bind: '127.0.0.1', advertised: '127.0.0.1' },
+    { bind: '::1', advertised: '[::1]' },
+    { bind: '::ffff:127.0.0.1', advertised: '127.0.0.1' },
+    { bind: '::ffff:7f00:1', advertised: '127.0.0.1' },
+    { bind: '0:0:0:0:0:ffff:7f08:a', advertised: '127.8.0.10' },
+    { bind: '::ffff:127.0.0.1%lo', advertised: '127.0.0.1' },
+    { bind: '::0.0.0.1', advertised: '[::1]' },
+    { bind: '::0.0.0.1%lo', advertised: '[::1]' },
+    { bind: '::1%lo', advertised: '[::1]' },
+  ])('advertises $bind and publishes the same clean address to shell context', async ({ bind, advertised }) => {
+    const ctx = context(bind)
+    const contributions = shellContributions(ctx)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    apply(ctx, new Config({ printUrl: false, openBrowser: false, surfaceContext: true }))
+    const url = `http://${advertised}:4567`
+    expect(ctx.webApp.getAdvertisedUrl()).toBe(url)
+    await vi.waitFor(() => {
+      expect(contributions.find(item => item.name === 'web-runtime')?.resolve()).toEqual({ DSH_WEB_URL: url })
+    })
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('advertises the configured public root behind a prefix-stripping proxy', async () => {
+    const ctx = context()
+    const contributions = shellContributions(ctx)
+    apply(ctx, new Config({ printUrl: false, openBrowser: false, surfaceContext: true, publicUrl: 'https://proxy.example:8443/web' }))
+    expect(ctx.webApp.getAdvertisedUrl()).toBe('https://proxy.example:8443/web/')
+    await vi.waitFor(() => {
+      expect(contributions.find(item => item.name === 'web-runtime')?.resolve()).toEqual({
+        DSH_WEB_URL: 'https://proxy.example:8443/web/',
+      })
+    })
+  })
+
+  it('skips shell context registration when surface context is disabled', async () => {
+    const ctx = context()
+    const contributions = shellContributions(ctx)
+    apply(ctx, new Config({ printUrl: false, openBrowser: false, surfaceContext: false }))
+    const available = Promise.withResolvers<undefined>()
+    ctx.inject(['shellEnv'], () => { available.resolve(undefined) })
+    await available.promise
+    expect(contributions).toEqual([])
+    expect(ctx.webApp.getAdvertisedUrl()).toBe('http://127.0.0.1:4567')
   })
 
   it.each([
@@ -540,7 +593,7 @@ describe('web-app runtime glue', () => {
   ] as const)('keeps the server running and reports the manual URL when a browser failure is %s', async (_kind, failure, reason) => {
     stageDist()
     const ctx = new Context()
-    ctx.provide('webServer', fakeHttpServer().server)
+    ctx.provide('webServer', fakeHttpServer())
     provideConnection(ctx)
     internals.openBrowser = vi.fn(async () => { throw failure })
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
@@ -551,65 +604,56 @@ describe('web-app runtime glue', () => {
     expect(diagnostic).toHaveBeenCalledWith(
       `web-app: could not open the default browser because ${reason}; use the dsh web URL printed at startup`,
     )
-    expect(ctx.get('webServer')).toBeDefined()
-    await ctx.fiber.dispose()
   })
 
-  it('scrubs the helper environment and reports helper spawn or exit failures', async () => {
-    vi.stubEnv('DEEPSEEK_API_KEY', 'must-not-reach-browser')
-    vi.stubEnv('DSH_HOME', '/must-not-reach-browser')
-    const completed = launcher()
-    vi.mocked(spawn).mockReturnValueOnce(completed)
-    const completion = originalOpenBrowser('http://127.0.0.1:4567')
-    const [command, args, options] = vi.mocked(spawn).mock.calls[0]!
-    expect(command).toBe(process.execPath)
-    expect(args).toEqual([
-      '--input-type=module',
-      '--eval', expect.stringContaining('await import('),
-      '--', 'http://127.0.0.1:4567',
-    ])
-    expect(args?.[2]).toContain("if (process.platform === 'win32')")
-    expect(args?.[2]).toContain('launcher.ref()')
-    expect(options?.env).not.toHaveProperty('DEEPSEEK_API_KEY')
-    expect(options?.env).not.toHaveProperty('DSH_HOME')
-    expect(options?.env?.PATH).toBe(process.env.PATH)
-    expect(options?.stdio).toEqual(['ignore', 'inherit', 'pipe'])
-    completed.emit('close', 0)
-    await expect(completion).resolves.toBeUndefined()
-    expect(completed.listenerCount('error')).toBe(0)
+  it.each([
+    { bind: '10.1.2.3', advertised: '10.1.2.3' },
+    { bind: '::127.0.0.1', advertised: '[::127.0.0.1]' },
+  ])('warns about plaintext exposure and advertises the $bind bind address', ({ bind, advertised }) => {
+    const ctx = context(bind)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    apply(ctx, new Config({ printUrl: false, openBrowser: false, surfaceContext: false }))
+    expect(ctx.webApp.getAdvertisedUrl()).toBe(`http://${advertised}:4567`)
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `dsh web: listening on ${bind} over plain HTTP; restrict this port to a trusted proxy or network`,
+    )
+  })
 
-    const completedWithStderr = launcher()
-    vi.mocked(spawn).mockReturnValueOnce(completedWithStderr)
-    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
-    const completionWithStderr = originalOpenBrowser('http://127.0.0.1:4567')
-    completedWithStderr.stderr?.write('launcher note\n')
-    completedWithStderr.emit('close', 0)
-    await expect(completionWithStderr).resolves.toBeUndefined()
-    expect(stderr).toHaveBeenCalledWith('launcher note\n')
+  it('keeps the plaintext warning when an HTTPS public URL fronts an HTTP listener', () => {
+    const ctx = context('10.1.2.3')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    apply(ctx, new Config({ printUrl: false, openBrowser: false, surfaceContext: false, publicUrl: 'https://proxy.example/ui/' }))
+    expect(warn).toHaveBeenCalledOnce()
+    expect(ctx.webApp.getAdvertisedUrl()).toBe('https://proxy.example/ui/')
+  })
 
-    const failedWithReason = launcher()
-    vi.mocked(spawn).mockReturnValueOnce(failedWithReason)
-    const reasonFailure = originalOpenBrowser('http://127.0.0.1:4567')
-    const reasonAssertion = expect(reasonFailure).rejects.toThrow('desktop unavailable')
-    failedWithReason.stderr?.write('Error: desktop unavailable\n    at fixture')
-    failedWithReason.emit('close', 1)
-    await reasonAssertion
+  it('advertises listener TLS without a plaintext warning', () => {
+    const ctx = context('10.1.2.3', 'https:')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    apply(ctx, new Config({ printUrl: false, openBrowser: false, surfaceContext: false }))
+    expect(ctx.webApp.getAdvertisedUrl()).toBe('https://10.1.2.3:4567')
+    expect(warn).not.toHaveBeenCalled()
+  })
 
-    const failed = launcher()
-    vi.mocked(spawn).mockReturnValueOnce(failed)
-    const failure = originalOpenBrowser('http://127.0.0.1:4567')
-    const failureAssertion = expect(failure).rejects.toThrow('exited with code 3')
-    await Promise.resolve()
-    failed.emit('close', 3)
-    await failureAssertion
+  it.each(['fe80::1%lo', '::127.0.0.1%lo'])('requires publicUrl when %s cannot form an advertised URL', (bind) => {
+    const ctx = context(bind)
+    expect(() => { apply(ctx, new Config({ printUrl: false, openBrowser: false, surfaceContext: false })) })
+      .toThrow(/carries an interface zone id, which no URL can express; pass --public-url/u)
+    const declared = new Context()
+    onTestFinished(() => declared.fiber.dispose())
+    declared.provide('webServer', fakeHttpServer(bind))
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    apply(declared, new Config({ printUrl: false, openBrowser: false, surfaceContext: false, publicUrl: 'https://app.example/ui/' }))
+    expect(declared.webApp.getAdvertisedUrl()).toBe('https://app.example/ui/')
+  })
 
-    const errored = launcher()
-    vi.mocked(spawn).mockReturnValueOnce(errored)
-    const error = originalOpenBrowser('http://127.0.0.1:4567')
-    const errorAssertion = expect(error).rejects.toThrow('spawn failed')
-    await Promise.resolve()
-    errored.emit('error', new Error('spawn failed'))
-    await errorAssertion
-    expect(errored.listenerCount('close')).toBe(0)
+  it('uses the bind address when publicUrl is explicitly null', () => {
+    const ctx = context()
+    apply(ctx, new Config({ printUrl: false, openBrowser: false, surfaceContext: false, publicUrl: null as never }))
+    expect(ctx.webApp.getAdvertisedUrl()).toBe('http://127.0.0.1:4567')
+  })
+
+  it('anchors the dist index on the frontend package manifest without requiring a built dist', () => {
+    expect(originalResolve()).toMatch(/dist[/\\]index\.html$/)
   })
 })

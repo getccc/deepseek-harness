@@ -4,6 +4,7 @@ import { request as httpRequest, type ServerResponse } from 'node:http'
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import HttpServer from '@deepseek-ai/dsh-host-webserver'
+import * as connection from '@deepseek-ai/dsh-client-connection'
 import * as login from '../src/index.ts'
 
 interface Answer {
@@ -50,6 +51,7 @@ function send(
 async function mount(config: Partial<login.Config>): Promise<void> {
   ctx = new Context()
   await ctx.plugin(HttpServer, { host: '127.0.0.1', port: 0 }).await()
+  await ctx.plugin(connection).await()
   ctx.provide('teamAccountClient', {
     signIn,
     signOut,

@@ -129,12 +129,14 @@ export function apply(ctx: Context, config: Config): void {
   const catalog: WebRoute = {
     kind: 'exact',
     path: GMO_CATALOG_PATH,
+    auth: 'anonymous',
     handler: serve(opened => async () => ({ entries: await ctx.gmoGateway.directory(opened.principal) })),
   }
 
   const results: WebRoute = {
     kind: 'exact',
     path: GMO_RESULTS_PATH,
+    auth: 'anonymous',
     handler: serve((opened) => {
       const ref = opened.body['ref']
       const page = readGmoCount(opened.body['page'])
@@ -152,6 +154,7 @@ export function apply(ctx: Context, config: Config): void {
   const describe: WebRoute = {
     kind: 'exact',
     path: GMO_DESCRIBE_PATH,
+    auth: 'anonymous',
     handler: serve((opened) => {
       const resultRef = opened.body['resultRef']
       if (typeof resultRef !== 'string' || !isGmoResultRef(resultRef)) return undefined
@@ -162,6 +165,7 @@ export function apply(ctx: Context, config: Config): void {
   const ask: WebRoute = {
     kind: 'exact',
     path: GMO_ASK_PATH,
+    auth: 'anonymous',
     handler: serve((opened) => {
       const resultRef = opened.body['resultRef']
       const query = readGmoQuery(opened.body['query'])

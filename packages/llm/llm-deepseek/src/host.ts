@@ -9,6 +9,7 @@ import { deepEqualJson } from '@deepseek-ai/dsh-util-values'
 import { DeepSeekAdapter } from './adapter.ts'
 import { ChatCompletionsAdapter, type ChatCompletionsAdapterOptions } from './chat-completions/adapter.ts'
 import type { DeepSeekAdapterOptions, DeepSeekConnectionOptions } from './types.ts'
+import { requestModelListing } from './listing.ts'
 import { ModelListingCache, type ListingCacheDependencies } from './listing-cache.ts'
 
 /**
@@ -16,16 +17,17 @@ import { ModelListingCache, type ListingCacheDependencies } from './listing-cach
  * @param ctx - provider plugin lifetime.
  * @param owner - plugin name used in diagnostics.
  * @param provider - route whose catalog changes.
- * @param dependencies - current configuration, credentials, and listing transport.
+ * @param dependencies - current configuration and credential headers; `load` defaults to the official `/models` request.
  * @returns the cache, disposed with the provider after its active work settles.
  */
 export function createModelListingCache(
   ctx: Context, owner: string, provider: string,
-  dependencies: Pick<ListingCacheDependencies, 'settings' | 'credential' | 'load'>,
+  dependencies: Pick<ListingCacheDependencies, 'settings' | 'credential'> & Partial<Pick<ListingCacheDependencies, 'load'>>,
 ): ModelListingCache {
   const tag = `[${owner}]`
   const cache = new ModelListingCache({
     ...dependencies,
+    load: dependencies.load ?? requestModelListing,
     now: () => Date.now(),
     // ACP reserves stdout for protocol messages, including during successful catalog loads.
     info: (message) => { console.error(tag, message) },
@@ -72,7 +74,7 @@ function hostServices(ctx: Context): Pick<DeepSeekAdapterOptions,
  */
 export function createDeepSeekAdapter<C extends DeepSeekConnectionOptions>(
   ctx: Context, dependencies: Pick<DeepSeekAdapterOptions<C>,
-  'options' | 'resolveAuth' | 'providerName' | 'discoverModels' | 'connect' | 'admit'>): DeepSeekAdapter<C> {
+  'options' | 'resolveAuth' | 'missingCredential' | 'providerName' | 'discoverModels' | 'connect' | 'admit'>): DeepSeekAdapter<C> {
   ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
   let userId: AnonymousUserId | undefined
   // A degraded replay repeats on every request of a route; log each first occurrence only.
@@ -111,7 +113,7 @@ export function createBuiltInAdapter(
  */
 export function registerDeepSeekProvider<C extends DeepSeekConnectionOptions>(
   ctx: Context, provider: string, dependencies: Pick<DeepSeekAdapterOptions<C>,
-  'options' | 'resolveAuth' | 'providerName' | 'discoverModels' | 'connect' | 'admit'>): void {
+  'options' | 'resolveAuth' | 'missingCredential' | 'providerName' | 'discoverModels' | 'connect' | 'admit'>): void {
   const adapter = createDeepSeekAdapter(ctx, dependencies)
   const registration = ctx.llm.registerAdapter([provider], adapter)
   let registeredPolicy = dependencies.options().retryPolicy

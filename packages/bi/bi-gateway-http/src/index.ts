@@ -129,12 +129,14 @@ export function apply(ctx: Context, config: Config): void {
   const catalog: WebRoute = {
     kind: 'exact',
     path: BI_CATALOG_PATH,
+    auth: 'anonymous',
     handler: serve(opened => async () => ({ entries: await ctx.biGateway.directory(opened.principal) })),
   }
 
   const charts: WebRoute = {
     kind: 'exact',
     path: BI_CHARTS_PATH,
+    auth: 'anonymous',
     handler: serve((opened) => {
       const ref = opened.body['ref']
       const keyword = readQuery(opened.body['query'])
@@ -156,6 +158,7 @@ export function apply(ctx: Context, config: Config): void {
   const query: WebRoute = {
     kind: 'exact',
     path: BI_QUERY_PATH,
+    auth: 'anonymous',
     handler: serve((opened) => {
       const chartRef = opened.body['chartRef']
       const rows = readCount(opened.body['limit'])
