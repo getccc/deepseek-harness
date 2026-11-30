@@ -104,7 +104,6 @@ Produce the deliverable as interactive charts in the answer itself. Write one fe
 
 - **分节是指示，不是强制** —— 生成所命名的格式是模型用部署所安装的 univer 办公工具完成的工作，模型仍可能另作选择；分节是引导，而非门禁。
 - **univer 办公工具是部署依赖** —— 分节点名的工具由安装进 Team profile 的 `dsh-univer-office` 注册；没有该插件的 profile 得到的是其模型无法执行的指令。
-- **位图需要打过补丁的 univer 导出** —— `univer_export` 需要导入和插入的 PNG、JPEG 图片的内联数据。[Team Runner 插件树](../../../apps/team-runner-desktop/README.zh.md)随附补丁，在导出时读出已保存的图片并提供其内联数据。
 - **图表需要 ECharts 插件** —— 图表类型要求的 `echarts` 围栏由安装进 Team profile 的 `@dsh-external/dsh-echarts` 渲染；没有它的 profile 只会把围栏显示为代码。
 
 <a id="dev-note"></a>

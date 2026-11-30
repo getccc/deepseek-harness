@@ -76,7 +76,7 @@ Runner 是一个 Node 进程，不读取操作系统信任库，因此位于企�
 
 位于 Runner 自身安装之外的插件以真实目录而非打包可执行文件内部的形式随附，因为它们的原生插件无法从打包可执行文件的虚拟文件系统中加载，而它们运行时的依赖复制需要真实文件。用 `dsh plugin --profile <name> add <package>` 把它们装进一个 profile，再让 `DSH_TEAM_PLUGIN_TREE` 指向该 profile 的 `node_modules`。层列表从这棵树挂载 `dsh-univer-office` 与 `@dsh-external/dsh-echarts`，因此树中必须同时带有两者；暂存 profile 中记录的 pnpm 补丁会随打过补丁的文件一同随附。Runner 会跳过 `@deepseek-ai/dsh-*` peer 范围不包含其自身版本的 bundle，而这个 profile 不带任何 `compatibility.json` 豁免，因此树中必须带有声明了 Runner 所在版本线的插件发布版本。
 
-DSH `0.2.2-rc.1` 的暂存 profile 使用 `dsh-univer-office@0.4.0` 及其 [Office 图片导出补丁](patches/dsh-univer-office@0.4.0.patch)。暂存 profile 的 `pnpm-workspace.yaml` 中，`patchedDependencies` 将确切的插件版本映射到本地补丁文件。导出时，补丁从文档对应的 Gateway 读取已保存的图片，使公司 PowerPoint 模板中的位图写入导出文件。
+DSH `0.2.3-alpha.3` 的暂存 profile 使用 `dsh-univer-office@0.6.2`。插件使用 Runner 的 React DOM，导出 Office 文件时从文档的 Gateway 读取内嵌图片。从 `0.4.0` 升级时，在暂存 profile 的 `pnpm-workspace.yaml` 中移除 `patchedDependencies` 下对应的[图片导出补丁](patches/dsh-univer-office@0.4.0.patch)条目。
 
 外壳仅在首次启动时初始化私有 profile 清单。插件选择、依赖和成员的 `cordis.patch.yml` 在重启和升级后保留。随附插件复制到 `DSH_HOME/desktop-plugins` 下按内容指纹划分的可写目录，在支持时使用写时复制；profile 中仅建立这些插件顶层包的链接。它们从私有目录解析依赖，与成员安装的包分离。profile 声明的依赖优先于随附链接。旧版复制的目录在迁移时保留其他包。完整的历史版本目录保留，供已有本地引用继续使用。
 

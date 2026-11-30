@@ -1,5 +1,5 @@
 /** Employee Web entry for a cloud-hosted conversation. */
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type SubmitEvent, type SyntheticEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import {
@@ -49,7 +49,7 @@ function Login({ error: initialError, onLogin }: { error: string; onLogin: (valu
     document.title = signIn.loginTitle
     return () => { document.title = copy.brand }
   }, [])
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
     const fields = new FormData(event.currentTarget)
@@ -236,7 +236,7 @@ function Chat({ identity, onLogout }: { identity: Identity; onLogout: () => void
     setBusy(true); setError('')
     try { await operation() } catch (reason) { report(reason) } finally { setBusy(false) }
   }
-  function send(event: FormEvent) {
+  function send(event: SyntheticEvent<HTMLFormElement | HTMLTextAreaElement>) {
     event.preventDefault()
     const text = draft.trim()
     if (!text) return

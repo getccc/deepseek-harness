@@ -1,5 +1,5 @@
 /** Embeddable application conversation for one short-lived visitor. */
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { VisitorEvent } from '@deepseek-ai/dsh-team-agent-apps/protocol'
@@ -147,7 +147,7 @@ function Conversation({ visit, finish }: { visit: Visit; finish: () => void }) {
     catch (failure) { if (failure instanceof VisitError && failure.status === 401) onFinish.current(); else setError(reason(failure)) }
     finally { setBusy(false) }
   }
-  function send(event: FormEvent) {
+  function send(event: SyntheticEvent<HTMLFormElement | HTMLTextAreaElement>) {
     event.preventDefault()
     const text = draft.trim()
     if (!text || busy) return

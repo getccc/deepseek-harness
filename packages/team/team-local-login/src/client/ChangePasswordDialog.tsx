@@ -1,6 +1,6 @@
 /** The dialog where a signed-in member replaces their own password. */
 
-import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useId, useState, type ChangeEvent, type SubmitEvent } from 'react'
 import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './ChangePasswordDialog.module.css'
@@ -114,7 +114,7 @@ export function ChangePasswordDialog({ open, onClose, changePassword, t }: Chang
     onClose()
   }
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (submitting) return
     const missing: Errors = {

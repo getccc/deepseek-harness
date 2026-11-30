@@ -1,7 +1,7 @@
 /** The configured model catalog follows the key's presence, not whether a request could use the key. */
 import { Context } from '@deepseek-ai/cordis'
 import LlmRuntime from '@deepseek-ai/dsh-llm'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, assert, expect, it, vi } from 'vitest'
 import * as ApiKey from '../src/index.ts'
 import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
 
@@ -66,16 +66,12 @@ it('names the Loader entry id in credential diagnostics, as product profiles mou
     for await (const chunk of ctx.llm.stream({
       provider: 'deepseek-official', model: 'deepseek-flash', messages: [],
     })) chunks.push(chunk)
-    expect(chunks.at(-1)).toMatchObject({
-      type: 'finish',
-      reason: {
-        kind: 'error',
-        failure: {
-          code: 'INVALID_CREDENTIAL',
-          message: expect.stringContaining('llm-deepseek: the API key resolved from DEEPSEEK_API_KEY contains characters no HTTP header can carry'),
-        },
-      },
-    })
+    const finish = chunks.at(-1)
+    assert(finish?.type === 'finish' && finish.reason.kind === 'error', 'expected the stream to finish with an error')
+    expect(finish.reason.failure.code).toBe('INVALID_CREDENTIAL')
+    expect(finish.reason.failure.message).toContain(
+      'llm-deepseek: the API key resolved from DEEPSEEK_API_KEY contains characters no HTTP header can carry',
+    )
   } finally {
     await ctx.fiber.dispose()
     vi.unstubAllEnvs()
