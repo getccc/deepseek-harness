@@ -1,12 +1,13 @@
-/** Execute the shipped SEA prelude code: providers against compressed assets, and VFS stats for `{ bigint: true }` callers. */
+/** Exercise the single-file runtime's bundled filesystem and native addon loader. */
 
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, win32 } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { brotliCompressSync } from 'node:zlib'
 import ts from 'typescript'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 const require = createRequire(import.meta.url)
 const pkgRoot = dirname(require.resolve('@yao-pkg/pkg/package.json'))
@@ -54,7 +55,17 @@ interface Provider {
   readFileSync(path: string): Buffer
 }
 
-function provider(source: string, contents: Buffer, declaredSize = contents.length): Provider {
+interface MountedSnapshot {
+  provider: Provider
+  readonly insideSnapshot: (path: string) => boolean
+}
+
+function mountSnapshot(
+  source: string,
+  platform: NodeJS.Platform,
+  contents: Buffer = Buffer.alloc(0),
+  declaredSize = contents.length,
+): MountedSnapshot {
   const archive = brotliCompressSync(contents)
   const manifest = {
     compression: 2,
@@ -68,7 +79,7 @@ function provider(source: string, contents: Buffer, declaredSize = contents.leng
   class VirtualFileSystem {
     mount(): void {}
   }
-  const loaded = runInNewContext(`(${initializer(source, 'require_sea_vfs_setup')})()`, {
+  return runInNewContext(`(${initializer(source, 'require_sea_vfs_setup')})()`, {
     __commonJS: commonJs,
     require_bootstrap_shared: (): unknown => require(join(pkgRoot, 'prelude/bootstrap-shared.js')),
     require: (name: string): object => {
@@ -80,29 +91,70 @@ function provider(source: string, contents: Buffer, declaredSize = contents.leng
       throw new Error(`unexpected pkg fixture dependency: ${name}`)
     },
     Buffer,
-    process: { env: {}, platform: 'linux' },
-  }) as { provider: Provider }
-  return loaded.provider
+    process: { env: {}, platform },
+  }) as MountedSnapshot
 }
 
 describe.each([['main', bundle], ['worker', workerSource]] as const)('pkg compressed assets in %s', (_name, source) => {
   it('reads and caches an empty file', () => {
-    const subject = provider(source, Buffer.alloc(0))
+    const { provider: subject } = mountSnapshot(source, 'linux')
     expect(subject.readFileSync('/fixture')).toEqual(Buffer.alloc(0))
     expect(subject.readFileSync('/fixture')).toEqual(Buffer.alloc(0))
   })
 
   it('preserves nonempty bytes and isolates cached data from callers', () => {
-    const subject = provider(source, Buffer.from('content'))
+    const { provider: subject } = mountSnapshot(source, 'linux', Buffer.from('content'))
     const first = subject.readFileSync('/fixture')
     first.fill(0)
     expect(subject.readFileSync('/fixture')).toEqual(Buffer.from('content'))
   })
 
   it('rejects nonempty output declared as an empty file', () => {
-    expect(() => provider(source, Buffer.from('x'), 0).readFileSync('/fixture'))
+    expect(() => mountSnapshot(source, 'linux', Buffer.from('x'), 0).provider.readFileSync('/fixture'))
       .toThrow('decompressed size does not match stats.size')
   })
+})
+
+describe.each([['main', bundle], ['worker', workerSource]] as const)('pkg snapshot paths in %s', (_name, source) => {
+  it('recognizes the snapshot mount on any Windows drive', () => {
+    const { insideSnapshot } = mountSnapshot(source, 'win32')
+    for (const path of ['/snapshot', 'C:\\snapshot\\a', 'V:/snapshot/a', 'D:\\snapshot', 'z:/snapshot\\a']) {
+      expect(insideSnapshot(path), path).toBe(true)
+    }
+    for (const path of ['D:snapshot\\a', 'D:\\snapshot-backup\\a', 'D:\\work\\snapshot\\a', '\\\\server\\snapshot\\a']) {
+      expect(insideSnapshot(path), path).toBe(false)
+    }
+  })
+
+  it('keeps drive-qualified paths outside the POSIX snapshot mount', () => {
+    const { insideSnapshot } = mountSnapshot(source, 'linux')
+    expect(insideSnapshot('/snapshot/a')).toBe(true)
+    expect(insideSnapshot('/snapshot-backup/a')).toBe(false)
+    expect(insideSnapshot('D:/snapshot/a')).toBe(false)
+  })
+})
+
+it('extracts the namespaced D: addon path before passing it to the Windows loader', () => {
+  const { insideSnapshot } = mountSnapshot(bundle, 'win32')
+  const relative = '@koromix\\koffi-win32-x64\\win32_x64\\koffi.node'
+  const filename = win32.join('D:\\snapshot\\node\\node_modules', relative)
+  const cache = 'C:\\cache'
+  const bytes = Buffer.from('native addon')
+  const destination = win32.join(cache, 'pkg', createHash('sha256').update(bytes).digest('hex'))
+  const load = vi.fn<(module: object, path: string) => void>()
+  const process = { env: { PKG_NATIVE_CACHE_PATH: cache }, dlopen: load }
+  const copy = vi.fn()
+  const read = vi.fn(() => bytes)
+  const install = runInNewContext(`(${functionDeclaration(bundle, 'patchDlopen')})`, {
+    process, path: win32, createHash, fs: { readFileSync: read, mkdirSync: vi.fn() }, cpRecursive: copy,
+  }) as (check: MountedSnapshot['insideSnapshot']) => void
+  install(insideSnapshot)
+  const addon = { exports: {} }
+  process.dlopen(addon, win32.toNamespacedPath(filename))
+
+  expect(read).toHaveBeenCalledWith(filename)
+  expect(copy).toHaveBeenCalledWith('D:\\snapshot\\node\\node_modules\\@koromix', win32.join(destination, '@koromix'))
+  expect(load).toHaveBeenCalledWith(addon, win32.join(destination, relative))
 })
 
 /** The numeric fields every pkg VirtualStats carries. */
