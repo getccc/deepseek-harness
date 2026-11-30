@@ -17,7 +17,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import knowledgeRemote from '@deepseek-ai/dsh-api-knowledge-controller/remote'
 import type { KnowledgeScopeView } from '@deepseek-ai/dsh-api-knowledge-controller/types'
 import type { CommandUiContract } from '@deepseek-ai/dsh-client-ui-commands/client'
-import { IconDataOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconDataOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 // Type-only: the assembled Client Remote face this plugin extends.
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-api-knowledge-controller/remote'
@@ -38,7 +38,7 @@ export type { KnowledgeDocumentCardsInjected, KnowledgeDocumentCardsProps } from
 export type { KnowledgeChoiceRequest } from './scope.ts'
 export type { KnowledgeKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The knowledge picker's and composer chip's copy. */
     knowledge: KnowledgeKey

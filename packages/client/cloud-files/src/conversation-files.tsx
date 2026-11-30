@@ -35,8 +35,8 @@ export function ConversationFiles(props: Props) {
   const [error, setError] = useState('')
   const [preview, setPreview] = useState<{ name: string; text?: string; url?: string }>()
   const chooser = useRef<HTMLInputElement>(null)
-  const operation = useRef<AbortController>()
-  const retry = useRef<{ file: File; id: string; endpoint: string }>()
+  const operation = useRef<AbortController | undefined>(undefined)
+  const retry = useRef<{ file: File; id: string; endpoint: string } | undefined>(undefined)
   const urls = useRef(new Set<string>())
   const items = listing?.endpoint === endpoint ? listing.items : []
   const member = 'csrf' in credential

@@ -1,7 +1,8 @@
 /** Model-facing document tools operating on the calling Agent's Session files. */
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import { defineTool, type ToolActivationContext, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
+import { defineTool, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
+import { AgentToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import type { CloudFiles } from './index.ts'
 import { CloudFileError, TEXT_COMMANDS, fileName } from './protocol.ts'
 
@@ -31,19 +32,18 @@ const fileOutput = {
  * @param files - this Host's Session file service.
  */
 export function installFileTools(ctx: Context, files: CloudFiles): void {
-  const steps = new WeakMap<ToolActivationContext, Promise<readonly string[]>>()
+  const registry = new AgentToolRegistry()
   const governed = new Set<string>()
   function register(tool: ToolDefinition): () => void {
     governed.add(tool.name)
-    return ctx.tools.register(tool, { when: async (step) => {
-      let grants = steps.get(step)
-      if (!grants) {
-        grants = ctx.cloudFilePolicy.allowed(step.agent.id, step.signal)
-        steps.set(step, grants)
-      }
-      return (await grants).includes(tool.name)
-    } })
+    return registry.register(tool)
   }
+  ctx.tools.include(registry)
+  ctx.on('agent/prepare-tools', async ({ agent, signal }) => {
+    const grants = await ctx.cloudFilePolicy.allowed(agent.id, signal)
+    signal.throwIfAborted()
+    registry.set(agent, grants.filter(name => governed.has(name)))
+  }, { global: true })
   ctx.on('tools/execute', async (exec, next) => {
     if (governed.has(exec.name) && (!exec.agent || !(await ctx.cloudFilePolicy.allowed(exec.agent.id, exec.signal)).includes(exec.name))) {
       throw new CloudFileError(403, 'files-not-allowed', 'This document tool is unavailable to this conversation.')

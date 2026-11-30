@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-team-cloud-agent",
   "description": "Cloud runtime for organization members and published application Agents",
-  "version": "0.2.3-alpha.2",
+  "version": "0.2.3-alpha.3",
   "publishConfig": {
     "access": "public"
   },
@@ -71,7 +71,7 @@
     "@deepseek-ai/dsh-system-prompt": "workspace:*",
     "@deepseek-ai/dsh-team-cloud-bff": "workspace:*",
     "@deepseek-ai/dsh-team-cloud-worker": "workspace:*",
-    "@deepseek-ai/dsh-tool-executor-native": "workspace:*",
+    "@deepseek-ai/dsh-tool-registry-native": "workspace:*",
     "@deepseek-ai/dsh-tool-knowledge": "workspace:*",
     "@deepseek-ai/dsh-tool-restriction": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",

@@ -22,9 +22,9 @@ import clsx from 'clsx'
 import {
   WeWorkLogo, IconAppsAddOutlineRegular, IconFolderOpenOutlineRegular, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular,
   IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, Tooltip, useModalLayer,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
-import type { InjectFace, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   SidebarPanelActionsOwnerProps, SidebarPanelMetadata, SidebarRootComponentProps, SidebarRootInjected, SidebarSectionHookContext,
   SidebarSectionOwnerProps,
@@ -169,6 +169,7 @@ export function SidebarRoot({
   collapsed,
   width,
   drawer,
+  animating,
   startSession,
   startChat,
   toggleSidebar,
@@ -304,6 +305,7 @@ export function SidebarRoot({
         !drawer && collapsed && wide && css.fading, !pointerInside && css.quietBars,
       )}
       style={wide ? { width: !drawer && collapsed ? lastWideWidth.current : width } : undefined}
+      data-sidebar-animating={animating || undefined}
       onPointerEnter={trackPointer}
       onPointerMove={trackPointer}
       onPointerLeave={() => { setPointerInside(false) }}

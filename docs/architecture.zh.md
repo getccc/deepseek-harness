@@ -91,7 +91,7 @@ AgentLoop 回滚失败的初始化，并在启动已排队工作前等待串行 
 ```text
 turn/start
   claim next-step input plus one queued message
-  snapshot Session model selection; assemble prompt sections + step-admitted tool schemas
+  snapshot model selection; capture ToolStep; assemble sections + ToolStep schemas
   -> agent/pre-step; project runtime context at fallback
                                      reject | enter(messages, startsRequestSeries?)
      reject, or a first enter rewritten empty -> close the turn with no step
@@ -115,21 +115,19 @@ turn/end
 
 fork 创建存储调用方提供的历史；共享前缀的后端先持久化父前缀（[生命周期](../packages/core/agent-loop/README.zh.md#understand-the-implementation)）。工厂 setup 在 Session 进入 SessionStore 并完成 `session/created` 之后、`agent/created` 之前运行；收尾事件在移除之前提交。
 
-输入通过同一个 inbox 到达驱动器；注入的上下文等待一条唤醒消息。AgentLoop 的持久 `inbox` 投影使待处理输入在没有活跃 Agent 时仍可读取。
+注入的上下文等待正常唤醒。`inbox` 投影记录队列和[为尚未开启的步骤领取的消息](../packages/core/agent-loop/README.zh.md#returned-input)，独立于 Agent 的生命周期。
 
-组装时捕获所选模型、系统指令来源和已提交的准入结果。`agent/pre-step` 接纳、改写或拒绝已领取的消息。首次领取被拒绝时，轮次结束且不产生步骤。包装该决定的监听器保留用于开启新请求序列的 `startsRequestSeries`。
+`agent/prepare-tools` 刷新权限后，循环捕获模型选择与 [`ToolStep`](subsystems/tools.zh.md#tool-registries-roots-and-model-steps)，供组装和重试使用。省略推理强度时采用适配器默认值。活跃来源值、生命周期与已提交的准入决定组装时追加更新还是重建提示词。`agent/pre-step` 监听器接纳、改写或拒绝已领取消息。首次领取为空或被拒绝时，轮次关闭且没有步骤。带 `startsRequestSeries` 的 enter 决策记录原因是 `series` 的 `request/header`；若封装也有变化，则记录 `change` 和 `startsSeries: true`。包装监听器通过 `{ ...decision, messages }` 保留该声明。
 
 `step/start` 后，已弃用的 `agent/request` hook 调整控制参数，`prepareCall()` 绑定适配器。取消时不提交候选系统指令和已接纳输入。其他准备失败会记录已接纳的输入，并在需要时保留空的系统提示头部。
 
-重试保留组装结果并刷新运行时事实。替换 surface 或卸载图片会开启新的请求序列。压缩摘要后的首次尝试通过普通 `system/message` 事件清空此前追加的内容，并替换初始系统节点。请求时序见 [agent-loop](../packages/core/agent-loop/README.zh.md#understand-the-implementation)。
+重试保留其组装结果与 `ToolStep`；此后的来源变化留到下一次组装处理。surface 替换和图片省略决定开启新请求序列；未变化的恢复延续序列。每次尝试追加该组装的 `systemUpdates()` 写入；在已记录压缩摘要之后的首次尝试（包括重试）中，这些写入通过普通 `system/message` 事件清空保留的系统增量，并以捕获的指令替换初始系统节点。[Agent-loop](../packages/core/agent-loop/README.zh.md#understand-the-implementation) 规定请求与重试时序。
 
 循环发送不可变请求，同时保持取消有效，仅对完全冻结的对象复用冻结证据；[agent-loop](../packages/core/agent-loop/README.zh.md) 负责请求构建与取消原因。
 
 失败步骤会[记录缺失的工具结果](../packages/core/agent-loop/README.zh.md#understand-the-implementation)。
 
-详情见[时序图](agent-lifecycle.zh.md)、[工具流水线](tool-execution-pipeline.zh.md)和[取消与错误恢复](subsystems/core.zh.md#the-agent-handle)。
-
-[`ctx.tools.execute()`](subsystems/tools.zh.md) 接收原始调用批次和并发上限。
+详情见[时序图](agent-lifecycle.zh.md)、[工具流水线](tool-execution-pipeline.zh.md)（位于 [`ctx.tools.execute()`](subsystems/tools.zh.md) 背后）和[取消与错误恢复](subsystems/core.zh.md#the-agent-handle)。
 
 ## 会话日志
 

@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState, type AnimationEvent, type ReactNode } fro
 import clsx from 'clsx'
 import {
   IconCheckOutlineRegular, IconCloseOutlineRegular, IconCopyOutlineRegular, IconDownloadOutlineRegular, Tooltip, writeClipboard,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { KnowledgeDocumentContentView } from '@deepseek-ai/dsh-api-knowledge-controller/types'
 import type { DocumentViewContent } from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
 import type { Translate } from './locales.ts'

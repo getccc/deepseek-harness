@@ -27,32 +27,32 @@ id: 2026-11-20-cloud-message-principals
 baseline: false
 changes:
   - root: "event:agent/inbox/spliced"
-    previous: "2026-11-19-cua-input-notices"
-    after: "b2111a76d206ea4779013b0297e67690b357f06bc71d413339e6ca7aaae1dba7"
+    previous: "2026-11-24-todo-reminder-source"
+    after: "18c31b5f669150c2c7f3979ee0626f1e0095a30f7e134c0e699d9d4f058159b7"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-11-19-cua-input-notices"
-    after: "5a282f6011fc86c33ed1ee6bf527d0ffd574cd0383a60a05a65b8bf75e1c418e"
+    previous: "2026-11-24-todo-reminder-source"
+    after: "6dea172f4fce040ffe448871dccc652e7621c9f6c4994bd742a72f1bcd8360e8"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-11-19-cua-input-notices"
-    after: "83d09870bbd11381917e2106e7339b86f8e8ef2b4e626039c0a75eea36da8bec"
+    previous: "2026-11-24-todo-reminder-source"
+    after: "2f65dd1e1e7f5b3a0ec077a53fa2094964b797118196a4a179d8807e43fd2e4d"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-11-19-cua-input-notices"
-    after: "fe098f60b4beb8b2476b34c17534074854c4dfd4a23781d09fef760732b3e074"
+    previous: "2026-11-24-todo-reminder-source"
+    after: "34cee0c4b7929a7b148b21ffe4cb37bd281ebb540dca3004b4b94cbbd3cabe9a"
     decision: same-version
 ```
 
 <a id="compatibility"></a>
 ## 兼容性
 
-外层 user 与 retry 类型、消息内容和提供方请求保持原有含义。可选的 principal 字段通过 cloud-member 和 cloud-visitor 记录来源。读取方根据当前连接的身份与授权决定资源访问权限。已有历史记录以及省略 principal 的所有者消息含义相同。旧版读取方重建消息时保留这些嵌套字段。会话格式继续使用第 4 版。
+外层 user 与 retry 类型、消息内容和提供方请求保持原有含义。可选的 principal 字段通过 cloud-member 和 cloud-visitor 记录来源。读取方根据当前连接的身份与授权决定资源访问权限。已有历史记录以及省略 principal 的所有者消息含义相同。旧版读取方重建消息时保留这些嵌套字段。会话格式继续使用第 4 版。 IM 中继消息来源和两种云端身份可以同时读取。
 
 <a id="verification"></a>
 ## 验证
 
-引入云端主体类型前的第 4 版读取方分别以省略 principal、cloud-member 和 cloud-visitor 三种来源解码 employee-knowledge 示例。收件箱条目和用户消息均保留来源，每种情况都还原出两次可回放的模型调用。远程访问、子 Agent 控制和冷会话控制器的 50 个测试通过。employee-knowledge 快照通过云端 profile 验证当前读取方。
+引入云端主体类型前的第 4 版读取方分别以省略 principal、cloud-member 和 cloud-visitor 三种来源解码 employee-knowledge 示例。收件箱条目和用户消息均保留来源，每种情况都还原出两次可回放的模型调用。远程访问、子 Agent 控制和冷会话控制器的 50 个测试通过。employee-knowledge 快照通过云端 profile 验证当前读取方。 同时加载两组声明后，IM 持久化测试和员工知识库会话回放均通过。
 
 <a id="dev-note"></a>
 ## 开发备注

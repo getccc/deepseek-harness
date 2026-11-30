@@ -36,7 +36,7 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`feedback/`](feedback/README.md) | Human feedback capture and command |
 | [`account/`](account/README.md) | Team Edition identity: organizations, member accounts, and sign-in state |
 | [`access/`](access/README.md) | Team Edition governance: permission catalog, roles, grants, governed resources, and audit trail |
-| [`team/`](team/README.md) | Team Edition handoff: the Control Plane binding endpoints, the Runner account custody, and the local addresses a browser navigates to |
+| [`team/`](team/README.md) | Team Edition control-plane bindings, Runner account custody, and local browser addresses |
 | [`telemetry/`](telemetry/README.md) | Shared Cordis OTel reporting channels |
 | [`identity/`](identity/README.md) | Shared anonymous identity |
 | [`llm/`](llm/README.md) | LLM capability family: abstract service + provider adapters |
@@ -68,7 +68,7 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`document/`](document/README.md) | Shared Host Office rendering, conversion, and recalculation, the Office tools, and Kit engine resolution |
 | [`attachment/`](attachment/README.md) | Durable attachment identity, validation, local content-addressed storage |
 | [`spill/`](spill/README.md) | Spill capability family: storage seam, local impl, tool-result spill policy |
-| [`todo/`](todo/README.md) | The model-facing `todo_write` tool |
+| [`todo/`](todo/README.md) | The model-facing `todo_write` tool and opt-in stale-list update reminders |
 | [`plan/`](plan/README.md) | Plan collaboration state with a direct entry command and reviewed exit |
 | [`preset/`](preset/README.md) | Per-session agent composition from preset `cordis.yml` files |
 | [`guard/`](guard/README.md) | Tool-call guards: advisory repeat-call reminders, the `tools/execute` deadline enforcer, and the per-composition tool-catalog restriction |
@@ -86,6 +86,7 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`acp/`](acp/README.md) | Automation-only Agent Client Protocol server |
 | [`interaction/`](interaction/README.md) | Human-collaboration plane: approval/interaction seams, permission preset, commands, ask-user tool |
 | [`boot/`](boot/README.md) | Shared app-bin boot glue |
+| [`shared-texture/`](shared-texture/README.md) | Abstract Host shared-texture service, Client bridge plugin, and renderer bridge types |
 | [`host/`](host/README.md) | Web GUI host services, directory picking, application launch, plugin inventory, and product telemetry |
 | [`client/`](client/README.md) | Web-GUI browser half: shell, wire, object services, slots, `ui-*` plugins |
 | [`test-support/`](test-support/README.md) | Test infrastructure (testkits, replay, Loader smokes) |

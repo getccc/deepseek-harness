@@ -7,13 +7,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createScope, type ScopeKey } from '@deepseek-ai/dsh-scope'
 import type { CommandDefinition, CommandInvocation, CommandResult } from '@deepseek-ai/dsh-commands'
-import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt, { type SystemPrompt as SystemPromptRegistry } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import WebRuntime from '@deepseek-ai/dsh-web'
 import * as ToolWeb from '@deepseek-ai/dsh-tool-web'
-import { WEB_ACCESS_COMMAND, webAccessProjectionDefinition, type WebAccessProjection } from '@deepseek-ai/dsh-tool-web'
+import { WEB_ACCESS_COMMAND, webAccessProjectionDefinition } from '@deepseek-ai/dsh-tool-web'
 
 /** One logged event, as the fake Session stores it. */
 interface Logged { seq: number; type: string; data: unknown }
@@ -28,6 +28,7 @@ interface Mounted {
   /** The agent the fake registry reports for the Session; its ctx is a real scope. */
   agent: {
     id: string
+    model: { current: () => undefined }
     session: { id: string; snapshotEvents: () => Logged[]; append: (type: string, data: unknown) => Logged }
     ctx: Context
   }
@@ -36,14 +37,13 @@ interface Mounted {
   noAgent: boolean
   /** Every command definition the switch registered. */
   commands: CommandDefinition[]
-  /** Every projection definition the switch registered. */
-  projections: ProjectionDefinition<'webAccess', WebAccessProjection>[]
   /** Dispose the tool-web row. */
   dispose: () => Promise<void>
 }
 
 async function mountSwitch(config: ToolWeb.Config, seed: Logged[] = [], withCommands = true): Promise<Mounted> {
   const ctx = new Context()
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(NativeExecutor)
@@ -52,8 +52,7 @@ async function mountSwitch(config: ToolWeb.Config, seed: Logged[] = [], withComm
     ctx, events: seed, scopeKey: { agent: 'session-1' }, noAgent: false,
     permitted: () => Promise.resolve(true),
     commands: [],
-    projections: [],
-    agent: { id: 'session-1', session: { id: 'session-1', snapshotEvents: () => [], append: () => { throw new Error('unset') } }, ctx },
+    agent: { id: 'session-1', model: { current: () => undefined }, session: { id: 'session-1', snapshotEvents: () => [], append: () => { throw new Error('unset') } }, ctx },
     dispose: () => Promise.resolve(),
   }
   // The stub provider decides per the test's script; its availability is a
@@ -72,17 +71,16 @@ async function mountSwitch(config: ToolWeb.Config, seed: Logged[] = [], withComm
       },
     })
   }
-  ctx.provide('sessionProjections', {
-    register: (definition: ProjectionDefinition<'webAccess', WebAccessProjection>) => { if (definition.key === 'webAccess') state.projections.push(definition); return () => {} },
-  })
   // The agent's own context inherits the minting plugin's dependency API, as
   // the production chain does; a scope minted from a bare root could not restrict.
+  state.scopeKey = state.agent
   const scoped = await new Promise<ReturnType<typeof createScope>>((resolve) => {
     ctx.inject(['tools'], (inner) => { resolve(createScope(inner, state.scopeKey)) })
   })
   const session = {
     id: 'session-1',
     snapshotEvents: () => state.events,
+    eventAt: (seq: number) => state.events[seq],
     append: (type: string, data: unknown): Logged => {
       const event: Logged = { seq: state.events.length, type, data }
       state.events.push(event)
@@ -90,8 +88,8 @@ async function mountSwitch(config: ToolWeb.Config, seed: Logged[] = [], withComm
       return event
     },
   }
-  state.agent = { id: 'session-1', session, ctx: scoped.ctx }
-  ctx.provide('agents', { get: () => state.noAgent ? undefined : state.agent })
+  Object.assign(state.agent, { session, ctx: scoped.ctx })
+  ctx.provide('agents', { list: () => [], get: () => state.noAgent ? undefined : state.agent })
   const fiber = await ctx.plugin(ToolWeb, ToolWeb.Config(config))
   state.dispose = async () => { await fiber.dispose() }
   return state
@@ -99,7 +97,7 @@ async function mountSwitch(config: ToolWeb.Config, seed: Logged[] = [], withComm
 
 /** The web tool names the agent's own scope sees. */
 function visible(mounted: Mounted): string[] {
-  return mounted.ctx.tools.schemas(mounted.scopeKey).map(schema => schema.name).filter(name => name.startsWith('web_')).sort()
+  return mounted.ctx.tools.getAll(mounted.scopeKey).map(schema => schema.name).filter(name => name.startsWith('web_')).sort()
 }
 
 /** The web guidance sections of one assembly for the agent's scope. */
@@ -145,20 +143,20 @@ describe('sessionSwitch config', () => {
     expect(visible(mounted)).toEqual(['web_fetch', 'web_search'])
     expect(mounted.events).toEqual([])
     expect(mounted.commands).toEqual([])
-    expect(mounted.projections).toEqual([])
+    expect(mounted.ctx.sessionProjections.summaryKeys().has('webAccess')).toBe(false)
   })
 })
 
 describe('the log owns the switch', () => {
   it('records the initial off value when the agent is created and withholds the tools and their guidance', async () => {
     const mounted = await mountSwitch({ sessionSwitch: 'off' })
-    expect(visible(mounted)).toEqual(['web_fetch', 'web_search'])
+    expect(visible(mounted)).toEqual([])
     await created(mounted)
     expect(mounted.events).toEqual([{ seq: 0, type: 'web/access', data: { enabled: false } }])
     expect(visible(mounted)).toEqual([])
     expect(await guidance(mounted)).toEqual([])
     // The host's own view keeps the whole surface.
-    expect(mounted.ctx.tools.schemas().map(schema => schema.name).sort()).toEqual(['web_fetch', 'web_search'])
+    expect(mounted.ctx.tools.getAll().map(schema => schema.name).sort()).toEqual(['web_fetch', 'web_search'])
   })
 
   it('records the initial on value and offers the tools with their guidance', async () => {
@@ -185,7 +183,7 @@ describe('the log owns the switch', () => {
     const mounted = await mountSwitch({ search: false, sessionSwitch: 'off' })
     await created(mounted)
     expect(visible(mounted)).toEqual([])
-    expect(mounted.ctx.tools.schemas().map(schema => schema.name)).toEqual(['web_fetch'])
+    expect(mounted.ctx.tools.getAll().map(schema => schema.name)).toEqual(['web_fetch'])
     await web(mounted, 'on')
     expect(visible(mounted)).toEqual(['web_fetch'])
   })
@@ -235,7 +233,7 @@ describe('the restriction follows the log', () => {
     // when an agent is created for it.
     expect(visible(mounted)).toEqual([])
     mounted.noAgent = false
-    mounted.ctx.emit('session/event', mounted.agent.session as never, { seq: 9, type: 'turn/start', data: { turn: 1 } } as never)
+    mounted.agent.session.append('turn/start', { turn: 1 })
     expect(visible(mounted)).toEqual([])
     await created(mounted)
     expect(visible(mounted)).toEqual(['web_fetch', 'web_search'])
@@ -341,7 +339,7 @@ describe('the switch is offered only to a permitted member', () => {
 describe('the webAccess projection', () => {
   it('is registered by a switch-bearing row and folds the last logged value', async () => {
     const mounted = await mountSwitch({ sessionSwitch: 'off' })
-    expect(mounted.projections).toEqual([webAccessProjectionDefinition])
+    expect(mounted.ctx.sessionProjections.summaryKeys().has('webAccess')).toBe(true)
     const definition = webAccessProjectionDefinition
     expect(definition.key).toBe('webAccess')
     const start = definition.init()

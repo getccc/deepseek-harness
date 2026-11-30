@@ -616,6 +616,7 @@ async list(): Promise<AgentPreset[]>
 /** Resolve an identity without starting an Agent.
  * @param id Explicit preset or the current default.
  * @returns Current metadata, including failure when activation failed.
+ * @throws RemoteError `agent-preset/no-default` when `id` is omitted and no default is configured.
  */
 async resolve(id?: string): Promise<AgentPreset>
 
@@ -1057,6 +1058,27 @@ Reject a proposed step or replace the messages that enter it. Calling `next()` p
 ```
 
 Types: [Scoped](scope.md) · [UserMessage](session.md)
+
+Source: [`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
+
+<a id="agentprepare-tools--serial"></a>
+
+#### `agent/prepare-tools` — serial
+
+Refresh dynamic grants before the loop captures this step's tool declarations. A rejected refresh stops the step before any request reaches the model.
+
+```ts cordis-catalog
+/**
+ * Refresh dynamic grants before the loop captures this step's tool declarations.
+ * A rejected refresh stops the step before any request reaches the model.
+ * @param payload.agent - Agent whose tools are about to be captured.
+ * @param payload.signal - cancellation of the current turn.
+ * @mode serial
+ */
+'agent/prepare-tools'(this: Scoped<Agent>, payload: { agent: Agent; signal: AbortSignal }): void | Promise<void>
+```
+
+Types: [Scoped](scope.md)
 
 Source: [`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 

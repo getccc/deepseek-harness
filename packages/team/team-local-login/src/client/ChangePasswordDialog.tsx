@@ -1,8 +1,8 @@
 /** The dialog where a signed-in member replaces their own password. */
 
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './ChangePasswordDialog.module.css'
 
 /** The password rules a deployment publishes with a refusal. */

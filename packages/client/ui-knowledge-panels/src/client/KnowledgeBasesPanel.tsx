@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import clsx from 'clsx'
-import { Button, IconDataOutlineRegular, fileSizeText } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconDataOutlineRegular, fileSizeText } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   KnowledgeChoice, KnowledgeDocumentContentView, KnowledgeDocumentsView, KnowledgeDocumentView,
 } from '@deepseek-ai/dsh-api-knowledge-controller/types'

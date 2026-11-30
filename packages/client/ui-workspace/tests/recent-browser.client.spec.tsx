@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import type { GlobalStandardProps, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+import type { GlobalStandardProps, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import {
-  allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, SlotTestRuntime, syncedConfig, usePinnedBrowserLanguages,
+  allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, SlotTestRuntime,
+  syncedConfig, themeHooks, usePinnedBrowserLanguages,
 } from '@deepseek-ai/dsh-client-test-runtime'
 import * as ContextMenus from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import { apply, inject } from '@deepseek-ai/dsh-client-ui-workspace/client'
@@ -68,6 +69,7 @@ function mount(overrides: Partial<RecentBrowserProps> = {}) {
   const store = createWorkspaceViewStore().create()
   const props: RecentBrowserProps = {
     ...allowAllAccess,
+    ...responsiveHooks(), ...themeHooks(),
     wide: true,
     expandSidebar: vi.fn(),
     useSessions: hook(mixed),
@@ -82,7 +84,7 @@ function mount(overrides: Partial<RecentBrowserProps> = {}) {
     notifyArchivedNotOpenable: vi.fn(),
     useRowSeats: hook(noSeats),
     useContextMenu: contextMenuHook(),
-    useContextMenuTarget: hook(null),
+    useContextMenuOpener: hook(null),
     renderFactorySlot: () => null,
     t,
     ...overrides,

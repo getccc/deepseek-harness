@@ -11,14 +11,14 @@ import { PROFILE_TEMPLATES } from '@deepseek-ai/dsh-official-bundles'
 const installAnchor = fileURLToPath(new URL('../package.json', import.meta.url))
 const resourcePackage = '@deepseek-ai/dsh-mcp-resources'
 
-/** The Control Plane composes no Agent, so it carries no agent-scoped resource tools. */
-const AGENTLESS_PROFILES = new Set(['team-control-plane'])
+/** Hosted Team profiles expose only their explicitly composed services and tools. */
+const WITHOUT_MCP = new Set(['team-control-plane', 'team-cloud-agent'])
 
 describe('shipped MCP resource composition', () => {
-  it('team-control-plane carries no MCP resource consumer', () => {
+  it.each([...WITHOUT_MCP])('%s carries no MCP resource consumer', (name) => {
     const home = mkdtempSync(join(tmpdir(), 'dsh-profile-mcp-'))
     try {
-      const profile = loadProfile('dsh', 'team-control-plane', installAnchor, home)
+      const profile = loadProfile('dsh', name, installAnchor, home)
       const rows = composeEntries([...profile.layers.map(layer => layer.patches), profile.patches], () => {})
       expect(rows.filter(row => row.name === resourcePackage || row.name === '@deepseek-ai/dsh-mcp-client')).toEqual([])
     } finally {
@@ -26,7 +26,7 @@ describe('shipped MCP resource composition', () => {
     }
   })
 
-  it.each(Object.keys(PROFILE_TEMPLATES).filter(name => !AGENTLESS_PROFILES.has(name)))('%s carries one shared resource consumer without a server', (name) => {
+  it.each(Object.keys(PROFILE_TEMPLATES).filter(name => !WITHOUT_MCP.has(name)))('%s carries one shared resource consumer without a server', (name) => {
     const home = mkdtempSync(join(tmpdir(), 'dsh-profile-mcp-'))
     try {
       const profile = loadProfile('dsh', name, installAnchor, home)
@@ -56,13 +56,13 @@ describe('shipped MCP resource composition', () => {
     }
   })
 
-  it.each(Object.keys(PROFILE_TEMPLATES))('%s mounts the server manager only with the Web application', (name) => {
+  it.each(Object.keys(PROFILE_TEMPLATES))('%s mounts the server manager only with the Web and SDK applications', (name) => {
     const home = mkdtempSync(join(tmpdir(), 'dsh-profile-mcp-'))
     try {
       const profile = loadProfile('dsh', name, installAnchor, home)
       const rows = composeEntries([...profile.layers.map(layer => layer.patches), profile.patches])
       const hasWebApp = profile.layers.some(layer => layer.packageName === '@deepseek-ai/dsh-web-app')
-      expect(rows.filter(row => row.name === '@deepseek-ai/dsh-mcp-manager')).toEqual(hasWebApp
+      expect(rows.filter(row => row.name === '@deepseek-ai/dsh-mcp-manager')).toEqual(hasWebApp || name === 'sdk'
         ? [{ id: 'mcp-manager', name: '@deepseek-ai/dsh-mcp-manager', inject: ['credentials'] }]
         : [])
     } finally {

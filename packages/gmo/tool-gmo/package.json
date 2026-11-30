@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-gmo",
   "description": "Model-facing GMO supply-chain analysis for the DeepSeek Harness — the gmo_list_results, gmo_describe_result, gmo_aggregate, gmo_overview, and gmo_rows tools, the Session scope prompt section, and scope-driven tool visibility",
-  "version": "0.2.3-alpha.2",
+  "version": "0.2.3-alpha.3",
   "publishConfig": {
     "access": "public"
   },
@@ -52,7 +52,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-tool-executor-native": "workspace:*",
+    "@deepseek-ai/dsh-tool-registry-native": "workspace:*",
     "@deepseek-ai/dsh-tool-testkit": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-agent": "workspace:*",

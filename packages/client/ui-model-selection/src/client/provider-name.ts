@@ -1,5 +1,5 @@
 import type { ModelProviderGroup } from '@deepseek-ai/dsh-api-session-controller/types'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /**
  * Resolve a provider heading without exposing product-owned English copy in another locale.

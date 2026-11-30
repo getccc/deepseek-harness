@@ -26,7 +26,7 @@ import { en, zh, type TeamAccountKey } from './locales.ts'
 
 export type { TeamAccountActionOwnerProps } from './account-slots.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Team member launcher copy. */
     'team.account': TeamAccountKey

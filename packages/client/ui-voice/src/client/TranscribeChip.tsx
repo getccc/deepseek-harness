@@ -1,7 +1,7 @@
 /** The composer control that will record a conversation and write its transcript. */
 
-import { IconWaveformOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { IconWaveformOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the ui-conversation SlotMap merge (the composer left zone).
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import css from './TranscribeChip.module.css'

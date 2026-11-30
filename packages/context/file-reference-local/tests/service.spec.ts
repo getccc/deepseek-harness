@@ -1,4 +1,4 @@
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -31,7 +31,7 @@ async function harness(): Promise<Context> {
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt, { personaPrefix: '' })
   await ctx.plugin(ToolRegistry)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(LocalFileSystem)
   await ctx.plugin(WorkingDirectory)
@@ -41,12 +41,12 @@ async function harness(): Promise<Context> {
 async function stubAgent(
   ctx: Context,
   id = 'file-reference-agent',
-  includeCwd = true,
+  { includeCwd = true, ...meta }: { includeCwd?: boolean; agentPreset?: string } = {},
 ): Promise<{ agent: Agent; dispose: () => Promise<void> }> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-file-reference-service-'))
   roots.push(root)
   await writeFile(join(root, 'README.md'), 'readme')
-  const session = ctx.sessions.create(brandString<SessionId>(id), { meta: includeCwd ? { cwd: root } : {} })
+  const session = ctx.sessions.create(brandString<SessionId>(id), { meta: includeCwd ? { ...meta, cwd: root } : meta })
   const agent = {
     id: session.id,
     options: {},
@@ -79,7 +79,7 @@ describe('LocalFileReferenceService', () => {
       expect(ctx.agents.get(agent.id)).toBe(agent)
       await ctx.plugin(SystemPrompt, { personaPrefix: '' })
       await ctx.plugin(ToolRegistry)
-      await ctx.plugin(NativeToolExecutor)
+      await ctx.plugin(NativeToolRegistry)
       ctx.tools.register(defineContentToolFixture({
         name: 'read', description: 'read a file', parameters: {}, execute: () => Promise.resolve([]),
       }))
@@ -89,9 +89,9 @@ describe('LocalFileReferenceService', () => {
     }
   })
 
-  it('serves the addressed workspace and installs read-tool guidance for existing agents', async () => {
+  it('serves the addressed workspace and installs file-reference guidance for existing agents', async () => {
     const ctx = await harness()
-    const { agent } = await stubAgent(ctx)
+    const { agent } = await stubAgent(ctx, 'work', { agentPreset: 'standard' })
     const fiber = ctx.plugin(LocalFileReferenceService, {
       maxResults: 5,
       maxEntries: 100,
@@ -100,17 +100,22 @@ describe('LocalFileReferenceService', () => {
     await fiber
     await expect(ctx.fileReferences.list(agent, 'README', new AbortController().signal))
       .resolves.toEqual([{ path: 'README.md', kind: 'file' }])
-    expect(renderPrompt(await ctx.systemPrompt.assemble())).not.toContain(FILE_REFERENCE_PROMPT)
-
-    ctx.tools.register(defineContentToolFixture({
-      name: 'read',
-      description: 'read a file',
-      parameters: {},
-      execute: () => Promise.resolve([]),
-    }))
+    // The guidance mentions the read tool whether or not a read tool is registered.
+    expect(ctx.tools.get('read')).toBeUndefined()
     expect(renderPrompt(await ctx.systemPrompt.assemble())).toContain(FILE_REFERENCE_PROMPT)
     await fiber.dispose()
     expect(renderPrompt(await ctx.systemPrompt.assemble())).not.toContain(FILE_REFERENCE_PROMPT)
+  })
+
+  it('omits local file guidance when a preset starts without a workspace', async () => {
+    const ctx = await harness()
+    try {
+      await ctx.plugin(LocalFileReferenceService)
+      await stubAgent(ctx, 'conversation', { includeCwd: false, agentPreset: 'chat' })
+      expect(renderPrompt(await ctx.systemPrompt.assemble())).not.toContain(FILE_REFERENCE_PROMPT)
+    } finally {
+      await ctx.fiber.dispose()
+    }
   })
 
   it('rebuilds completion from the current directory after a Session directory change', async () => {
@@ -183,7 +188,7 @@ describe('LocalFileReferenceService', () => {
     const ctx = await harness()
     const fiber = ctx.plugin(LocalFileReferenceService)
     await fiber
-    const { agent } = await stubAgent(ctx, 'cwd-fallback', false)
+    const { agent } = await stubAgent(ctx, 'cwd-fallback', { includeCwd: false })
     await ctx.serial('agent/created', { agent, source: 'startup' })
     const list = vi.spyOn(WorkspaceFileSearch.prototype, 'list').mockResolvedValue([])
     await expect(ctx.fileReferences.list(agent, '', new AbortController().signal)).resolves.toEqual([])

@@ -12,8 +12,12 @@
 - button "Copy"
 - status: Xiaowei completed
 - button "Xiaowei completed in {{duration}}" [expanded]
-- group:
-  - status: Xiaowei retried the model request (1/5) · {{duration}}
+- button "Injected context" [expanded]
+- button "Context injection runtime-context"
+- button "Context injection skill-catalog"
+- button "Context injection time-context"
+- status: Xiaowei retried the model request (1/5) · {{duration}}
+- button "Xiaowei retried the model request (1/5) {{duration}}"
 - button "Analysis completed" [expanded]
 - button "Think The user is asking for a one-sentence description of event sourcing. This is a straightforward knowledge question that doesn't require any skill loading or tool calls."
 - paragraph: Event sourcing is a pattern where all changes to an application's state are stored as an immutable, append-only sequence of events, rather than persisting only the current state, enabling full auditability, temporal queries, and event-driven architectures.

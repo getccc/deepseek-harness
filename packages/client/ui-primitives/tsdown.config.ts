@@ -1,6 +1,6 @@
-import { clientShell, staticLinked } from '../tsdown.client.ts'
+import { clientBundle, clientShell } from '../tsdown.client.ts'
 
-const platform = staticLinked(import.meta.dirname, ['lib/types/index.js'])
+const platform = clientBundle(import.meta.dirname, ['src/index.js'])
 const chatbox = clientShell(import.meta.dirname, ['lib/types/chat-controls.js'])
 
 export default ((options) => [

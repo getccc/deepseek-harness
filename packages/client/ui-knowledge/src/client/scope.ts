@@ -9,7 +9,7 @@
 import type { KnowledgeChoice, KnowledgeScopeView } from '@deepseek-ai/dsh-api-knowledge-controller/types'
 import type { SelectOption } from '@deepseek-ai/dsh-client-ui-commands/client'
 import type { KnowledgeScope, KnowledgeScopeBase, KnowledgeScopeDocument } from '@deepseek-ai/dsh-knowledge'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /**
  * The whole-set row's id.

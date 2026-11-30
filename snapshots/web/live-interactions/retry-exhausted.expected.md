@@ -12,8 +12,9 @@
 - button "Copy"
 - status: Xiaowei failed
 - button "Xiaowei failed" [disabled] [expanded]
-- group:
-  - status: Xiaowei retried the model request (2/2) · {{duration}}
+- button "Injected context"
+- status: Xiaowei retried the model request (2/2) · {{duration}}
+- button "Xiaowei retried the model request (2/2) {{duration}}"
 - status:
   - text: This turn failedupstream 503
   - code: SERVER

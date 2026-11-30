@@ -17,7 +17,7 @@ import zod, { type ZodType } from 'zod'
 import type { CommandDefinition } from '@deepseek-ai/dsh-commands'
 import type { CommandDefinitionId } from '@deepseek-ai/dsh-commands/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createScope, scopeOf } from '@deepseek-ai/dsh-scope'
+import { createScope, scopeOf, type ScopeKey } from '@deepseek-ai/dsh-scope'
 import type {} from '@deepseek-ai/dsh-web'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-session-projection'
@@ -75,8 +75,10 @@ export const webAccessProjectionDefinition = {
  * @param ctx - the mounting context.
  * @param initial - the value a log without a `web/access` event receives when its agent is created.
  * @param names - the web tool names this composition registered; every one is withheld while the switch is off.
+ * @returns whether the switch permits Web guidance in the viewing scope.
  */
-export function installSessionSwitch(ctx: Context, initial: boolean, names: readonly string[]): void {
+export function installSessionSwitch(ctx: Context, initial: boolean, names: readonly string[]): (scope?: ScopeKey) => boolean {
+  const withheld = new WeakSet<ScopeKey>()
   ctx.inject(['sessionProjections'], async (projectionCtx) => {
     await projectionCtx.sessionProjections.register(webAccessProjectionDefinition)
   })
@@ -120,6 +122,7 @@ export function installSessionSwitch(ctx: Context, initial: boolean, names: read
 
     /** What one live agent holds: its restriction while withheld, its command while offered. */
     interface Held {
+      scope: ScopeKey
       offered: boolean
       disposed: boolean
       lift?: () => void
@@ -129,10 +132,12 @@ export function installSessionSwitch(ctx: Context, initial: boolean, names: read
 
     const withhold = (agent: Agent, entry: Held): void => {
       entry.lift ??= agent.ctx.tools.restrict({ deny: [...names] })
+      withheld.add(entry.scope)
     }
     const release = (entry: Held): void => {
       entry.lift?.()
       delete entry.lift
+      withheld.delete(entry.scope)
     }
 
     /** Bring one offered agent's visibility in line with its Session's log, recording the initial value into a log without one. */
@@ -187,7 +192,7 @@ export function installSessionSwitch(ctx: Context, initial: boolean, names: read
     agentCtx.effect(() => agentCtx.on('agent/created', ({ agent }) => {
       // A Session announced again replaces what its earlier agent held.
       forget(agent.session)
-      const entry: Held = { offered: false, disposed: false }
+      const entry: Held = { scope: agent, offered: false, disposed: false }
       held.set(agent.session, entry)
       // Withheld first: the decision may take a network round trip, and a
       // request assembled meanwhile must not carry tools the member may not have.
@@ -209,4 +214,5 @@ export function installSessionSwitch(ctx: Context, initial: boolean, names: read
     // scope that outlived its agent would be a restriction nothing removes.
     agentCtx.effect(() => agentCtx.on('agent/disposed', ({ agent }) => { forget(agent.session) }), 'tool-web: release a disposed agent')
   })
+  return scope => scope === undefined || !withheld.has(scope)
 }

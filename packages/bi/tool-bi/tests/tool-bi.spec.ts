@@ -8,10 +8,11 @@
 
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import * as NativeExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { createScope, type ScopeKey } from '@deepseek-ai/dsh-scope'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt, { type SystemPrompt as SystemPromptRegistry } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime, { type ToolResult } from '@deepseek-ai/dsh-tools'
 import {
@@ -109,6 +110,7 @@ let counter = 0
  */
 async function mountTool(scope: BiScope = SELECTED, config: ToolBi.Config = {}): Promise<Mounted> {
   const ctx = new Context()
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(NativeExecutor)
@@ -318,7 +320,7 @@ describe('the tools exist only while the Session analyzes a project', () => {
   /** Whether both tools are visible to the agent's own scope. */
   function visible(mounted: Mounted): boolean {
     const tools = mounted.ctx.get('tools') as ToolRuntime
-    const names = new Set(tools.schemas(mounted.scopeKey).map(schema => schema.name))
+    const names = new Set(tools.getAll(mounted.scopeKey).map(schema => schema.name))
     const both = names.has(BI_LIST_CHARTS) && names.has(BI_QUERY_CHART)
     const neither = !names.has(BI_LIST_CHARTS) && !names.has(BI_QUERY_CHART)
     // The two are hidden and shown together, never one without the other.

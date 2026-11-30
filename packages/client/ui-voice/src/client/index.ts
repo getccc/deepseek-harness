@@ -13,7 +13,7 @@ export type { VoiceKey } from './locales.ts'
 export type { TranscribeChipProps } from './TranscribeChip.tsx'
 export type { VoiceInputButtonProps } from './VoiceInputButton.tsx'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The composer voice controls' copy. */
     voice: VoiceKey

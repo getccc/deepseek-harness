@@ -25,7 +25,7 @@ export {
   type DesktopUpdateBridge, type DesktopUpdatePhase, type DesktopUpdateState,
 } from './desktop-bridge.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The sidebar update control's copy. */
     'team.update': DesktopUpdateKey

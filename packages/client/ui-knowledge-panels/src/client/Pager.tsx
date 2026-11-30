@@ -1,7 +1,7 @@
 /** The document list's pager: the total, the previous and next controls, and the pages between them. */
 
 import clsx from 'clsx'
-import { IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Translate } from './locales.ts'
 import { pageCount, pageItems, type PageItem } from './paging.ts'
 import css from './panels.module.css'

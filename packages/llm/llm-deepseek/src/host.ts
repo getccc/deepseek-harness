@@ -82,6 +82,7 @@ export function createDeepSeekAdapter<C extends DeepSeekConnectionOptions>(
   return new DeepSeekAdapter({
     ...dependencies,
     ...hostServices(ctx),
+    resolveHeaders: request => ctx.get('deepseekLlmApiExtensions')?.headers(request) ?? {},
     resolveUserId: () => userId ??= getOrCreateAnonymousUserId(),
     onReplayDegrade: ({ provider, model, reason }) => {
       const key = `${provider}/${model}\u0000${reason}`

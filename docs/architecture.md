@@ -91,7 +91,7 @@ A **step** is one model request plus the tools it calls. A **turn** is zero or m
 ```text
 turn/start
   claim next-step input plus one queued message
-  snapshot Session model selection; assemble prompt sections + step-admitted tool schemas
+  snapshot model selection; capture ToolStep; assemble sections + ToolStep schemas
   -> agent/pre-step; project runtime context at fallback
                                      reject | enter(messages, startsRequestSeries?)
      reject, or a first enter rewritten empty -> close the turn with no step
@@ -115,21 +115,19 @@ turn/end
 
 Fork creation stores the caller-supplied history; a sharing backend persists the parent prefix first ([lifecycle](../packages/core/agent-loop/README.md#understand-the-implementation)). Factory setup follows SessionStore entry and `session/created`, preceding `agent/created`; closing events commit before removal.
 
-One inbox feeds the driver; injected context waits for a waking message. AgentLoop’s durable `inbox` projection exposes pending input without live Agents.
+Injected context waits for a wake. The `inbox` projection tracks queues and [claims for unopened steps](../packages/core/agent-loop/README.md#returned-input) across Agent lifetimes.
 
-Assembly captures the selected model, system sources, and committed admissions. `agent/pre-step` accepts, rewrites, or rejects claimed messages. A rejected first claim closes the turn without a step. Listeners that wrap this decision preserve `startsRequestSeries`, which opens a new request series.
+After refreshing grants with `agent/prepare-tools`, capture model selection and [`ToolStep`](subsystems/tools.md#tool-registries-roots-and-model-steps) for assembly and retries. Reasoning effort defaults to the adapter’s setting. Live source values, lifecycle and committed admissions determine whether assembly appends updates or rebuilds the prompt. `agent/pre-step` listeners accept, rewrite or reject claimed messages. An empty or rejected first claim closes the turn before step one. Entering with `startsRequestSeries` logs `request/header` with reason `series`, or `change` and `startsSeries: true` if the envelope changed. Wrappers preserve it with `{ ...decision, messages }`.
 
 After `step/start`, the deprecated `agent/request` hook adjusts controls and `prepareCall()` binds the adapter. Cancellation leaves the system candidates and accepted input uncommitted. Other preparation failures record the accepted input and reserve an empty system head when needed.
 
-Retries keep their assembly and refresh runtime facts. Surface replacements and image offloading start new request series. The first attempt after a compaction summary uses ordinary `system/message` events to clear prior additions and replace the initial system node. See [agent-loop](../packages/core/agent-loop/README.md#understand-the-implementation) for request timing.
+Retries retain their assembly and `ToolStep`; later source changes wait for the next assembly. Surface replacements and image-offload decisions start a new request series; unchanged resume continues it. Each attempt appends the assembly’s `systemUpdates()` writes; at the first attempt after a logged compaction summary, including a retry, they clear retained system additions and replace the initial system node with the captured instructions through ordinary `system/message` events. [Agent-loop](../packages/core/agent-loop/README.md#understand-the-implementation) owns request and retry timing.
 
 The loop sends immutable requests with live cancellation and reuses freeze evidence for frozen identities; [agent-loop](../packages/core/agent-loop/README.md) owns construction and cancellation causes.
 
 Failed steps [record missing tool results](../packages/core/agent-loop/README.md#understand-the-implementation).
 
-Details: the [sequence diagram](agent-lifecycle.md), the [tool pipeline](tool-execution-pipeline.md), and [cancellation and error recovery](subsystems/core.md#the-agent-handle).
-
-[`ctx.tools.execute()`](subsystems/tools.md) receives raw batches and concurrency limits.
+Details: the [sequence diagram](agent-lifecycle.md), the [tool pipeline](tool-execution-pipeline.md) behind [`ctx.tools.execute()`](subsystems/tools.md), and [cancellation and error recovery](subsystems/core.md#the-agent-handle).
 
 ## Session log
 

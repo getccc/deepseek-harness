@@ -6,6 +6,28 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync(fileURLToPath(new URL('../src/client/SidebarRoot.module.css', import.meta.url)), 'utf8')
 
 /**
+ * Split a selector list at its top-level commas, keeping commas inside `:is()`, `:where()` and `:not()`.
+ * @param list - selector list text.
+ * @returns the trimmed complex selectors.
+ */
+function selectorsOf(list: string): string[] {
+  const out: string[] = []
+  let depth = 0
+  let start = 0
+  for (let index = 0; index < list.length; index++) {
+    const char = list[index]
+    if (char === '(') depth++
+    else if (char === ')') depth--
+    else if (char === ',' && depth === 0) {
+      out.push(list.slice(start, index).trim())
+      start = index + 1
+    }
+  }
+  out.push(list.slice(start).trim())
+  return out
+}
+
+/**
  * Declarations of one exact selector, keyed by property.
  * @param selector - exact selector text.
  * @returns the normalized declarations, or undefined when absent.
@@ -13,7 +35,7 @@ const css = readFileSync(fileURLToPath(new URL('../src/client/SidebarRoot.module
 function declarations(selector: string): Map<string, string> | undefined {
   const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, ' ')
   for (const [, selectorList = '', body = ''] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (!selectorList.split(',').map(value => value.trim()).includes(selector)) continue
+    if (!selectorsOf(selectorList).includes(selector)) continue
     const found = new Map<string, string>()
     for (const part of body.split(';')) {
       const colon = part.indexOf(':')
@@ -23,6 +45,11 @@ function declarations(selector: string): Map<string, string> | undefined {
     return found
   }
   return undefined
+}
+
+/** Declarations of the reduced-motion block, which disables every sidebar transition. */
+function reducedMotion(): string {
+  return css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*)\n\}/u)?.[1] ?? ''
 }
 
 describe('SidebarRoot.module.css', () => {
@@ -53,9 +80,29 @@ describe('SidebarRoot.module.css', () => {
     expect(declarations('.root:not(.collapsed) .scrollArea::-webkit-scrollbar')?.get('display')).toBe('none')
     expect(declarations('.scrollFade')?.get('height')).toBe('24px')
     expect(declarations('.scrollFade')?.get('pointer-events')).toBe('none')
-    expect(declarations(":global([data-platform='darwin']) .scrollFade")?.get('display')).toBe('none')
     expect(declarations('.collapsed .scrollArea')?.get('margin')).toBe('0')
     expect(declarations('.collapsed .scrollArea')?.get('padding')).toBe('0')
+  })
+
+  it('fades macOS control colors and the scroll fade between windowed and fullscreen materials', () => {
+    const darwin = ":global([data-platform='darwin'])"
+    const windowed = ":global([data-platform='darwin']:not([data-fullscreen]))"
+    const root = ":where(.root:not([role='dialog']))"
+    expect(declarations(`${windowed} ${root} .newSession`)?.get('background')).toBe('var(--dsw-specific-sidebar-glass-fill)')
+    expect(declarations(`${windowed} ${root}.collapsed .newSession`)?.get('background')).toBe('var(--dsw-specific-sidebar-glass-collapsed-fill)')
+    expect(declarations(`${darwin} ${root} .newSession`)?.get('transition')).toBe(
+      'background-color var(--ds-transition-duration) var(--ds-ease-in-out)',
+    )
+    expect(declarations(`${darwin} .scrollFade`)?.get('transition')).toBe(
+      'opacity var(--ds-transition-duration) var(--ds-ease-in-out)',
+    )
+    expect(declarations(`${darwin} .scrollFade`)?.get('opacity')).toBe('1')
+    expect(declarations(`${windowed} .scrollFade`)?.get('opacity')).toBe('0')
+    expect(declarations(`${windowed} .scrollFade`)?.has('display')).toBe(false)
+    expect(declarations('.collapsed .scrollFade')?.get('display')).toBe('none')
+    expect(reducedMotion()).toContain(`${darwin} ${root} .newSession`)
+    expect(reducedMotion()).toContain(`${darwin} .scrollFade`)
+    expect(reducedMotion()).toContain('transition: none;')
   })
 
   it('moves the upper controls while the settings seat only fades', () => {

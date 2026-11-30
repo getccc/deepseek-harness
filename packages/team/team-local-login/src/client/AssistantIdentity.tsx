@@ -1,6 +1,6 @@
 /** The header that opens each of 小微's turns in the transcript: figure, name, role tag, and clock. */
 
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the conversation.chat.assistant-identity slot declaration into this program.
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
 import { XIAOWEI_FIGURE_HEIGHT, XIAOWEI_FIGURE_SOURCE, XIAOWEI_FIGURE_WIDTH } from '../xiaowei-avatar.ts'

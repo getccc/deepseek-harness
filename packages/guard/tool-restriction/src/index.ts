@@ -70,6 +70,9 @@ export const Config: z<Config> = z.union([
  */
 export function apply(ctx: Context, config: Config): void {
   const { allowWhenRegistered, ...restriction } = config
+  for (const name of restriction.deny ?? []) {
+    if (!ctx.tools.hasInherited(name)) throw new Error(`tool-restriction: unknown global tool "${name}"`)
+  }
   const { allow } = restriction
   if (allow === undefined || allowWhenRegistered === undefined) {
     ctx.effect(() => ctx.tools.restrict(restriction), 'tool-restriction: mask')
@@ -83,7 +86,7 @@ export function apply(ctx: Context, config: Config): void {
       if (settling) return
       // Read from the global view, which is what a restriction masks: the
       // scope's own view would already be missing a tool some nearer layer hides.
-      const present = allowWhenRegistered.filter(name => ctx.tools.get(name) !== undefined)
+      const present = allowWhenRegistered.filter(name => ctx.tools.hasInherited(name))
       const key = present.join('\n')
       if (installed?.present === key) return
       settling = true

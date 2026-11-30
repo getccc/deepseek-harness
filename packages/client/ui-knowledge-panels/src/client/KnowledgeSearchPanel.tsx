@@ -4,8 +4,8 @@ import { Fragment, useEffect, useState } from 'react'
 import clsx from 'clsx'
 import {
   FileTypeIcon, IconChevronDownOutlineRegular, IconSendOutlineRegular, Menu,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   KnowledgeChoice, KnowledgeDocumentsView, KnowledgeSearchView,
 } from '@deepseek-ai/dsh-api-knowledge-controller/types'

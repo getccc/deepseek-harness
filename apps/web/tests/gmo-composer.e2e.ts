@@ -116,7 +116,7 @@ describe('web e2e: the composer GMO supply-chain control', () => {
   /** The tool names the live agent driving one Session may call. */
   const toolsOf = (sessionId: string): string[] => {
     const agent = scaffold.ctx.agents.get(sessionId as never)
-    return agent === undefined ? [] : scaffold.ctx.tools.schemas(agent).map(schema => schema.name)
+    return agent === undefined ? [] : scaffold.ctx.tools.getAll(agent).map(schema => schema.name)
   }
 
   it('chooses a category, which the log, the prompt, and the tool list all agree on, and clears it again', async () => {

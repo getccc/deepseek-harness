@@ -8,10 +8,11 @@
 
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import * as NativeExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { createScope, type ScopeKey } from '@deepseek-ai/dsh-scope'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt, { type SystemPrompt as SystemPromptRegistry } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime, { type ToolResult } from '@deepseek-ai/dsh-tools'
 import {
@@ -136,6 +137,7 @@ let counter = 0
  */
 async function mountTool(scope: GmoScope = SELECTED, config: ToolGmo.Config = {}): Promise<Mounted> {
   const ctx = new Context()
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(NativeExecutor)
@@ -494,7 +496,7 @@ describe('the tools exist only while the Session analyzes a category', () => {
   /** Whether every tool is visible to the agent's own scope. */
   function visible(mounted: Mounted): boolean {
     const tools = mounted.ctx.get('tools') as ToolRuntime
-    const names = new Set(tools.schemas(mounted.scopeKey).map(schema => schema.name))
+    const names = new Set(tools.getAll(mounted.scopeKey).map(schema => schema.name))
     const all = GMO_TOOLS.every(tool => names.has(tool))
     const none = GMO_TOOLS.every(tool => !names.has(tool))
     // The tools are hidden and shown together, never some without the others.

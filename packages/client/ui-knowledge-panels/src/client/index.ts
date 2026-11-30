@@ -52,7 +52,7 @@ export type { KnowledgeBasesInjected, KnowledgeBasesPanelProps } from './Knowled
 export type { DiscussTarget, KnowledgeSearchInjected, KnowledgeSearchPanelProps } from './KnowledgeSearchPanel.tsx'
 export type { KnowledgePanelsKey, Translate } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The knowledge panels' copy. */
     knowledgePanels: KnowledgePanelsKey

@@ -132,7 +132,7 @@
       inject: [teamCloudStartup]
 
     - id: executor
-      name: '@deepseek-ai/dsh-tool-executor-native'
+      name: '@deepseek-ai/dsh-tool-registry-native'
       inject: [teamCloudStartup]
 
     - id: agents

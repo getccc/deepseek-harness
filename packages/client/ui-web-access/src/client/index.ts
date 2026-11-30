@@ -28,7 +28,7 @@ import { en, zh, type WebAccessKey } from './locales.ts'
 export type { WebAccessKey } from './locales.ts'
 export type { WebAccessChipInjected, WebAccessChipProps } from './WebAccessChip.tsx'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The composer web switch's copy. */
     webAccess: WebAccessKey

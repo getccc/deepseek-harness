@@ -1,7 +1,7 @@
 /** The blank-session headline, greeting the member who is signed in. */
 
 import { useEffect, useState } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the conversation.hero.headline slot declaration into this program.
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { TeamAccountLauncherInjected } from './TeamAccountLauncher.tsx'

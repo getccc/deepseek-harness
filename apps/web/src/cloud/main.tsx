@@ -6,7 +6,7 @@ import {
   createIconSprite, IconBriefcaseOutlineRegular, IconChevronDownOutlineRegular, IconDatabaseOutlineRegular, IconLoadingOutlineRegular,
   IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPlusOutlineRegular, IconSendOutlineMedium,
   IconStopFillRegular, IconUserOutlineRegular, MarkdownText, Tooltip, UserTextRun, WeWorkLogo,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/chat-controls'
 import { memberWelcome, pageCopy, signInStyle, XIAOWEI_FIGURE_HEIGHT, XIAOWEI_FIGURE_SOURCE, XIAOWEI_FIGURE_WIDTH } from '@deepseek-ai/dsh-team-local-login/appearance'
 import { ConversationFiles } from '@deepseek-ai/dsh-client-cloud-files'
 import '@deepseek-ai/dsh-client-cloud-files/style.css'

@@ -1,5 +1,5 @@
 /** Complete-document view slot: a document an owner already holds, drawn outside any Sidebar tab. */
-import type { ChainSelect } from '@deepseek-ai/dsh-client-ui-slots'
+import type { ChainSelect } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { documentFileName, matchedSuffixLength } from './suffix.ts'
 
 /**
@@ -18,7 +18,7 @@ export interface DocumentViewOwnerProps {
   readonly content: DocumentViewContent
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /**
      * One complete document drawn by whichever implementation claims its file

@@ -29,7 +29,7 @@ import { en, zh, type BiKey } from './locales.ts'
 export type { BiKey } from './locales.ts'
 export type { BiDirectoryView, BiSelectInjected, BiSelectProps } from './BiSelect.tsx'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The composer BI-analysis control's copy. */
     bi: BiKey

@@ -11,10 +11,10 @@
  */
 import clsx from 'clsx'
 import { useMemo, useState } from 'react'
-import { AnimatedRows, IconPersonalizationOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { AnimatedRows, IconPersonalizationOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { RecentBrowserProps } from '../contract/slots.ts'
-import { deriveRecent, mainSessionId, type RecentFilter, type SessionRowState } from '../tree.ts'
+import { currentRowSessionId, deriveRecent, type RecentFilter, type SessionRowState } from '../tree.ts'
 import { SessionNodeItem } from './Rows.tsx'
 import css from './RecentBrowser.module.css'
 
@@ -77,7 +77,7 @@ export function RecentBrowser({
   requestSessionRename,
   notifyArchivedNotOpenable,
   useRowSeats,
-  useSessionAccess, useContextMenu, useContextMenuTarget, renderFactorySlot,
+  useSessionAccess, useContextMenu, useContextMenuOpener, renderFactorySlot,
   t,
 }: RecentBrowserProps) {
   const panelActive = usePanelInfo(info => info.activePanelId !== null)
@@ -109,7 +109,7 @@ export function RecentBrowser({
   }
   if (!wide) return null
   const now = Date.now()
-  const currentId = panelActive ? undefined : mainSessionId(list)
+  const currentId = panelActive ? undefined : currentRowSessionId(list)
   return (
     <div className={css.root}>
       <div className={css.sectionHeader}>
@@ -137,7 +137,7 @@ export function RecentBrowser({
               renderSlot={renderSlot}
               renderFactorySlot={renderFactorySlot}
               useContextMenu={useContextMenu}
-              useContextMenuTarget={useContextMenuTarget}
+              useContextMenuOpener={useContextMenuOpener}
               useSessionAccess={useSessionAccess}
               t={t}
             />

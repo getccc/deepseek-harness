@@ -4,9 +4,9 @@
  * inherit `currentColor` and CSS variables at each use site.
  */
 import type { Context } from '@deepseek-ai/cordis'
-import { createIconSprite, type IconReplacements } from '@deepseek-ai/dsh-client-ui-primitives'
+import { createIconSprite, type IconReplacements } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
-export type { IconReplacements } from '@deepseek-ai/dsh-client-ui-primitives'
+export type { IconReplacements } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /**
  * Mount the sprite and keep each symbol on the active theme's replacement or

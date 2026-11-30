@@ -272,7 +272,7 @@ describe('web e2e: knowledge panels', () => {
     // composition lets knowledge search through where the deployment
     // registers it, and the tool is offered once the scope is recorded.
     const agent = scaffold.ctx.agents.get(recorded?.sessionId as never)
-    expect(agent === undefined ? [] : scaffold.ctx.tools.schemas(agent).map(schema => schema.name)).toContain('knowledge_search')
+    expect(agent === undefined ? [] : scaffold.ctx.tools.getAll(agent).map(schema => schema.name)).toContain('knowledge_search')
 
     // Taking the document off leaves the conversation without knowledge.
     await dock.getByRole('button', { name: '从本次对话中移除 园区运维手册 v3' }).click()

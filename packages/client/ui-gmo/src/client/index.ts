@@ -29,7 +29,7 @@ import { en, zh, type GmoKey } from './locales.ts'
 export type { GmoKey } from './locales.ts'
 export type { GmoDirectoryView, GmoSelectInjected, GmoSelectProps } from './GmoSelect.tsx'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The composer GMO supply-chain control's copy. */
     gmo: GmoKey

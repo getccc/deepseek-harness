@@ -8,10 +8,11 @@
 
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import * as NativeExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { createScope, type ScopeKey } from '@deepseek-ai/dsh-scope'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt, { type SystemPrompt as SystemPromptRegistry } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime, { type ToolResult } from '@deepseek-ai/dsh-tools'
 import {
@@ -78,6 +79,7 @@ async function mountTool(
   config: ToolKnowledge.Config = {},
 ): Promise<Mounted> {
   const ctx = new Context()
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(NativeExecutor)
@@ -325,7 +327,7 @@ describe('the tool exists only while the Session uses knowledge', () => {
   /** Whether `knowledge_search` is visible to the agent's own scope. */
   function visible(mounted: Mounted): boolean {
     const tools = mounted.ctx.get('tools') as ToolRuntime
-    return tools.schemas(mounted.scopeKey).some(schema => schema.name === KNOWLEDGE_SEARCH)
+    return tools.getAll(mounted.scopeKey).some(schema => schema.name === KNOWLEDGE_SEARCH)
   }
 
   it('hides the tool for an agent whose Session is off', async () => {

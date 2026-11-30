@@ -2,8 +2,10 @@ import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { bindScopeParent, createScope, type Scope } from '@deepseek-ai/dsh-scope'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime, { type ToolDefinition } from '@deepseek-ai/dsh-tools'
+import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import * as ToolRestriction from '@deepseek-ai/dsh-tool-restriction'
@@ -11,8 +13,10 @@ import * as ToolRestriction from '@deepseek-ai/dsh-tool-restriction'
 /** Mount the registry (with its systemPrompt dependency) on a fresh context. */
 async function mount(): Promise<Context> {
   const ctx = new Context()
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt, {})
   await ctx.plugin(ToolRuntime)
+  ctx.tools.setRoot(new NativeToolRegistry())
   return ctx
 }
 
@@ -35,7 +39,7 @@ function tool(name: string): ToolDefinition {
   })
 }
 
-const names = (ctx: Context, key: Agent): string[] => ctx.tools.schemas(key).map(t => t.name).sort()
+const names = (ctx: Context, key: Agent): string[] => ctx.tools.getAll(key).map(t => t.name).sort()
 
 describe('the mask a preset row declares', () => {
   it('removes every global tool from the agents joined to its scope when allow is empty', async () => {
