@@ -1610,7 +1610,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const tab = tabs.some(item => item.id === selectedTab) ? selectedTab : INSTALLED_TAB
   useEffect(() => { if (tab !== selectedTab) setTab(tab) }, [tab, selectedTab, setTab])
   const tabsId = useId()
-  const [activation, setActivation] = useState<string | null>(null)
+  const [activation, setActivation] = useState<{ name: string; tab: string } | null>(null)
   const [headerRef] = useState(props.createHeaderRef)
   useEffect(() => { ensure() }, [ensure])
   // Installation highlights visible cards without changing the user's current page.
@@ -1682,9 +1682,11 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const tabPanel = tabPage === undefined
     ? { role: 'tabpanel', id: `${tabsId}-${tab}-panel`, 'aria-labelledby': `${tabsId}-${tab}` }
     : {}
-  const activated = listed.find(pkg => pkg.name === activation && pkg.enabled && !state.busy.includes(pkg.name))
+  const activated = activation?.tab === tab
+    ? listed.find(pkg => pkg.name === activation.name && pkg.enabled && !state.busy.includes(pkg.name))
+    : undefined
   const setBundleEnabled = (name: string, enabled: boolean): void => {
-    setActivation(enabled ? name : null)
+    setActivation(enabled ? { name, tab } : null)
     props.setEnabled(name, enabled)
   }
   const setRowEnabled = (row: PackageRow, enabled: boolean): void => {
@@ -1822,6 +1824,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
                 install: props.installFrom,
                 update: props.openCatalogUpdate,
                 renderBundleConfig: name => renderSlot('plugins.bundle.config', { view: 'page' }, { entryKey: name }),
+                renderBundleActivation: owner => renderSlot('plugins.bundle.activation', owner, { entryKey: owner.packageName }),
                 openPackage: (name, options) => { setTab(INSTALLED_TAB); setView({ kind: 'package', name, returnTab: tab, ...options }) },
                 page: tabPage,
                 openPage: (page) => { setView({ kind: 'tabPage', tab, page }) },
@@ -1939,13 +1942,15 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               </div>
             )
           : null}
-        {onInstalled && activated !== undefined && !state.install.open
+        {activated !== undefined && !state.install.open
           ? renderSlot('plugins.bundle.activation', {
             packageName: activated.name,
             onDismiss: () => { setActivation(null) },
             onOpenDetails: () => {
               setActivation(null)
-              setView({ kind: 'package', name: activated.name, ...showsMoreList ? { from: 'more' } : {} })
+              if (!onInstalled) setTab(INSTALLED_TAB)
+              setView({ kind: 'package', name: activated.name, ...showsMoreList && { from: 'more' },
+                ...!onInstalled && { returnTab: tab, configurationFirst: true } })
             },
           }, { entryKey: activated.name }) : null}
       </div>
@@ -1970,7 +1975,11 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
         onCancel={props.cancelInstall}
         onReconcile={props.reconcileInstall}
         onToggleDetails={props.toggleInstallDetails}
-        onEnableNow={() => { setActivation(state.install.installed); props.enableInstalled() }}
+        onEnableNow={() => {
+          const name = state.install.installed
+          if (name !== null) setActivation({ name, tab })
+          props.enableInstalled()
+        }}
         onApproveBuilds={props.approveBuildsAndRetry}
         onToggleRegistry={props.toggleRegistryOptions}
         onChooseRegistry={props.chooseRegistry}

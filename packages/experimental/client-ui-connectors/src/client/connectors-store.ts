@@ -29,8 +29,8 @@ export interface ConnectorsFace {
   ensure: () => void
   /** Read the states again. */
   retry: () => void
-  /** Switch an installed connector's bundle on or off, then read the states again. */
-  setEnabled: (packageName: string, enabled: boolean) => void
+  /** Switch a bundle, refresh the profile, and offer setup after a successful enable. */
+  setEnabled: (packageName: string, enabled: boolean, onEnabled?: () => void) => void
 }
 
 /**
@@ -64,7 +64,7 @@ export class ConnectorsController {
       version,
       ensure: () => { if (this.store.getSnapshot().status === 'idle') void this.load() },
       retry: () => { void this.load() },
-      setEnabled: (packageName, enabled) => { void this.setEnabled(packageName, enabled) },
+      setEnabled: (packageName, enabled, onEnabled) => { void this.setEnabled(packageName, enabled, onEnabled) },
     }
   }
 
@@ -96,7 +96,7 @@ export class ConnectorsController {
   }
 
   /** A connector stays busy through the read that follows its write, while its switch still shows the earlier state. */
-  private async setEnabled(packageName: string, enabled: boolean): Promise<void> {
+  private async setEnabled(packageName: string, enabled: boolean, onEnabled?: () => void): Promise<void> {
     if (this.store.getSnapshot().busy.includes(packageName)) return
     this.patch({ busy: [...this.store.getSnapshot().busy, packageName], failed: null })
     const answer = await this.ctx.remote.pluginManager.setBundleEnabled(packageName, enabled)
@@ -106,6 +106,7 @@ export class ConnectorsController {
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- dispose() can run during the await.
     if (this.disposed) return
     this.patch({ busy: this.store.getSnapshot().busy.filter(name => name !== packageName) })
+    if (enabled && answer.ok && answer.value.application === 'applied') onEnabled?.()
   }
 
   private patch(change: Partial<ConnectorsState>): void {

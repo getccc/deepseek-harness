@@ -2953,7 +2953,7 @@ it('dismisses activation guidance until the user enables the bundle again', () =
   expect(screen.getByText('Later')).toBeTruthy()
 })
 
-it('keeps activation guidance with the Installed list when a contributed tab enables the bundle', () => {
+it('keeps guidance started in Installed with that tab until dismissed', () => {
   const name = 'dsh-better-sidebar'
   const subject = { spec: `${name}@0.16.0`, status: 'accepted', kind: 'registry', name, bundle: true, registry: null } as const
   const { set } = renderTab({
@@ -2969,6 +2969,23 @@ it('keeps activation guidance with the Installed list when a contributed tab ena
   expect(screen.queryByText('Enable guidance')).toBeNull()
   fireEvent.click(screen.getByRole('tab', { name: en.installedTab }))
   expect(screen.getByText('Enable guidance')).toBeTruthy()
+})
+
+it('offers setup on the tab that finished installation and returns there from account details', () => {
+  const name = 'dsh-better-sidebar'
+  const subject = { spec: name + '@0.16.0', status: 'accepted', kind: 'registry', name, bundle: true, registry: null } as const
+  const { set } = renderTab({}, { bundles: new Set([name]) }, {
+    [`plugins.bundle.activation:${name}`]: (_view, owner) =>
+      <button onClick={(owner as PluginActivationOwnerProps).onOpenDetails}>Connect account</button>,
+  }, {}, [{ id: 'connectors', label: 'Connectors' }])
+  fireEvent.click(screen.getByRole('tab', { name: 'Connectors' }))
+  set({ install: { ...IDLE_INSTALL, open: true, phase: 'done', subject, installed: name } })
+  fireEvent.click(screen.getByRole('button', { name: en.installEnableNow }))
+  set({ install: IDLE_INSTALL, packages: [pkg()] })
+  fireEvent.click(screen.getByRole('button', { name: 'Connect account' }))
+  expect(document.querySelector('[data-plugin-config] + [data-detail-document]')).not.toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+  expect(screen.getByRole('tabpanel', { name: 'Connectors' })).toBeTruthy()
 })
 
 it('supplies the accepted entry values and atomic mutation action to a custom plugin page', () => {

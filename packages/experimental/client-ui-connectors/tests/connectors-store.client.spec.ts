@@ -98,15 +98,18 @@ it('switches a connector through the Host and keeps it busy until its state is r
   setBundleEnabled.mockReturnValueOnce(write.promise)
   face.ensure()
   await vi.waitFor(() => { expect(face.hooks.connectors.getSnapshot().status).toBe('ready') })
-  face.setEnabled(NOTION, true)
+  const onEnabled = vi.fn()
+  face.setEnabled(NOTION, true, onEnabled)
   expect(setBundleEnabled).toHaveBeenCalledExactlyOnceWith(NOTION, true)
   expect(face.hooks.connectors.getSnapshot().busy).toEqual([NOTION])
   write.resolve(switched(NOTION, 'applied'))
   await vi.waitFor(() => { expect(listBundles).toHaveBeenCalledTimes(2) })
+  expect(onEnabled).not.toHaveBeenCalled()
   expect(face.hooks.connectors.getSnapshot()).toMatchObject({ status: 'ready', busy: [NOTION], connectors: { [NOTION]: 'installed' } })
   readBack.resolve({ ok: true, value: [bundle(NOTION, true, true)] })
   await vi.waitFor(() => { expect(face.hooks.connectors.getSnapshot().busy).toEqual([]) })
   expect(face.hooks.connectors.getSnapshot()).toMatchObject({ failed: null, connectors: { [NOTION]: 'enabled' } })
+  expect(onEnabled).toHaveBeenCalledOnce()
 })
 
 it('names the connector whose switch the Host refused or could not apply, until another switch starts', async () => {
@@ -120,10 +123,12 @@ it('names the connector whose switch the Host refused or could not apply, until 
   face.setEnabled(NOTION, false)
   await vi.waitFor(() => { expect(face.hooks.connectors.getSnapshot()).toMatchObject({ busy: [], failed: NOTION }) })
   expect(face.hooks.connectors.getSnapshot().connectors[NOTION]).toBe('enabled')
-  face.setEnabled(TENCENT_DOCS, true)
+  const onEnabled = vi.fn()
+  face.setEnabled(TENCENT_DOCS, true, onEnabled)
   expect(face.hooks.connectors.getSnapshot()).toMatchObject({ busy: [TENCENT_DOCS], failed: null })
   later.resolve(switched(TENCENT_DOCS, 'failed'))
   await vi.waitFor(() => { expect(face.hooks.connectors.getSnapshot()).toMatchObject({ busy: [], failed: TENCENT_DOCS }) })
+  expect(onEnabled).not.toHaveBeenCalled()
 })
 
 it('publishes nothing once disposed during a switch\'s write or its read back', async () => {

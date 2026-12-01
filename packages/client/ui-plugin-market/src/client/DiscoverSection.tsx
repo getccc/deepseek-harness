@@ -692,6 +692,7 @@ export function IntranetConnectors(props: PropsRuntime<'plugins.intranet-connect
           const newer = updateTarget(entry)
           const { installedVersion } = entry.installation
           return <Fragment key={entry.name}>{renderSlot('plugins.intranet-connectors.row', {
+            ...props.renderBundleActivation && { renderBundleActivation: props.renderBundleActivation },
             name: entry.name, title: entryTitle(entry, props), icon: entry.icon,
             description: entry.description === undefined ? undefined : props.resolveText(entry.description),
             installed: entry.installation.status !== 'not-installed',

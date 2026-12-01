@@ -4,6 +4,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button, PluginArtworkDefault, Switch, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PluginTabProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import dingtalk from './assets/dingtalk.svg'
@@ -106,6 +107,7 @@ export function ConnectorsTab(props: ConnectorsTabProps): ReactNode {
         <h3 className={css.heading}>{t('extensions')}</h3>
         {props.renderSlot('plugins.intranet-connectors', {
           install, update: props.update, openPackage, ...props.renderBundleConfig && { renderBundleConfig: props.renderBundleConfig },
+          ...props.renderBundleActivation && { renderBundleActivation: props.renderBundleActivation },
         })}
       </section>
       {custom}
@@ -128,7 +130,8 @@ export function IntranetConnectorRow(props: CatalogRowProps): ReactNode {
 }
 
 function ConnectorRow({
-  name, title, description, icon, officialId, installed, status, busy, failed, t, install, installUnavailable, open, setEnabled,
+  name, title, description, icon, officialId, installed, status, busy, failed, t, install, installUnavailable,
+  open, setEnabled, renderBundleActivation,
 }: {
   readonly name: string
   readonly title: string
@@ -144,8 +147,10 @@ function ConnectorRow({
   readonly installUnavailable?: string | undefined
   readonly open: () => void
   readonly setEnabled: ConnectorsFace['setEnabled']
+  readonly renderBundleActivation?: PluginTabProps['renderBundleActivation']
 }): ReactNode {
   const [failedIcon, setFailedIcon] = useState<string>()
+  const [prompt, setPrompt] = useState(false)
   const installButton = !installed && install !== undefined ? (
     <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })} aria-disabled={installUnavailable ? true : undefined}
       onClick={installUnavailable ? undefined : install}>{t('install')}</Button>
@@ -168,11 +173,18 @@ function ConnectorRow({
         {installed
           ? (
             <Switch checked={status === 'enabled'} label={title} disabled={busy}
-              onChange={(enabled) => { setEnabled(name, enabled) }} />
+              onChange={(enabled) => {
+                setPrompt(false)
+                if (enabled && renderBundleActivation) setEnabled(name, true, () => { setPrompt(true) })
+                else setEnabled(name, enabled)
+              }} />
           )
           : null}
         {installUnavailable && installButton ? <Tooltip label={installUnavailable} side="bottom" portal>{installButton}</Tooltip> : installButton}
       </div>
+      {prompt && status === 'enabled' && renderBundleActivation?.({
+        packageName: name, onDismiss: () => { setPrompt(false) }, onOpenDetails: () => { setPrompt(false); open() },
+      })}
     </li>
   )
 }

@@ -135,6 +135,8 @@ export interface PluginTabProps {
   readonly openPackage: (packageName: string, options?: PluginTabPackageOptions) => void
   /** Render an installed bundle’s own configuration, including its account authorization controls. */
   readonly renderBundleConfig?: (packageName: string) => ReactNode
+  /** Render a bundle's setup prompt after this tab successfully enables it at the user's request. */
+  readonly renderBundleActivation?: (owner: PluginActivationOwnerProps) => ReactNode
   /** The key of the tab's own page that is open, as the tab passed it to `openPage`; `undefined` on the tab's main content. */
   readonly page: string | undefined
   /**
@@ -166,7 +168,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
      */
     'plugins.tab': { kind: 'list'; scope: 'root'; owner: PluginTabProps }
     /** The organization directory's installable connectors. */
-    'plugins.intranet-connectors': { kind: 'single'; scope: 'root'; owner: Pick<PluginTabProps, 'install' | 'update' | 'openPackage' | 'renderBundleConfig'> }
+    'plugins.intranet-connectors': { kind: 'single'; scope: 'root'; owner: Pick<PluginTabProps, 'install' | 'update' | 'openPackage' | 'renderBundleConfig' | 'renderBundleActivation'> }
     /** A directory connector presented by the Connectors tab with the profile's enable switch or a catalog install action. */
     'plugins.intranet-connectors.row': {
       kind: 'single'
@@ -180,6 +182,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
         installUnavailable: string | undefined
         install: () => void
         open: () => void
+        renderBundleActivation?: PluginTabProps['renderBundleActivation']
       }
     }
     /** Optional guidance after the user enables a bundle from the list, keyed by npm package name. */
