@@ -137,12 +137,13 @@ function EntryAction({ entry, title, t, onInstall, onUpdate, onOpenInstalled }: 
   return <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })} onClick={() => { onInstall(version) }}>{t('install')}</Button>
 }
 
-function EntryCard({ entry, t, face, language, labels, onOpen, onInstall, onUpdate, onOpenInstalled }: {
+function EntryCard({ entry, t, face, language, labels, onOpen, onInstall, onUpdate, onOpenInstalled, configuration }: {
   readonly entry: MarketListingEntry
   readonly t: Translate
   readonly face: DiscoverActions
   readonly language: string
   readonly labels: readonly DisplayDeclaration<unknown>[]
+  readonly configuration?: ReactNode
   readonly onOpen: () => void
 } & EntryCallbacks): ReactNode {
   const title = entryTitle(entry, face)
@@ -162,6 +163,7 @@ function EntryCard({ entry, t, face, language, labels, onOpen, onInstall, onUpda
             ? t('entryMeta', { version: version.version, date })
             : t('entryMetaAuthor', { version: version.version, author: entry.author, date })}
         </span>
+        {configuration != null && <div className={css.configuration}>{configuration}</div>}
       </div>
       <div className={css.cardEnd}>
         <EntryAction entry={entry} title={title} t={t} onInstall={onInstall} onUpdate={onUpdate} onOpenInstalled={onOpenInstalled} />
@@ -663,6 +665,50 @@ export function DiscoverSection(props: DiscoverSectionProps): ReactNode {
           setConfirming(null)
           install({ ...version.install, title: entryTitle(entry, face), version: version.version })
         }} />
+    </div>
+  )
+}
+
+/**
+ * Display published intranet connectors together with their installed account controls.
+ * @param props - catalog state, installation actions, and bundle configuration renderer.
+ * @returns the catalog section when an intranet source is available.
+ */
+export function IntranetConnectors(props: PropsRuntime<'plugins.intranet-connectors'> & PropsLocale<'pluginMarket'> & InjectFace<DiscoverFace>): ReactNode {
+  const { t, ensure, openPackage, install, update, renderBundleConfig } = props
+  const state = props.useDiscover(snapshot => snapshot)
+  const language = props.useLocale(snapshot => snapshot.active)
+  const [choice, setChoice] = useState<InstallChoice | null>(null)
+  useEffect(() => { ensure() }, [ensure])
+  if (state.status === 'error') return <div data-intranet-catalog="" role="alert">{t('sourcesFailed')} <Button onClick={props.reload}>{t('retry')}</Button></div>
+  const listing = state.listing
+  if (listing === null) return null
+  const entries = listing.value?.entries ?? []
+  return (
+    <div data-intranet-catalog="">
+      <Button size="sm" variant="ghost" disabled={listing.status === 'loading'} icon={<IconRefreshOutlineRegular />} onClick={props.refresh} aria-label={t('refresh')}>{t('refresh')}</Button>
+      {listing.status === 'error' && <p role="alert">{t(FAILURE_KEYS[listing.failure ?? 'fetch'])} <Button onClick={props.retry}>{t('retry')}</Button></p>}
+      {listing.status === 'ready' && entries.length === 0 && <p className={css.muted}>{t('noMatches')}</p>}
+      <ul className={css.cards} aria-busy={listing.status === 'loading'}>
+        {entries.map((entry) => {
+          const target = presentedVersion(entry)
+          const installed = entry.installation.status !== 'not-installed'
+          return <EntryCard key={entry.name} entry={entry} t={t} face={props} language={language} labels={[]}
+            onOpen={() => {
+              if (installed) openPackage(entry.name)
+              else if (installable(target.compatibility)) setChoice({ entry, version: target })
+            }}
+            onInstall={version => setChoice({ entry, version })}
+            onUpdate={version => update({ packageName: entry.name, version: version.version, ...version.install })}
+            onOpenInstalled={() => openPackage(entry.name)}
+            configuration={installed ? renderBundleConfig?.(entry.name) : undefined} />
+        })}
+      </ul>
+      {listing.value?.nextOffset != null && <Button onClick={props.more}>{t('showMore')}</Button>}
+      <ConfirmDialog choice={choice} t={t} face={props} onCancel={() => setChoice(null)} onConfirm={({ entry, version }) => {
+        setChoice(null)
+        install({ ...version.install, title: entryTitle(entry, props), version: version.version })
+      }} />
     </div>
   )
 }

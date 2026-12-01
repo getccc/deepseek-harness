@@ -45,7 +45,7 @@ export interface ConnectorsActionOwnerProps {
  * Tab props: the Plugins page's install, open, and own-page callbacks, the tab's actions and custom servers section,
  * the dictionary, and the injected face.
  */
-export type ConnectorsTabProps = PropsRuntime<'plugins.tab'> & PropsRenderSlots<'connectors.actions' | 'connectors.custom'>
+export type ConnectorsTabProps = PropsRuntime<'plugins.tab'> & PropsRenderSlots<'connectors.actions' | 'plugins.intranet-connectors' | 'connectors.custom'>
   & PropsLocale<'connectors'> & InjectFace<ConnectorsFace>
 
 /**
@@ -99,6 +99,12 @@ export function ConnectorsTab(props: ConnectorsTabProps): ReactNode {
             openPackage={openPackage} setEnabled={setEnabled} />
         ))}
       </ul>
+      <section className={css.extensions}>
+        <h3 className={css.heading}>{t('extensions')}</h3>
+        {props.renderSlot('plugins.intranet-connectors', {
+          install, update: props.update, openPackage, ...props.renderBundleConfig && { renderBundleConfig: props.renderBundleConfig },
+        })}
+      </section>
       {custom}
     </section>
   )

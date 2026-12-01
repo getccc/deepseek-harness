@@ -24,6 +24,8 @@ kind: "package-library"
 <a id="use-this-package"></a>
 ## 使用本包
 
+每个版本可将 `pluginType` 声明为 `plugin` 或 `connector`，省略时按普通插件处理。
+
 本包是库，不是服务或插件：没有 `ctx`、没有注册、没有状态，也没有 I/O。
 
 先把获取到的文档解析为 JSON，再把该值和读取它的 URL 传给 `parseMarketIndex`。遇到第一条被违反的规则时，它抛出 `MarketIndexError`，并附带违规值的 JSON 路径。成功的结果会丢弃格式未定义的成员，用空值填充缺失的 `metadata` 分组、`keywords`、`labels`、`sortKeys` 和 `engines`，并按 SemVer 优先级降序排列每个插件的 `versions`。

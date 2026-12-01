@@ -188,8 +188,9 @@ export class DiscoverController {
   /**
    * @param ctx - the plugin context whose `remote.pluginMarket` namespace answers.
    * @param base - the application base URL that Host routes resolve against.
+   * @param placement - installation section whose entries are requested.
    */
-  constructor(private readonly ctx: ClientContext, private readonly base: () => string) {}
+  constructor(private readonly ctx: ClientContext, private readonly base: () => string, private readonly placement: 'discover' | 'connectors' = 'discover') {}
 
   /** Stop publishing late settlements. */
   dispose(): void {
@@ -311,16 +312,21 @@ export class DiscoverController {
       this.patch({ status: 'error' })
       return
     }
-    const indexes = answer.value
-    const previous = this.state().selected
+    const indexes = this.placement === 'connectors' ? answer.value.filter(index => index.intranet) : answer.value
+    const { selected: previous, indexes: previousIndexes } = this.state()
     const last = indexes.at(-1)
     const selected = this.selectAdded && last !== undefined
       ? last.url
       : indexes.some(index => index.url === previous) ? previous : indexes[0]?.url ?? null
     this.selectAdded = false
     this.patch({ status: 'ready', indexes, selected, ...indexes.length === 0 ? { editing: false } : {} })
-    if (selected === null) this.patch({ listing: null })
-    else if (selected !== this.state().listing?.url) void this.load(selected, INITIAL_QUERY, PAGE_SIZE, false)
+    if (selected === null) {
+      ++this.listingRead
+      this.patch({ listing: null })
+    } else if (selected !== this.state().listing?.url
+      || previousIndexes.find(index => index.url === selected)?.intranet !== indexes.find(index => index.url === selected)?.intranet) {
+      void this.load(selected, INITIAL_QUERY, PAGE_SIZE, false)
+    }
   }
 
   /**
@@ -395,6 +401,8 @@ export class DiscoverController {
       ...query.text.trim() === '' ? {} : { text: query.text },
       ...query.category === null ? {} : { category: query.category },
       ...query.labels.length === 0 ? {} : { labels: query.labels },
+      ...this.placement === 'connectors' || this.state().indexes.some(index => index.url === url && index.intranet)
+        ? { placement: this.placement } : {},
       sort: query.sort, offset, limit, ...fetchedAt === undefined ? {} : { fetchedAt }, ...refresh ? { refresh: true } : {},
     })
   }
@@ -408,7 +416,7 @@ export class DiscoverController {
       if (index.url !== url) return index
       if (!answer.ok) return { ...index, error: answer.error.message }
       const { title, description } = answer.value
-      return { url, title, ...description === undefined ? {} : { description } }
+      return { url, title, ...index.intranet ? { intranet: true } : {}, ...description === undefined ? {} : { description } }
     })
     this.patch({ listing, indexes })
   }

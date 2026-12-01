@@ -1809,7 +1809,8 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
                 )}
               {renderSlot('plugins.tab', {
                 install: props.installFrom,
-                update: props.openGitUpdate,
+                update: props.openCatalogUpdate,
+                renderBundleConfig: name => renderSlot('plugins.bundle.config', { view: 'page' }, { entryKey: name }),
                 openPackage: (name) => { setTab(INSTALLED_TAB); setView({ kind: 'package', name, returnTab: tab }) },
                 page: tabPage,
                 openPage: (page) => { setView({ kind: 'tabPage', tab, page }) },

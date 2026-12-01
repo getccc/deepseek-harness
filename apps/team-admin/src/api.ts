@@ -104,6 +104,7 @@ export interface UsageRange {
 
 /** One version registered in the independently deployed WeWork plugin center. */
 export interface WirePluginVersion {
+  readonly pluginType?: 'plugin' | 'connector'
   readonly name: string
   readonly version: string
   readonly title: string
@@ -123,6 +124,7 @@ export interface WirePluginCatalog {
 
 /** The package version and display text an administrator registers. */
 export interface PluginRegistration {
+  readonly pluginType: 'plugin' | 'connector'
   readonly name: string
   readonly version: string
   readonly title: string

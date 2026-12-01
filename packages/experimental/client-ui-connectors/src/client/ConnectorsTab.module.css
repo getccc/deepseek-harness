@@ -1,7 +1,12 @@
-.section {
+.section,
+.extensions {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.extensions:not(:has([data-intranet-catalog])) {
+  display: none;
 }
 
 /* The heading wraps its text beside the actions; they move below it once its longest word no longer fits beside them. */

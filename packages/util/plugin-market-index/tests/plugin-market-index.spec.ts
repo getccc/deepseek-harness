@@ -45,6 +45,12 @@ function versionRejection(overrides: Record<string, unknown>): string {
 }
 
 describe('parseMarketIndex', () => {
+  it('validates the optional release type independently for each version', () => {
+    const input = (pluginType: string) => document({ plugins: [entry({ versions: [npmVersion({ pluginType })] })] })
+    expect(parseMarketIndex(input('connector'), INDEX_URL).plugins[0]?.versions[0]?.pluginType).toBe('connector')
+    expect(() => parseMarketIndex(input('other'), INDEX_URL)).toThrow(/pluginType/u)
+  })
+
   it('accepts a complete index, fills absent groups, resolves relative icons, orders versions, and drops unknown members', () => {
     const index = parseMarketIndex(document({
       description: 'Community bundles',

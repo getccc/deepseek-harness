@@ -515,11 +515,10 @@ export interface PluginManagerFace {
   /** Ask before replacing a package's installed version with a listed newer one. */
   openUpdate: (packageName: string, version: string) => void
   /**
-   * Ask before replacing a Git copy with a newer Git version another tab names, such as a Discover entry, from the
-   * version the list holds; ignored unless the list holds the package as a Git copy, and while an update runs.
-   * @param target - the package, the target version, and its Git spec.
+   * Ask before updating an installed bundle to the exact Git or npm release selected in a catalog.
+   * @param target - the installed package and the catalog's install target.
    */
-  openGitUpdate: (target: PluginTabUpdate) => void
+  openCatalogUpdate: (target: PluginTabUpdate) => void
   /** Start the confirmed update. */
   runUpdate: () => void
   /** Allow the build scripts the failed update's target installation left pending and run the same update again. */
@@ -904,11 +903,15 @@ export class PluginManagerController {
         if (this.getSnapshot().update?.phase === 'running' || check?.phase !== 'done' || check.list.status !== 'listed') return
         this.openUpdateDialog(packageName, check.list.installed, version, { kind: 'registry', registry: check.list.registry })
       },
-      openGitUpdate: ({ packageName, version, spec }) => {
+      openCatalogUpdate: ({ packageName, version, spec, registry }) => {
         const { packages, update } = this.getSnapshot()
         const pkg = packages.find(item => item.name === packageName)
-        if (update?.phase === 'running' || pkg?.update !== 'git' || pkg.version === undefined) return
-        this.openUpdateDialog(packageName, pkg.version, version, { kind: 'git', spec })
+        if (update?.phase === 'running' || pkg?.version === undefined) return
+        if (registry !== undefined && pkg.update === 'registry') {
+          this.openUpdateDialog(packageName, pkg.version, version, { kind: 'registry', registry })
+        } else if (registry === undefined && pkg.update === 'git') {
+          this.openUpdateDialog(packageName, pkg.version, version, { kind: 'git', spec })
+        }
       },
       runUpdate: () => { void this.runUpdate() },
       approveUpdateBuildsAndRetry: () => {

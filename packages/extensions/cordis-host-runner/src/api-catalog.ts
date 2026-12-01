@@ -4475,9 +4475,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Fetches, validates, and caches configured market indexes; annotates entries with the profile\'s installation facts.',
     methods: [
       {
-        signature: 'registerIndexTransport(origin: string, fetcher: MarketIndexFetch): () => void',
+        signature: 'registerIndexTransport(origin: string, fetcher: MarketIndexFetch, intranetIndex?: string): () => void',
         description: 'Register an index fetcher for one exact HTTP(S) origin; other origins retain the default fetcher. The provider owns cancellation of its in-flight requests and disposes the registration before closing its transport.',
-        parameters: [{ name: 'origin', description: 'HTTP(S) origin with no path, credentials, query or fragment.' }, { name: 'fetcher', description: 'fetch implementation carrying that origin\'s authentication or TLS trust.' }],
+        parameters: [{ name: 'origin', description: 'HTTP(S) origin with no path, credentials, query or fragment.' }, { name: 'fetcher', description: 'fetch implementation carrying that origin\'s authentication or TLS trust.' }, { name: 'intranetIndex', description: 'exact index URL published by the organization\'s Control Plane at this origin.' }],
         returns: 'the disposer removing this registration.',
         throws: ['{Error} for an invalid or already registered origin.'],
       },
@@ -11262,7 +11262,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'MarketIndexSummary',
-    declaration: 'export interface MarketIndexSummary {\n    readonly url: string;\n    readonly title?: LocalizedText;\n    readonly description?: LocalizedText;\n    readonly error?: string;\n}',
+    declaration: 'export interface MarketIndexSummary {\n    readonly intranet?: boolean;\n    readonly url: string;\n    readonly title?: LocalizedText;\n    readonly description?: LocalizedText;\n    readonly error?: string;\n}',
   },
   {
     name: 'MarketInstallation',
@@ -11294,7 +11294,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'MarketQuery',
-    declaration: 'export interface MarketQuery {\n    readonly text?: string;\n    readonly category?: string;\n    readonly labels?: readonly string[];\n    readonly sort: MarketSort;\n    readonly offset: number;\n    readonly limit: number;\n    readonly refresh?: boolean;\n    readonly fetchedAt?: number;\n}',
+    declaration: 'export interface MarketQuery {\n    readonly placement?: \'discover\' | \'connectors\';\n    readonly text?: string;\n    readonly category?: string;\n    readonly labels?: readonly string[];\n    readonly sort: MarketSort;\n    readonly offset: number;\n    readonly limit: number;\n    readonly refresh?: boolean;\n    readonly fetchedAt?: number;\n}',
   },
   {
     name: 'MarketRepository',
@@ -11318,7 +11318,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'MarketVersion',
-    declaration: 'export interface MarketVersion {\n    readonly version: string;\n    readonly publishTimestamp: number;\n    readonly source: MarketSource;\n    readonly engines: MarketEngines;\n}',
+    declaration: 'export interface MarketVersion {\n    readonly pluginType?: \'plugin\' | \'connector\';\n    readonly version: string;\n    readonly publishTimestamp: number;\n    readonly source: MarketSource;\n    readonly engines: MarketEngines;\n}',
   },
   {
     name: 'MatcherValue',

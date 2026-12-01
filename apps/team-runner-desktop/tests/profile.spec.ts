@@ -108,7 +108,7 @@ it('adds the company directory on upgrade once while retaining business plugin c
   provisionProfile(f.home, plugins)
   const upgraded = JSON.parse(readFileSync(manifest, 'utf8')) as typeof selected
   expect(upgraded.dependencies).toEqual(selected.dependencies)
-  expect(upgraded.dsh.profile.bundles).toEqual([...selected.dsh.profile.bundles, '@deepseek-ai/dsh-experimental-plugin-market-bundle', name])
+  expect(upgraded.dsh.profile.bundles).toEqual([...selected.dsh.profile.bundles, '@deepseek-ai/dsh-experimental-plugin-market-bundle', '@deepseek-ai/dsh-client-ui-connectors', name])
   expect(upgraded.dsh.profile.bundles).not.toContain('@wework/ehs-environment-reports')
   expect(readFileSync(join(f.profile, 'cordis.patch.yml'), 'utf8')).toContain('member-setting')
   upgraded.dsh.profile.bundles = upgraded.dsh.profile.bundles.filter(bundle => bundle !== name)

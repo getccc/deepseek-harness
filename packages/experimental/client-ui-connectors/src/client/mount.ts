@@ -46,7 +46,11 @@ export async function mountConnectors(ctx: ClientContext, contribution: TypertRe
   const t = ctx.locale.bind(NS)
   ctx.slots.inject('plugins.tab', () => ctx.slots.register({
     name: 'plugins.tab', id: TAB, label: () => t('title'), locale: NS, inject: () => face,
-    children: { 'connectors.actions': { kind: 'list', scope: 'root' }, 'connectors.custom': { kind: 'single', scope: 'root' } },
+    children: {
+      'connectors.actions': { kind: 'list', scope: 'root' },
+      'plugins.intranet-connectors': { kind: 'single', scope: 'root' },
+      'connectors.custom': { kind: 'single', scope: 'root' },
+    },
   }, ConnectorsTab))
   const unmountRemote = await ctx.remote.$mount(contribution)
   // A profile without the MCP manager keeps the tab without the section and its add action.

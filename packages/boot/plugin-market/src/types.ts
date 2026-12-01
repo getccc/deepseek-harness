@@ -53,6 +53,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 
 /** One configured index source and what the last read learned about it. */
 export interface MarketIndexSummary {
+  /** True for the exact directory registered by the organization. */
+  readonly intranet?: boolean
   readonly url: string
   /** Market title from the last successful read. */
   readonly title?: LocalizedText
@@ -92,9 +94,8 @@ export interface MarketListingVersion extends MarketVersion {
   readonly install: MarketInstallTarget
   readonly compatibility: MarketCompatibility
   /**
-   * Whether `pluginManager.updateBundle` accepts this version for the installed copy: the copy came from a Git commit
-   * (`pluginManager` lists it with `update: 'git'`), this version is newer, and it pins a commit in the same repository
-   * and `path:` directory. `compatibility` reports separately whether the running DSH accepts it.
+   * Whether this newer version can replace the installed copy using its catalog source. Git updates pin the same
+   * repository and directory. Intranet connector updates specify the npm registry. Runtime support is in `compatibility`.
    */
   readonly update: boolean
 }
@@ -124,6 +125,8 @@ export type MarketSort =
 
 /** One page request over one index; an id the index does not declare matches no plugin. */
 export interface MarketQuery {
+  /** Installation section. Discover includes public indexes and ordinary intranet versions. */
+  readonly placement?: 'discover' | 'connectors'
   /**
    * Fuzzy text matched against the package name, author, keywords, and every language of the title, description, and
    * category and label titles. Every word must match a word in some field, as a prefix or within an edit distance of at

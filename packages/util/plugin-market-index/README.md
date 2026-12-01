@@ -24,6 +24,8 @@ Validator without runtime dependencies for format 1 of the plugin market index, 
 <a id="use-this-package"></a>
 ## Use this package
 
+A version can declare `pluginType` as `plugin` or `connector`. An omitted type denotes an ordinary plugin.
+
 It is a library, not a service or plugin: no `ctx`, no registrations, no state, no I/O.
 
 Parse the fetched document as JSON, then pass the value and the URL it was read from to `parseMarketIndex`. The first violated rule throws `MarketIndexError` with the JSON path of the offending value. A successful result drops members the format does not define, fills absent `metadata` groups, `keywords`, `labels`, `sortKeys`, and `engines` with empty values, and orders each plugin's `versions` by descending SemVer precedence.

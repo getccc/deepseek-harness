@@ -24,7 +24,8 @@ function renderTab(state: TabState, version: string | undefined) {
   const store = createSnapshotStore<ConnectorsState>(full(state))
   // The custom servers section, reduced to a button that asks the tab for one server's page from its list and for the
   // list from a page, and the tab's actions, reduced to a button that asks for the form of a new server.
-  const renderSlot = vi.fn((_name: string, owner: ConnectorsActionOwnerProps | CustomServersOwnerProps) => {
+  const renderSlot = vi.fn((_name: string, owner: ConnectorsActionOwnerProps | CustomServersOwnerProps | Pick<PluginTabProps, 'openPackage'>) => {
+    if ('openPackage' in owner) return <div role="listitem"><button type="button" onClick={() => { owner.openPackage('@example/reports') }}>Reports</button></div>
     if (!('view' in owner)) return <button type="button" data-actions-slot="" onClick={() => { owner.setView({ kind: 'new' }) }}>add</button>
     return owner.view.kind === 'list'
       ? <button type="button" data-custom-servers-slot="list" onClick={() => { owner.setView({ kind: 'server', id: 'mcp-server-docs' }) }}>docs</button>
@@ -53,6 +54,19 @@ function renderTab(state: TabState, version: string | undefined) {
 const row = (id: string): HTMLElement => document.querySelector(`[data-connector="${id}"]`) as HTMLElement
 /** The tab's view setter, whichever function it is. */
 const setView = expect.any(Function) as ConnectorsActionOwnerProps['setView']
+
+it('opens the installed package from its extension connector between the official connectors and custom servers', () => {
+  const { actions } = renderTab({ status: 'ready', connectors: {} }, '1.2.3')
+  const entry = screen.getByRole('button', { name: 'Reports' })
+  const official = screen.getByRole('heading', { name: en.official })
+  const custom = screen.getByRole('button', { name: 'docs' })
+  expect(official.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(entry.compareDocumentPosition(custom) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  fireEvent.click(entry)
+  expect(actions.openPackage).toHaveBeenCalledExactlyOnceWith('@example/reports')
+  fireEvent.click(custom)
+  expect(screen.queryByRole('button', { name: 'Reports' })).toBeNull()
+})
 
 it('lists every official connector with its brand icon before its state is known, asks for the state once mounted, and leaves room for its actions and custom servers', () => {
   const { actions } = renderTab({ status: 'loading', connectors: {} }, '1.2.3')

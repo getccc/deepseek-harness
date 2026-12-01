@@ -19,6 +19,7 @@
  * all. The page draws the title, icon, and crumb itself.
  */
 
+import type { ReactNode } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BundleInfo } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ConfigForm, ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
@@ -92,13 +93,15 @@ export interface PluginTabInstall {
   readonly version: string
 }
 
-/** A newer Git version of an installed bundle that a tab asks the Plugins page to update to. */
+/** An exact catalog version of an installed bundle. */
 export interface PluginTabUpdate {
   /** npm package name of the installed bundle. */
   readonly packageName: string
   /** The target version. */
   readonly version: string
-  /** The Git spec that installs `version`, pinned to a full commit of the repository directory the bundle came from. */
+  /** Private registry of an npm update. Git updates use the pinned spec alone. */
+  readonly registry?: string
+  /** Exact npm spec or pinned Git spec. */
   readonly spec: string
 }
 
@@ -111,10 +114,9 @@ export interface PluginTabProps {
    */
   readonly install: (target: PluginTabInstall) => void
   /**
-   * Open the page's update dialog at its confirmation for a bundle the Host lists with `update: 'git'`, from the
-   * version the page lists; nothing opens before the page has listed the bundle or while another update runs. The
-   * update removes the installed version, installs the target, and installs the removed version again when that fails.
-   * @param target - the package, the target version, and its Git spec.
+   * Confirm a catalog update from the installed version. Git updates use a pinned commit, and intranet connector
+   * updates use the catalog's exact npm version and registry. An active update must finish before another opens.
+   * @param target - package name and exact install target.
    */
   readonly update: (target: PluginTabUpdate) => void
   /**
@@ -122,6 +124,8 @@ export interface PluginTabProps {
    * @param packageName - npm package name of the bundle.
    */
   readonly openPackage: (packageName: string) => void
+  /** Render an installed bundle’s own configuration, including its account authorization controls. */
+  readonly renderBundleConfig?: (packageName: string) => ReactNode
   /** The key of the tab's own page that is open, as the tab passed it to `openPage`; `undefined` on the tab's main content. */
   readonly page: string | undefined
   /**
@@ -152,6 +156,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
      * owner's `openPage`, the page renders the entry under a crumb named by `label` instead.
      */
     'plugins.tab': { kind: 'list'; scope: 'root'; owner: PluginTabProps }
+    /** The organization directory's installable connectors and their installed account controls. */
+    'plugins.intranet-connectors': { kind: 'single'; scope: 'root'; owner: Pick<PluginTabProps, 'install' | 'update' | 'openPackage' | 'renderBundleConfig'> }
     /** Optional guidance after the user enables a bundle from the list, keyed by npm package name. */
     'plugins.bundle.activation': { kind: 'keyed'; scope: 'root'; owner: PluginActivationOwnerProps }
     /**

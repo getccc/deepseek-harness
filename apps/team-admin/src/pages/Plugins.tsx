@@ -140,6 +140,7 @@ export function Plugins({ held }: { readonly held: ReadonlySet<string> }): React
                 </Typography.Paragraph>
                 <div className={s.footer}>
                   <div className={s.tags}>
+                    <Tag>{t(version.pluginType === 'connector' ? 'plugins.type.connector' : 'plugins.type.plugin')}</Tag>
                     <Tag className={s.compatibility}>
                       {version.engines.dsh === undefined ? t('plugins.compatibilityAny') : `DSH ${version.engines.dsh}`}
                     </Tag>
@@ -171,6 +172,12 @@ export function Plugins({ held }: { readonly held: ReadonlySet<string> }): React
         </Form.Item>
         <Form.Item name="version" label={t('plugins.version')} rules={[{ required: true, message: t('plugins.required') }]}>
           <Input placeholder={t('plugins.versionPlaceholder')} />
+        </Form.Item>
+        <Form.Item name="pluginType" label={t('plugins.type')} initialValue="plugin">
+          <Radio.Group options={[
+            { value: 'plugin', label: t('plugins.type.plugin') },
+            { value: 'connector', label: t('plugins.type.connector') },
+          ]} />
         </Form.Item>
         <Form.Item name="title" label={t('plugins.title')} rules={[{ required: true, message: t('plugins.required') }]}>
           <Input maxLength={160} />

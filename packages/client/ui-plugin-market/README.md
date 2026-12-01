@@ -24,6 +24,8 @@ Discover is the second tab of the **Plugins** page, after **Installed**. It list
 <a id="use-this-package"></a>
 ## Use this package
 
+For an organization directory, Discover offers ordinary plugins. The Connectors tab offers published intranet connectors, their registry upgrades and the installed bundle’s account controls.
+
 Open **Plugins** and select **Discover**. With no index source, the tab shows an empty state whose **Add index source** button opens the **Index sources** dialog. The dialog lists each source by index title, or by host before the first read, with its URL, the error of its last failed read, and a remove button. It also reminds you to add only sources you trust. A newly added source becomes the selected index.
 
 Paste a JSON address or a Git repository address such as `https://github.com/acme/plugins` or `git@github.com:acme/plugins.git`. The dialog detects Git repository addresses and reads other addresses as direct JSON sources. For a custom HTTPS Git address without a `.git` suffix, use `git+https://`. Leave **Index file path** and **Git ref** blank to read the root `index.json` on the default branch. To use a private repository, set up [Git access on the Host](../../boot/plugin-market/README.md#use-this-package). If the dialog refuses to save the source, it keeps your entries and shows the reason.

@@ -125,6 +125,29 @@ it('uses registered trust only for its exact origin and restores the default fet
   expect((await read(market, URL_A, true)).entries.map(item => item.name)).toEqual(['default'])
 })
 
+it('routes the compatible release before pagination and offers its private registry for a connector upgrade', async () => {
+  const versions = [
+    release('3.0.0', { engines: { dsh: '>=99' } }),
+    release('2.0.0', { pluginType: 'connector', source: { type: 'npm', registry: 'https://market.example/npm/' } }),
+    release('1.0.0'),
+  ]
+  const doc = index([entry('forms'), entry('webi', {}, versions), entry('reports')])
+  const { market } = await mount({ indexes: [URL_A, URL_B] }, { bundles: [bundle('webi', { version: '1.0.0', update: 'registry' })] })
+  const transport: MarketIndexFetch = async () => json(doc)
+  expect(() => market.registerIndexTransport(new URL(URL_A).origin, transport, URL_B)).toThrow(/origin/u)
+  const dispose = market.registerIndexTransport(new URL(URL_A).origin, transport, URL_A)
+  expect(market.listIndexes().map(item => item.intranet)).toEqual([true, undefined])
+  const page = { sort: { kind: 'index' as const }, limit: 1, offset: 0 }
+  const connector = await market.search(URL_A, { ...page, placement: 'connectors' })
+  expect(connector).toMatchObject({ total: 1, nextOffset: null, entries: [{ name: 'webi', defaultVersion: '2.0.0' }] })
+  expect(connector.entries[0]?.versions[1]).toMatchObject({ update: true, install: { spec: 'webi@2.0.0', registry: 'https://market.example/npm/' } })
+  expect(await market.search(URL_A, { ...page, placement: 'discover', offset: 1 })).toMatchObject({ total: 2, entries: [{ name: 'reports' }] })
+  serve(json(doc))
+  expect(await market.search(URL_B, { ...page, placement: 'connectors' })).toMatchObject({ entries: [], total: 0 })
+  dispose()
+  expect(market.listIndexes()[0]?.intranet).toBeUndefined()
+})
+
 it('applies the same byte limit to a registered index transport', async () => {
   const { ctx, market } = await mount({ maxBytes: 1 })
   const dispose = market.registerIndexTransport(new URL(URL_A).origin, async () => json(index()))

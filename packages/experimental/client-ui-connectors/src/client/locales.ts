@@ -4,6 +4,7 @@
 export const zh = {
   title: '连接器',
   official: '官方连接器',
+  extensions: '内网连接器',
   loadFailed: '无法读取连接器状态',
   retry: '重试',
   switchFailed: '无法开启或关闭 {name}',
@@ -101,6 +102,7 @@ export type ConnectorsLocaleKey = keyof typeof zh
 export const en: Record<ConnectorsLocaleKey, string> = {
   title: 'Connectors',
   official: 'Official connectors',
+  extensions: 'Intranet connectors',
   loadFailed: 'Couldn’t read connector status.',
   retry: 'Retry',
   switchFailed: 'Couldn’t switch {name} on or off.',
@@ -195,6 +197,7 @@ export const en: Record<ConnectorsLocaleKey, string> = {
 export const ja: Record<ConnectorsLocaleKey, string> = {
   title: 'コネクタ',
   official: '公式コネクタ',
+  extensions: 'イントラネットのコネクタ',
   loadFailed: 'コネクタの状態を読み込めませんでした。',
   retry: '再試行',
   switchFailed: '{name} のオン/オフを切り替えられませんでした。',
@@ -289,6 +292,7 @@ export const ja: Record<ConnectorsLocaleKey, string> = {
 export const es: Record<ConnectorsLocaleKey, string> = {
   title: 'Conectores',
   official: 'Conectores oficiales',
+  extensions: 'Conectores de la intranet',
   loadFailed: 'No se pudo leer el estado de los conectores.',
   retry: 'Reintentar',
   switchFailed: 'No se pudo activar ni desactivar {name}.',
@@ -383,6 +387,7 @@ export const es: Record<ConnectorsLocaleKey, string> = {
 export const fr: Record<ConnectorsLocaleKey, string> = {
   title: 'Connecteurs',
   official: 'Connecteurs officiels',
+  extensions: 'Connecteurs intranet',
   loadFailed: 'Impossible de lire l’état des connecteurs.',
   retry: 'Réessayer',
   switchFailed: 'Impossible d’activer ou de désactiver {name}.',
@@ -477,6 +482,7 @@ export const fr: Record<ConnectorsLocaleKey, string> = {
 export const de: Record<ConnectorsLocaleKey, string> = {
   title: 'Konnektoren',
   official: 'Offizielle Konnektoren',
+  extensions: 'Intranet-Konnektoren',
   loadFailed: 'Der Status der Konnektoren konnte nicht gelesen werden.',
   retry: 'Erneut versuchen',
   switchFailed: '{name} konnte nicht ein- oder ausgeschaltet werden.',
@@ -571,6 +577,7 @@ export const de: Record<ConnectorsLocaleKey, string> = {
 export const ru: Record<ConnectorsLocaleKey, string> = {
   title: 'Коннекторы',
   official: 'Официальные коннекторы',
+  extensions: 'Коннекторы интрасети',
   loadFailed: 'Не удалось прочитать состояние коннекторов.',
   retry: 'Повторить',
   switchFailed: 'Не удалось включить или выключить {name}.',
@@ -665,6 +672,7 @@ export const ru: Record<ConnectorsLocaleKey, string> = {
 export const pt: Record<ConnectorsLocaleKey, string> = {
   title: 'Conectores',
   official: 'Conectores oficiais',
+  extensions: 'Conectores da intranet',
   loadFailed: 'Não foi possível ler o status dos conectores.',
   retry: 'Tentar novamente',
   switchFailed: 'Não foi possível ativar ou desativar {name}.',

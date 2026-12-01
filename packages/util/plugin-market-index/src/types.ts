@@ -66,6 +66,8 @@ export interface MarketEngines {
 
 /** One installable version of a plugin. */
 export interface MarketVersion {
+  /** Installation section assigned by the publishing directory. Unclassified versions are ordinary plugins. */
+  readonly pluginType?: 'plugin' | 'connector'
   /** Exact SemVer version, unique within its plugin. */
   readonly version: string
   /** Publish time of `version` in Unix seconds. */

@@ -2402,7 +2402,7 @@ describe('version checks and updates', () => {
     const { controller, face, state } = bench({ updateBundle, listBundles })
     await controller.load()
     face.approveUpdateBuildsAndRetry()
-    face.openGitUpdate({ packageName: 'dsh-better-sidebar', version: '0.17.0', spec })
+    face.openCatalogUpdate({ packageName: 'dsh-better-sidebar', version: '0.17.0', spec })
     // Only a confirmed update starts without approval, and only a failure with pending scripts is retried with it.
     face.approveUpdateBuildsAndRetry()
     expect(updateBundle).not.toHaveBeenCalled()
@@ -2410,7 +2410,7 @@ describe('version checks and updates', () => {
     await vi.waitFor(() => { expect(state().update?.phase).toBe('done') })
     face.approveUpdateBuildsAndRetry()
     face.closeUpdate()
-    face.openGitUpdate({ packageName: 'dsh-better-sidebar', version: '0.17.0', spec })
+    face.openCatalogUpdate({ packageName: 'dsh-better-sidebar', version: '0.17.0', spec })
     face.runUpdate()
     await vi.waitFor(() => { expect(state().update).toMatchObject({ phase: 'done', result: blocked }) })
     face.toggleUpdateOutput()
@@ -2445,6 +2445,23 @@ describe('version checks and updates', () => {
     expect(state().update?.phase).toBe('running')
   })
 
+  it('updates an installed intranet connector using the exact registry and version chosen in the catalog', async () => {
+    const updateBundle = vi.fn(() => Promise.resolve(ok(UPDATED)))
+    const { controller, face, state } = bench({
+      updateBundle, listVersions: vi.fn(() => Promise.resolve(ok(LISTED))),
+      listBundles: vi.fn(() => Promise.resolve(ok([{ ...BUNDLE, update: 'registry' as const }]))),
+    })
+    await controller.load()
+    const target = { packageName: BUNDLE.name, version: '0.17.0', spec: BUNDLE.name + '@0.17.0', registry: MIRROR }
+    face.openCatalogUpdate({ packageName: target.packageName, version: target.version, spec: target.spec })
+    expect(state().update).toBeNull()
+    face.openCatalogUpdate(target)
+    expect(state().update).toMatchObject({ from: BUNDLE.version, to: target.version, source: { kind: 'registry', registry: MIRROR } })
+    face.runUpdate()
+    expect(updateBundle).toHaveBeenCalledWith(BUNDLE.name, target.version, { registry: MIRROR, requestId: state().update?.requestId })
+    await vi.waitFor(() => { expect(state().update?.phase).toBe('done') })
+  })
+
   it('confirms a Git update another tab names once the list holds the package, runs it with the spec, and checks no versions', async () => {
     const spec = 'git+https://git.example/o/plugins.git#bbbbbbb&path:/packages/sidebar'
     const answer = deferred<ReturnType<typeof ok<typeof UPDATED>>>()
@@ -2457,19 +2474,19 @@ describe('version checks and updates', () => {
     const { controller, face, state } = bench({ updateBundle, listVersions, listBundles })
     const target = { packageName: 'dsh-better-sidebar', version: '0.17.0', spec }
     // The installed version comes from the list, which holds nothing before its first read and only Git copies update so.
-    face.openGitUpdate(target)
+    face.openCatalogUpdate(target)
     expect(state().update).toBeNull()
     await controller.load()
-    face.openGitUpdate({ ...target, packageName: 'dsh-registry' })
+    face.openCatalogUpdate({ ...target, packageName: 'dsh-registry' })
     expect(state().update).toBeNull()
-    face.openGitUpdate(target)
+    face.openCatalogUpdate(target)
     expect(state().update).toEqual({
       packageName: 'dsh-better-sidebar', from: '0.16.0', to: '0.17.0', source: { kind: 'git', spec }, phase: 'confirm', steps: [], result: null, outputOpen: false,
     })
     face.runUpdate()
     const requestId = state().update?.requestId as PluginInstallRequestId
     expect(updateBundle).toHaveBeenCalledWith('dsh-better-sidebar', '0.17.0', { spec, requestId })
-    face.openGitUpdate({ ...target, version: '1.0.0' })
+    face.openCatalogUpdate({ ...target, version: '1.0.0' })
     expect(state().update).toMatchObject({ phase: 'running', to: '0.17.0' })
     answer.resolve(ok(UPDATED))
     await vi.waitFor(() => { expect(state().update).toMatchObject({ phase: 'done', result: UPDATED }) })

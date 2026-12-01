@@ -132,7 +132,7 @@ export default class PluginMarket extends TypertRemoteService {
   private readonly entryId: string | undefined
   private readonly repositories: RepositoryCache
   private readonly details: DetailReader
-  private readonly indexTransports = new Map<string, { readonly fetch: MarketIndexFetch }>()
+  private readonly indexTransports = new Map<string, { readonly fetch: MarketIndexFetch; readonly intranetIndex?: string }>()
 
   constructor(ctx: Context, private readonly config: Config) {
     super(ctx, 'pluginMarket')
@@ -180,16 +180,23 @@ export default class PluginMarket extends TypertRemoteService {
    * The provider owns cancellation of its in-flight requests and disposes the registration before closing its transport.
    * @param origin - HTTP(S) origin with no path, credentials, query or fragment.
    * @param fetcher - fetch implementation carrying that origin's authentication or TLS trust.
+   * @param intranetIndex - exact index URL published by the organization's Control Plane at this origin.
    * @returns the disposer removing this registration.
    * @throws {Error} for an invalid or already registered origin.
    */
-  registerIndexTransport(origin: string, fetcher: MarketIndexFetch): () => void {
+  registerIndexTransport(origin: string, fetcher: MarketIndexFetch, intranetIndex?: string): () => void {
     const url = new URL(origin)
     if (!['http:', 'https:'].includes(url.protocol) || url.origin !== origin) throw new Error('Index transport requires an HTTP(S) origin')
     if (this.indexTransports.has(origin)) throw new Error(`Index transport already registered: ${origin}`)
-    const registration = { fetch: fetcher }
+    if (intranetIndex !== undefined && new URL(intranetIndex).origin !== origin) throw new Error('Intranet index must use the registered origin')
+    const registration = { fetch: fetcher, ...intranetIndex === undefined ? {} : { intranetIndex } }
     this.indexTransports.set(origin, registration)
-    return () => { if (this.indexTransports.get(origin) === registration) this.indexTransports.delete(origin) }
+    if (intranetIndex !== undefined) this.ctx.emit('plugin-market/changed')
+    return () => {
+      if (this.indexTransports.get(origin) !== registration) return
+      this.indexTransports.delete(origin)
+      if (intranetIndex !== undefined) this.ctx.emit('plugin-market/changed')
+    }
   }
 
   /**
@@ -203,6 +210,7 @@ export default class PluginMarket extends TypertRemoteService {
       const error = invalid ?? this.errors.get(url)
       return {
         url,
+        ...this.isIntranetIndex(url) ? { intranet: true } : {},
         ...index === undefined ? {} : { title: index.title, ...index.description === undefined ? {} : { description: index.description } },
         ...error === undefined ? {} : { error },
       }
@@ -255,9 +263,23 @@ export default class PluginMarket extends TypertRemoteService {
     }
     const document = await this.document(url, query.refresh === true, query.fetchedAt)
     const matching = await document.search.select(query)
-    const page = matching.slice(query.offset, query.offset + query.limit)
-    const listing = await this.annotator()
-    const next = query.offset + page.length
+    const listing = await this.annotator(url)
+    const end = query.offset + query.limit
+    let entries: MarketListingEntry[]
+    let total: number
+    if (query.placement !== undefined && this.isIntranetIndex(url)) {
+      const filtered = matching.map(listing).filter((entry) => {
+        const version = entry.versions.find(item => item.version === entry.defaultVersion) ?? entry.versions[0]
+        return (version?.pluginType === 'connector') === (query.placement === 'connectors')
+      })
+      total = filtered.length
+      entries = filtered.slice(query.offset, end)
+    } else {
+      const visible = query.placement === 'connectors' ? [] : matching
+      total = visible.length
+      entries = visible.slice(query.offset, end).map(listing)
+    }
+    const next = query.offset + entries.length
     const { index } = document
     return {
       url,
@@ -265,9 +287,8 @@ export default class PluginMarket extends TypertRemoteService {
       ...index.description === undefined ? {} : { description: index.description },
       metadata: index.metadata,
       fetchedAt: document.fetchedAt,
-      entries: page.map(listing),
-      total: matching.length,
-      nextOffset: next < matching.length ? next : null,
+      entries, total,
+      nextOffset: next < total ? next : null,
     }
   }
 
@@ -282,7 +303,7 @@ export default class PluginMarket extends TypertRemoteService {
    */
   async entry(url: string, name: string): Promise<MarketListingEntry | undefined> {
     const plugin = (await this.document(url, false)).index.plugins.find(candidate => candidate.name === name)
-    return plugin === undefined ? undefined : (await this.annotator())(plugin)
+    return plugin === undefined ? undefined : (await this.annotator(url))(plugin)
   }
 
   /**
@@ -391,11 +412,17 @@ export default class PluginMarket extends TypertRemoteService {
     return !refresh && usable ? cached.document : await this.fetchShared(url)
   }
 
+  private isIntranetIndex(url: string): boolean {
+    const address = URL.parse(url)
+    return address !== null && this.indexTransports.get(address.origin)?.intranetIndex === address.href
+  }
+
   /** Annotate plugins with the profile's bundles and exemptions as they are now. */
-  private async annotator(): Promise<(plugin: MarketPlugin) => MarketListingEntry> {
+  private async annotator(url: string): Promise<(plugin: MarketPlugin) => MarketListingEntry> {
     const [bundles, { exemptions }] = [await this.ctx.pluginManager.listBundles(), this.ctx.pluginManager.listVersionExemptions()]
     const runtimeVersion = getDshRuntimeVersion()
-    return plugin => listingOf(plugin, bundles, exemptions, runtimeVersion)
+    const intranet = this.isIntranetIndex(url)
+    return plugin => listingOf(plugin, bundles, exemptions, runtimeVersion, intranet)
   }
 
   /**
@@ -526,7 +553,11 @@ export default class PluginMarket extends TypertRemoteService {
 }
 
 function listingOf(
-  plugin: MarketPlugin, bundles: readonly BundleInfo[], exemptions: Readonly<Record<string, readonly string[]>>, runtimeVersion: string,
+  plugin: MarketPlugin,
+  bundles: readonly BundleInfo[],
+  exemptions: Readonly<Record<string, readonly string[]>>,
+  runtimeVersion: string,
+  intranet: boolean,
 ): MarketListingEntry {
   const bundle = bundles.find(candidate => candidate.name === plugin.name)
   // A Git copy updates only to another commit of the repository directory it came from.
@@ -534,8 +565,10 @@ function listingOf(
   const installedVersion = bundle?.version
   const versions = plugin.versions.map((version): MarketListingVersion => {
     const install = marketInstallTarget(plugin.name, version)
-    const update = origin !== undefined && installedVersion !== undefined && semver.gt(version.version, installedVersion)
-      && pinnedGitOrigin(install.spec) === origin
+    const sameSource = origin !== undefined && pinnedGitOrigin(install.spec) === origin
+    const registryConnector = intranet && bundle?.update === 'registry' && version.pluginType === 'connector' && install.registry !== undefined
+    const update = (sameSource || registryConnector) && installedVersion !== undefined && semver.valid(installedVersion) !== null
+      && semver.gt(version.version, installedVersion)
     return { ...version, install, compatibility: compatibilityOf(plugin.name, version, exemptions, runtimeVersion), update }
   })
   const compatible = versions.filter(version => version.compatibility.compatible)

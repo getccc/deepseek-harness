@@ -64,6 +64,21 @@ it('contributes the Connectors tab, follows Host changes, and withdraws the tab 
   expect(remote.unmounted).toHaveBeenCalledOnce()
 })
 
+it('hosts the intranet catalog beside the official connectors when the MCP manager is absent', async () => {
+  const { ctx, slots, fiber } = await bench()
+  const catalog = ctx.plugin({
+    inject: ['slots'],
+    apply(scope: Context) {
+      scope.slots.inject('plugins.intranet-connectors', () =>
+        scope.slots.register({ name: 'plugins.intranet-connectors' }, () => null))
+    },
+  })
+  await catalog.await()
+  expect(slots.entries('plugins.intranet-connectors')).toHaveLength(1)
+  await fiber.dispose()
+  expect(slots.entries('plugins.intranet-connectors')).toEqual([])
+})
+
 it('adds the custom servers section and its add action once its Remote and the manager\'s exist, follows the server rows once the section asks, and closes their stream before its Remote goes', async () => {
   const { remote, slots, fiber } = await bench()
   expect(slots.entries('connectors.custom')).toEqual([])

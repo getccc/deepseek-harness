@@ -60,6 +60,19 @@ function setup(indexes: MarketIndexSummary[] = [{ url: A }, { url: B }]) {
 }
 
 describe('DiscoverController', () => {
+  it('applies organization placement when a configured source becomes the intranet catalog', async () => {
+    const { face, market, state, snapshot } = setup([{ url: A }])
+    face.ensure()
+    await vi.waitFor(() => { expect(market.search).toHaveBeenCalledWith(A, FIRST_PAGE) })
+    state.indexes = [{ url: A, intranet: true }]
+    face.reload()
+    await vi.waitFor(() => { expect(market.search).toHaveBeenLastCalledWith(A, { ...FIRST_PAGE, placement: 'discover' }) })
+    await vi.waitFor(() => { expect(snapshot().listing?.status).toBe('ready') })
+    expect(snapshot().indexes[0]?.intranet).toBe(true)
+    face.refresh()
+    await vi.waitFor(() => { expect(market.search).toHaveBeenLastCalledWith(A, { ...FIRST_PAGE, placement: 'discover', refresh: true }) })
+  })
+
   it('reads sources on first render, selects the first, and reads its listing', async () => {
     const { face, market, snapshot } = setup()
     const entries = [plugin('publisher-first'), plugin('more-downloads')]

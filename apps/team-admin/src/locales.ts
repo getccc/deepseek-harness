@@ -13,7 +13,7 @@
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
   'nav.plugins': '插件空间',
-  'plugins.description': '管理内网插件及其版本。上架后，成员可在客户端的插件发现页查看并主动安装。',
+  'plugins.description': '登记并上架内网插件版本。成员在「内网连接器」安装连接器，在「发现」安装普通插件。',
   'plugins.search': '搜索插件名称、作者或简介…',
   'plugins.all': '全部',
   'plugins.results': '共 {count} 个插件版本',
@@ -22,6 +22,9 @@ export const zh = {
   'plugins.expand': '展开',
   'plugins.plugin': '插件',
   'plugins.version': '版本',
+  'plugins.type': '版本类型',
+  'plugins.type.plugin': '普通插件',
+  'plugins.type.connector': '连接器',
   'plugins.compatibility': '兼容 DSH 版本',
   'plugins.compatibilityAny': '未声明限制',
   'plugins.state': '状态',
@@ -558,7 +561,7 @@ export const zh = {
 /** English dictionary; every key of {@link zh}. */
 export const en: Record<keyof typeof zh, string> = {
   'nav.plugins': 'Plugin management',
-  'plugins.description': 'Manage internal plugins and versions. Members discover published versions in their client and choose whether to install them.',
+  'plugins.description': 'Register and publish internal plugins. Members install connectors under Intranet connectors and other plugins in Discover.',
   'plugins.search': 'Search plugins by name, author, or description…',
   'plugins.all': 'All',
   'plugins.results': '{count} plugin versions',
@@ -567,6 +570,9 @@ export const en: Record<keyof typeof zh, string> = {
   'plugins.expand': 'Show more',
   'plugins.plugin': 'Plugin',
   'plugins.version': 'Version',
+  'plugins.type': 'Version type',
+  'plugins.type.plugin': 'Plugin',
+  'plugins.type.connector': 'Connector',
   'plugins.compatibility': 'Compatible DSH versions',
   'plugins.compatibilityAny': 'No declared restriction',
   'plugins.state': 'Status',

@@ -24,6 +24,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+提供者可将同源目录的完整 URL 作为 `registerIndexTransport` 的第三个参数。按安装位置查询时，服务先按照各包的默认兼容版本分类，再分页。
+
 可选的[自定义插件索引组合包](../../experimental/plugin-market-bundle/README.zh.md)把该服务挂载为 `plugin-market` 行；随附的 profile 默认不启用该组合包。与 `plugin-manager` 一样，该行在没有 profile 时被禁用，并等待 `pluginManager`。默认不配置任何索引源，因此在用户添加索引源之前，Host 不发送任何索引请求。
 
 | 配置 | 默认值 | 含义 |

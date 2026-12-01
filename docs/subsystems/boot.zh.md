@@ -529,10 +529,11 @@ Fetches, validates, and caches configured market indexes; annotates entries with
  * The provider owns cancellation of its in-flight requests and disposes the registration before closing its transport.
  * @param origin - HTTP(S) origin with no path, credentials, query or fragment.
  * @param fetcher - fetch implementation carrying that origin's authentication or TLS trust.
+ * @param intranetIndex - exact index URL published by the organization's Control Plane at this origin.
  * @returns the disposer removing this registration.
  * @throws {Error} for an invalid or already registered origin.
  */
-registerIndexTransport(origin: string, fetcher: MarketIndexFetch): () => void
+registerIndexTransport(origin: string, fetcher: MarketIndexFetch, intranetIndex?: string): () => void
 
 /**
  * List the configured index sources without fetching them.

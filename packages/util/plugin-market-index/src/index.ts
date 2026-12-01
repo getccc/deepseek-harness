@@ -249,8 +249,13 @@ function marketVersion(value: unknown, path: string): MarketVersion {
   if (typeof publishTimestamp !== 'number' || !Number.isInteger(publishTimestamp) || publishTimestamp < 0 || publishTimestamp >= MAX_PUBLISH_TIMESTAMP) {
     fail(`${path}.publishTimestamp`, 'must be an integer number of Unix seconds in [0, 10^11)')
   }
+  const { pluginType } = object
+  if (pluginType !== undefined && pluginType !== 'connector' && pluginType !== 'plugin') {
+    fail(`${path}.pluginType`, 'must be plugin or connector')
+  }
   return {
     version, publishTimestamp,
+    ...pluginType === undefined ? {} : { pluginType },
     source: source(object.source, `${path}.source`),
     engines: optional(object, 'engines', path, engines) ?? {},
   }

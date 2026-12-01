@@ -5,7 +5,7 @@ import type { MarketListingEntry, MarketListingVersion, MarketSearchResult } fro
 import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { LocaleSnapshot } from '@deepseek-ai/dsh-client-locale/client'
-import { DiscoverSection, type DiscoverSectionProps } from '../src/client/DiscoverSection.tsx'
+import { DiscoverSection, IntranetConnectors, type DiscoverSectionProps } from '../src/client/DiscoverSection.tsx'
 import type { DetailsState, DiscoverState, ListingState } from '../src/client/market-store.ts'
 import { INITIAL_QUERY, type DiscoverQuery } from '../src/client/presentation.ts'
 import { en, zh, type PluginMarketLocaleKey } from '../src/client/locales.ts'
@@ -79,7 +79,8 @@ const READY: DiscoverState = {
   editing: false, draft: '', sourceOptions: { path: '', ref: '' }, saving: false, sourceFailure: null,
 }
 
-function renderTab(state: Partial<DiscoverState> = {}, dictionary: Record<PluginMarketLocaleKey, string> = en) {
+function renderTab(state: Partial<DiscoverState> = {}, dictionary: Record<PluginMarketLocaleKey, string> = en,
+  section: 'discover' | 'connectors' = 'discover') {
   const store = createSnapshotStore<DiscoverState>({ ...READY, ...state })
   const language = dictionary === en ? 'en' : 'zh'
   const locale = createSnapshotStore<LocaleSnapshot>({ active: language, locales: [], revision: 0 })
@@ -99,7 +100,8 @@ function renderTab(state: Partial<DiscoverState> = {}, dictionary: Record<Plugin
     useLocale: bindSnapshotSelector(locale),
     useDetails: bindSnapshotSelector(createSnapshotStore<DetailsState>({})),
   } as DiscoverSectionProps
-  render(<DiscoverSection {...props} />)
+  if (section === 'discover') render(<DiscoverSection {...props} />)
+  else render(<IntranetConnectors {...props} renderBundleConfig={name => <button>Authorize {name}</button>} />)
   const set = (next: Partial<DiscoverState>): void => { act(() => { store.set({ ...store.getSnapshot(), ...next }) }) }
   /** Show the selected listing answering `query`, as the Controller publishes it. */
   const answer = (query: DiscoverQuery, value: Partial<MarketSearchResult> = {}): void => {
@@ -114,6 +116,31 @@ const openMenu = (name: RegExp | string): void => { fireEvent.click(screen.getBy
 const pick = (name: string): void => { fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(name) })) }
 
 describe('DiscoverSection', () => {
+  it('installs and upgrades the published connector at the intranet registry and offers authorization after installation', () => {
+    const registry = 'https://registry.example/npm/'
+    const name = '@company/charts'
+    const target = { spec: name + '@1.0.0', registry }
+    const connector = entry(name, { title: 'Charts' }, {}, { install: target, pluginType: 'connector' })
+    const { install, update, answer } = renderTab({}, en, 'connectors')
+    answer(INITIAL_QUERY, { entries: [connector], total: 1 })
+    fireEvent.click(screen.getByRole('button', { name: 'Install Charts' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.install }))
+    expect(install).toHaveBeenCalledWith({ ...target, title: 'Charts', version: '1.0.0' })
+    expect(screen.queryByText('Authorize ' + name)).toBeNull()
+    answer(INITIAL_QUERY, { entries: [{ ...connector, installation: { status: 'update-available', installedVersion: '0.9.0' },
+      versions: connector.versions.map(version => ({ ...version, update: true })) }], total: 1 })
+    const row = card(name)
+    expect(row.getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toMatchInlineSnapshot(`
+      [
+        "View Charts",
+        "Authorize @company/charts",
+        "Update Charts to 1.0.0",
+      ]
+    `)
+    fireEvent.click(row.getByRole('button', { name: /Update Charts/ }))
+    expect(update).toHaveBeenCalledWith({ ...target, packageName: name, version: '1.0.0' })
+  })
+
   it('shows the list skeleton until the sources are read, and a retry when they cannot be', () => {
     const { actions, set } = renderTab({ status: 'loading' })
     expect(actions.ensure).toHaveBeenCalledOnce()
