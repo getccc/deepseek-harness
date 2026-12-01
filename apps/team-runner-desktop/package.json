@@ -17,6 +17,8 @@
   ],
   "scripts": {
     "build": "tsc -b && tsdown",
+    "package:wework": "npm run build && electron-builder --publish never --config electron-builder.wework.mjs",
+    "verify:wework": "tsx --tsconfig ../../tsconfig.base.json scripts/verify-wework.mjs",
     "package:mac": "npm run build && electron-builder --config electron-builder.config.mjs --mac dmg zip --arm64",
     "package:mac:x64": "npm run build && DSH_TEAM_MAC_ARCH=x64 electron-builder --config electron-builder.config.mjs --mac dmg zip --x64",
     "package:win": "npm run build && electron-builder --config electron-builder.config.mjs --win nsis --x64"
@@ -27,11 +29,13 @@
   },
   "devDependencies": {
     "@deepseek-ai/dsh-team-update": "workspace:*",
+    "@electron/asar": "3.4.1",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.10.1",
     "electron": "44.0.0",
     "electron-builder": "26.15.3",
     "js-yaml": "^4.2.0",
+    "playwright": "^1.61.1",
     "semver": "^7.8.5",
     "typescript": "^6.0.3"
   }

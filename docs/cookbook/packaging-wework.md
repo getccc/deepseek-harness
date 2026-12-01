@@ -1,0 +1,74 @@
+---
+description: "Build the WeWork enterprise desktop installer and verify its version, pigeon artwork and member plugin catalog from the finished installer."
+---
+
+# Package the WeWork desktop client
+
+English | [中文](packaging-wework.zh.md)
+
+“WeWork 打包” produces a local Apple silicon Mac installer unless the request names another target. Use the Team desktop shell and its `team` profile. A request for a Windows build, Intel Mac or signed distribution selects that target explicitly. Installing over a member’s client, uploading files, changing catalog entries and publishing an update each require a request for that action.
+
+## 1. Select the source and version
+
+Use the requested Harness checkout and the `wework-plugins` checkout containing the intended company directory. Record both Git revisions, any uncommitted build inputs, the target OS and CPU. Use a separate worktree if either checkout is being edited during packaging. `WEWORK_PLUGINS_ROOT` defaults to the sibling `wework-plugins` directory. Its `branding/wework.png` is the white pigeon used for the app and installer.
+
+Set `WEWORK_VERSION_FLOOR` to the highest confirmed WeWork client version across the console’s general and staged releases, both platforms’ update feeds, the installed client and the last accepted local build. Compare the three numeric components. The builder also reads `latest-mac.yml` and `latest.yml` from the configured update origin and rejects a lower target. For an offline rebuild, `WEWORK_UPDATE_METADATA_DIR` can name a dated copy of both feeds. Record its date when reporting the result.
+
+Set `DSH_TEAM_APP_VERSION` to the requested three-part version. For a new build without a requested number, increment the patch component of the verified floor once. Keep that number across retries and architectures for this delivery. An explicitly requested local rebuild can reuse the same version. Check the DSH runtime version in the Harness checkout, the company bundle version in its own `package.json`, and WebI’s compatible published version in the deployment index separately.
+
+## 2. Prepare the enterprise inputs
+
+Use the supported Node and pnpm versions. In a fresh checkout, install dependencies with `pnpm install --frozen-lockfile` in each repository. Set `WEWORK_PLUGINS_ROOT` to the absolute company checkout path. From the Harness root, build the Apple silicon Runner and the selected company package. For Intel use `node24-macos-x64`. Build the Windows Runner on Windows x64 with `node24-win-x64`. [Runner build instructions](../../python/development.md)
+
+```sh
+pnpm exec tsc -b packages/team/team-local-login/tsconfig.client.json
+pnpm exec tsx scripts/build-exe-for-python-sdk.ts --targets=node24-macos-arm64
+pnpm --dir "$WEWORK_PLUGINS_ROOT" --filter @wework/company-plugins run build
+```
+
+| Input | What to supply |
+|---|---|
+| `DSH_TEAM_RUNNER_EXECUTABLE`, `DSH_TEAM_OFFICE_SIDECAR` | Use the new `dist-exe/` Runner with its adjacent binaries. Run that target’s executable with `DSH_RUNTIME_DOWNLOAD=office` and use the Office directory it reports. |
+| `DSH_TEAM_PLUGIN_TREE` | Stage a complete target-platform plugin tree with `dsh-univer-office`, `@dsh-external/dsh-echarts` and `@wework/company-plugins`. Use compatible Office/chart versions. Install the exact company tarball in the staging profile. If the registry is behind, use `npm pack` on the selected built company package. The builder compares its version, entry bytes and bundle patch with the staged copy and enforces the connector-capable minimum. |
+| `DSH_TEAM_CONTROL_PLANE_URL`, `DSH_TEAM_CONTROL_PLANE_CA` | Use the enterprise HTTPS origin and its CA certificate. Read `/team/plugins/index.json` with this CA. Set `WEWORK_WEBI_VERSION` to the expected compatible published WebI version whose `versions[].pluginType` is `connector`. The installer carries the company directory. Members install the WebI connector and the ordinary EHS plugin themselves. |
+| `DSH_TEAM_TRAY_ICON`, `DSH_TEAM_PPT_TEMPLATE`, `DSH_TEAM_SKILLS` | Supply the deployment’s `trayTemplate.png` and adjacent `trayTemplate@2x.png`, Welinkin PowerPoint template, and skills directory with `amec-ppt`, `office-word` and `office-excel`. The WeWork entry sets the product name, bundle ID, app artwork and skill names. |
+| Computer Use on macOS | Supply the matching official `DSH_TEAM_CUA_HELPER`, or set `WEWORK_LOCAL_CUA_DIRECTORY` to the architecture directory with `current.json` from a local native helper build for local testing. A release requires the official signed and notarized helper. [Native helper build](../../packages/experimental/cua-macos/native/README.md) |
+
+Use absolute input paths. A prior installer can supply an unchanged deployment asset after comparison. Rebuild or verify the Runner, Office engine and complete plugin tree against this delivery’s revision, versions and architecture before reuse. [Team desktop deployment inputs](../../apps/team-runner-desktop/README.md#deployment-inputs)
+
+## 3. Build the installer
+
+Use a fresh output directory per delivery and target. For the default local Mac build run the following from the repository root after exporting the inputs above. The package command builds the Electron shell and disables automatic upload.
+
+```sh
+mkdir -p apps/team-runner-desktop/release
+work=$(mktemp -d "$PWD/apps/team-runner-desktop/release/wework-XXXXXXXX")
+export WEWORK_PACKAGE_MODE=local DSH_TEAM_MAC_ARCH=arm64
+pnpm --filter @deepseek-ai/dsh-team-runner-desktop run package:wework --mac dmg --arm64 --config.directories.output="$work/installer"
+```
+
+The local filename ends in `-local.dmg`. Intel uses `DSH_TEAM_MAC_ARCH=x64` and `--mac dmg --x64`. Windows uses `--win nsis --x64`. For a distribution request, set `WEWORK_PACKAGE_MODE=release`, supply the deployment release public key and signing inputs, and request `dmg zip` on Mac or `nsis` on Windows. A signed release has a separate publication procedure. [Desktop updates](../../apps/team-runner-desktop/README.md#update-an-installed-build)
+
+## 4. Accept the finished installer
+
+On Mac, mount the new DMG read-only and run the check against its application. Keep `DSH_TEAM_APP_VERSION`, `DSH_TEAM_CONTROL_PLANE_URL`, `WEWORK_PLUGINS_ROOT`, `WEWORK_WEBI_VERSION` and the selected build mode in the verification environment. The check uses Playwright Chromium. Set `WEWORK_TEST_BROWSER` to an installed Chrome executable if needed.
+
+```sh
+(
+  set -eu
+  dmg=$(find "$work/installer" -maxdepth 1 -name "*.dmg" -type f)
+  mkdir "$work/mount"
+  hdiutil attach -readonly -nobrowse -mountpoint "$work/mount" "$dmg"
+  trap 'hdiutil detach "$work/mount"' EXIT
+  app="$work/mount/WeWork.app"
+  codesign --verify --deep --strict "$app"
+  pnpm --filter @deepseek-ai/dsh-team-runner-desktop run verify:wework "$app/Contents/Resources" "$work/evidence"
+  shasum -a 256 "$dmg"
+)
+```
+
+The check compares the packaged name, target client version, DSH version reported by the bundled Runner, company directory and login artwork. On Mac it also checks `com.welinkin.work`, the bundle version and the installed icon’s pixels against the pigeon PNG. It fetches the actual company index with the packaged CA, serves those bytes through a temporary test-account service, and signs a disposable member into the packaged Team Runner. It verifies WebI’s version and Install action under **Connectors → Intranet connectors** after refresh, its absence in **Discover**, and EHS in **Discover**. The two screenshots go into the evidence directory.
+
+For an upgrade affecting plugin provisioning, also open a disposable copy of a previously provisioned profile with the new package. Verify placement after restart and preserve member-installed plugins and disabled choices. On Windows, run the installer in a test Windows account, verify the application and installer icons and product version, and run `verify:wework` on its installed `resources` directory. For a distribution, verify the platform signature and the Mac notarization ticket or Windows Authenticode status.
+
+Deliver the installer path and SHA-256 with its version, OS/CPU, source revisions, DSH and company bundle versions, tested WebI version, signing status and evidence. Report any failed or untested check by name and retain its output. Only artifacts that passed the applicable checks qualify as verified installers.

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { cuaHelperSourceDigest } from '../../scripts/cua-helper/build-inputs.ts'
@@ -81,16 +81,6 @@ const windows = runner.endsWith('.exe')
 const macArchitecture = resolveMacArchitecture(process.env, runner)
 const officeSidecar = resolveOfficeSidecar(process.env, windows, macArchitecture)
 const pnpmDirectory = dirname(createRequire(import.meta.url).resolve('pnpm'))
-const cuaHelper = resolveCuaHelper(process.env, windows, macArchitecture,
-  windows ? '' : cuaHelperSourceDigest(fileURLToPath(new URL('../..', import.meta.url))))
-const cuaDigest = cuaHelper === undefined ? undefined : cuaApplicationDigest(cuaHelper)
-if (cuaHelper !== undefined) {
-  execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', '--all-architectures', cuaHelper], { stdio: 'inherit' })
-  execFileSync('/usr/bin/lipo', ['-verify_arch', macArchitecture === 'x64' ? 'x86_64' : 'arm64',
-    join(cuaHelper, 'Contents/MacOS/dsh-cua-native')], { stdio: 'inherit' })
-  execFileSync('/usr/bin/xcrun', ['stapler', 'validate', cuaHelper], { stdio: 'inherit' })
-  execFileSync('/usr/sbin/spctl', ['--assess', '--type', 'execute', cuaHelper], { stdio: 'inherit' })
-}
 // A menu bar template image is drawn at the bar's own scale, so macOS reads
 // the doubled variant from the same directory under the conventional name.
 const trayVariants = trayIcon === undefined
@@ -115,15 +105,14 @@ const extraResources = [
   { from: join(officeSidecar, 'node_modules'), to: 'runner/dsh-office/node_modules' },
   { from: pnpmDirectory, to: 'runner/pnpm' },
   { from: join(pnpmDirectory, 'dist/node_modules'), to: 'runner/pnpm/dist/node_modules' },
-  ...cuaHelper === undefined ? [] : [{ from: cuaHelper, to: 'runner/cua/DSH Computer Use.app', filter: ['**/*'] }],
   ...controlPlaneCa === undefined ? [] : [{ from: controlPlaneCa, to: 'runner/control-plane-ca.crt' }],
   ...pluginTree === undefined ? [] : [{ from: pluginTree, to: 'runner/plugins' }],
   ...pptTemplate === undefined ? [] : [{ from: pptTemplate, to: 'runner/templates/welinkin-ppt.pptx' }],
   ...skillDir === undefined ? [] : [{ from: skillDir, to: 'runner/skills' }],
-  ...trayVariants.map(path => ({ from: path, to: `runner/${path.split('/').pop()}` })),
+  ...trayVariants.map(path => ({ from: path, to: `runner/${basename(path)}` })),
 ]
 
-export default {
+const config = {
   appId: process.env.DSH_TEAM_APP_ID ?? 'com.deepseek.dsh.runner',
   productName: process.env.DSH_TEAM_PRODUCT_NAME ?? 'DeepSeek Team Runner',
   artifactName: '${productName}-${version}-${os}-${arch}.${ext}',
@@ -166,14 +155,6 @@ export default {
     signIgnore: ['/Contents/Resources/runner/cua(?:/|$)'],
     ...appleTeamId === undefined ? {} : { notarize: { teamId: appleTeamId } },
   },
-  afterSign: async context => {
-    if (cuaDigest === undefined || context.electronPlatformName !== 'darwin') return
-    const application = join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`,
-      'Contents/Resources/runner/cua/DSH Computer Use.app')
-    if (cuaApplicationDigest(application) !== cuaDigest) {
-      throw new Error('The packaged Computer Use helper changed; retain the original signed application bytes')
-    }
-  },
   win: {
     target: [{ target: 'nsis', arch: ['x64'] }],
     ...appIcon === undefined ? {} : { icon: appIcon },
@@ -188,4 +169,34 @@ export default {
   // points DSH_TEAM_UPDATE_ORIGIN elsewhere. What may be installed is decided
   // by the signed manifest either way; this only says where the bytes are.
   publish: [{ provider: 'generic', url: resolveUpdateOrigin(process.env, controlPlaneUrl), channel: 'latest' }],
+}
+
+/** Configure a macOS target with a signed helper whose bytes must survive packaging.
+ * @param {string} helper - The complete helper application for this build.
+ * @returns Team desktop configuration with the verified helper in its resources.
+ */
+export function withMacHelper(helper) {
+  if (windows) throw new Error('A macOS Computer Use helper requires a macOS Runner')
+  execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', '--all-architectures', helper], { stdio: 'inherit' })
+  execFileSync('/usr/bin/lipo', ['-verify_arch', macArchitecture === 'x64' ? 'x86_64' : 'arm64',
+    join(helper, 'Contents/MacOS/dsh-cua-native')], { stdio: 'inherit' })
+  const digest = cuaApplicationDigest(helper)
+  const destination = 'runner/cua/DSH Computer Use.app'
+  return {
+    ...config,
+    extraResources: [...extraResources, { from: helper, to: destination, filter: ['**/*'] }],
+    afterSign(context) {
+      const packaged = join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, 'Contents/Resources', destination)
+      if (cuaApplicationDigest(packaged) !== digest) throw new Error('The packaged Computer Use helper changed')
+    },
+  }
+}
+
+/** @returns The Team desktop configuration for Windows or a verified, notarized macOS helper. */
+export default function teamDesktopConfig() {
+  if (windows) return config
+  const helper = resolveCuaHelper(process.env, false, macArchitecture, cuaHelperSourceDigest(fileURLToPath(new URL('../..', import.meta.url))))
+  execFileSync('/usr/bin/xcrun', ['stapler', 'validate', helper], { stdio: 'inherit' })
+  execFileSync('/usr/sbin/spctl', ['--assess', '--type', 'execute', helper], { stdio: 'inherit' })
+  return withMacHelper(helper)
 }

@@ -27,6 +27,8 @@ The desktop build belongs to one enterprise deployment. Its package metadata car
 <a id="build-installers"></a>
 ## Build installers
 
+For “WeWork 打包”, follow the [WeWork desktop packaging guide](../../docs/cookbook/packaging-wework.md) for the branded build and checks on the finished installer.
+
 Build the Runner executable and its sidecars first, then supply the executable and deployment origin to the platform packaging command:
 
 ```sh

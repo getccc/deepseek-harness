@@ -27,6 +27,8 @@ kind: "package-reference"
 <a id="build-installers"></a>
 ## 构建安装程序
 
+收到「WeWork 打包」时，按 [WeWork 客户端打包手册](../../docs/cookbook/packaging-wework.zh.md)构建企业版并验收最终安装包。
+
 先构建 Runner 可执行文件及其伴随程序，再把可执行文件与部署源提供给对应平台的打包命令：
 
 ```sh

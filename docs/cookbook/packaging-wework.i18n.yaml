@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for packaging-wework.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/cookbook/packaging-wework.md
+/:
+  en: 63eb7a0d2041ad1c
+  zh: a84cab9049f34ad1
+/package-the-wework-desktop-client:
+  en: 3a9b061152101bdd
+  zh: c606acb3e9a34f3e
+/package-the-wework-desktop-client/1-select-the-source-and-version:
+  en: 0f6b6cdf4da75f8c
+  zh: 7a9c9f8b0a19ad69
+/package-the-wework-desktop-client/2-prepare-the-enterprise-inputs:
+  en: c7df5559805bedbd
+  zh: bf6c995075afc2f4
+/package-the-wework-desktop-client/3-build-the-installer:
+  en: 7a983eb92b8e7f08
+  zh: cb20d6f13e12537d
+/package-the-wework-desktop-client/4-accept-the-finished-installer:
+  en: e010594b3181f8df
+  zh: f653a51374f9705f

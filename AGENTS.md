@@ -124,7 +124,7 @@ Before pushing, follow [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/
 
 ## Secrets / .env
 
-Windows packaging/signing: [required reading](apps/desktop/windows-signing/README.md).
+Follow [Windows packaging/signing](apps/desktop/windows-signing/README.md). 「WeWork 打包」执行[企业客户端打包手册](docs/cookbook/packaging-wework.zh.md)。
 
 Real-API tests/demos read `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`, and root `.env`. cordis.yml allows `!!js` (never `!js`) under plugin `config` and entry `disabled`; other metadata stays literal, so conditional composition also uses overlays ([primer](docs/cordis-primer.md#loader-configuration)). Never commit credentials. CI e2e skips without a key; [testing.md](docs/testing.md) owns key policy.
 
