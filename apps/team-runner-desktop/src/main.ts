@@ -29,8 +29,10 @@ import { writeRegistryTrust } from './registry-trust.ts'
 import { RunnerReadiness, runnerPageNeedsRecovery } from './readiness.ts'
 import { TeamUpdateCoordinator } from './update-coordinator.ts'
 import { UPDATE_IPC, type TeamUpdateState } from './update-state.ts'
+import { registerWebiConnection, type WebiChildReceiver } from './webi-window.ts'
+import { RUNNER_ORIGIN } from './webi-ipc.ts'
 
-const RUNNER_URL = 'http://127.0.0.1:3090/team/open'
+const RUNNER_URL = RUNNER_ORIGIN + '/team/open'
 const RESTART_DELAY_MS = 10_000
 /** Poll cadence and budget for the Runner's first answer: five minutes. */
 const CONNECT_INTERVAL_MS = 500
@@ -111,8 +113,9 @@ const copy = {
 } as const
 
 let window: BrowserWindow | undefined
+let webiChildMessage: WebiChildReceiver | undefined
 let tray: Tray | undefined
-let runner: { child: ChildProcess; startup: RunnerReadiness } | undefined
+let runner: { child: ChildProcess; startup: RunnerReadiness; lifetime: AbortController } | undefined
 let restart: NodeJS.Timeout | undefined
 let quitting = false
 let updates: TeamUpdateCoordinator | undefined
@@ -319,13 +322,21 @@ function startRunner(): void {
   }
   const runnerLog = join(data, 'runner.log')
   const child = spawn(executable, ['--profile', 'team', '--patch', patchPath, '--no-open'], {
-    env: runnerEnvironment(process.env, home, officeSidecar, cuaHelper, pluginPnpm, deployment.ptcLaunch),
-    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...runnerEnvironment(process.env, home, officeSidecar, cuaHelper, pluginPnpm, deployment.ptcLaunch), DSH_TEAM_WEBI_DESKTOP: '1' },
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     windowsHide: true,
   })
-  const owned = { child, startup: new RunnerReadiness(RUNNER_URL) }
+  const owned = { child, startup: new RunnerReadiness(RUNNER_URL), lifetime: new AbortController() }
   runner = owned
+  child.on('message', (message) => {
+    if (quitting || runner !== owned || !owned.startup.announced || !child.connected) return
+    webiChildMessage?.(message, (reply) => {
+      if (runner === owned && child.connected) child.send(reply, () => undefined)
+    })
+  })
+  child.once('disconnect', () => { owned.lifetime.abort() })
   for (const stream of [child.stdout, child.stderr]) {
+    if (stream === null) continue
     stream.on('data', (chunk: Buffer) => {
       try { appendFileSync(runnerLog, chunk, { mode: 0o600 }) }
       catch (error) { log(`runner log could not be written: ${String(error)}`) }
@@ -338,6 +349,7 @@ function startRunner(): void {
   log(`runner spawned pid ${String(child.pid)}`)
   child.once('close', (code, signal) => {
     log(`runner exited code=${String(code)} signal=${String(signal)}`)
+    owned.lifetime.abort()
     owned.startup.stop()
     if (quitting || runner !== owned) return
     if (!owned.startup.portInUse) { scheduleRunnerRestart(); return }
@@ -716,6 +728,17 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle(UPDATE_IPC.check, async () => updates?.check() ?? updateState)
     ipcMain.handle(UPDATE_IPC.install, async () => { await updates?.install() })
     ipcMain.handle(UPDATE_IPC.pause, () => { updates?.pause() })
+    webiChildMessage = registerWebiConnection(
+      () => window,
+      () => runner?.startup.announced === true && !quitting ? runner.lifetime.signal : undefined,
+      () => app.getLocale().toLowerCase().startsWith('zh') ? 'zh' : 'en',
+      async (parent) => {
+        parent.show()
+        parent.focus()
+        const url = parent.webContents.getURL()
+        if (url === '' || url === startingPage()) await showRunner()
+      },
+    )
     scheduleUpdateChecks()
     createDesktop()
     // Registering is slow and announces itself with a system notification, so

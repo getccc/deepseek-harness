@@ -198,6 +198,7 @@ location /updates/ {
 - `shell.log` beside `runner.log` records each launch, Runner start and exit, the readiness probe outcome, and page-load failures with timestamps.
 - A second desktop launch activates the existing instance instead of starting a second Runner on port `3090`.
 - Navigation outside the local Runner opens in the system browser only for `http` and `https` addresses; any other scheme is refused and logged. Renderer Node integration is disabled and context isolation and the Chromium sandbox remain enabled.
+- Choosing the WebI plugin’s authorization action opens the WebI sign-in window directly. The employee signs in to WebI in an isolated temporary window. The shell passes the 30-day personal token to the authenticated local Runner. The plugin page receives only the connection result. Employees can revoke access in WebI’s personal token settings. A browser connected to this desktop’s Runner can request the same window when its signed-in device family matches the desktop session. The private process channel returns a status to the browser.
 - Quitting stops the Runner and removes the tray icon. On Windows the Runner's whole process tree ends, so its shells and helpers do not outlive it, and a shutdown or sign-out closes the window instead of hiding it.
 - The tray labels, the Runner-local login pages, and the composer permission and office pickers follow the operating system's language, in English or Chinese.
 - The beta-disclaimer welcome notice never opens: the Team bundle composes it as already acknowledged.

@@ -8,6 +8,15 @@
 
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { UPDATE_IPC, type TeamDesktopUpdateApi, type TeamUpdateState } from './update-state.ts'
+import { RUNNER_ORIGIN, WEBI_CONNECT_IPC, type WebiConnectResult } from './webi-ipc.ts'
+
+if (process.isMainFrame && location.origin === RUNNER_ORIGIN) {
+  contextBridge.exposeInMainWorld('weworkWebi', {
+    connect: (): Promise<WebiConnectResult> => navigator.userActivation.isActive
+      ? ipcRenderer.invoke(WEBI_CONNECT_IPC) as Promise<WebiConnectResult>
+      : Promise.resolve({ status: 'cancelled' }),
+  })
+}
 
 const api: TeamDesktopUpdateApi = {
   protocolVersion: 1,
