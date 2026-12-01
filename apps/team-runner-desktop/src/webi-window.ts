@@ -1,51 +1,42 @@
 /** Native, sandboxed WebI consent and sign-in for the Team desktop. */
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
-import { BrowserWindow, ipcMain, session, type IpcMainInvokeEvent } from 'electron'
+import { WebContentsView, ipcMain, session, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import type { WebiCertificateCheck } from './webi-certificate.ts'
 import { connectWebi, type WebiSignInWindow } from './webi-connection.ts'
 import { RUNNER_ORIGIN, WEBI_CONNECT_IPC, type WebiConnectResult } from './webi-ipc.ts'
+import { showWebiOverlay } from './webi-overlay.ts'
 
-function signInWindow(parent: BrowserWindow, origin: string, cancel: () => void, certificate?: WebiCertificateCheck): WebiSignInWindow {
+function signInWindow(parent: BrowserWindow, origin: string, locale: 'zh' | 'en',
+  cancel: () => void, certificate?: WebiCertificateCheck): WebiSignInWindow {
   const partition = session.fromPartition('webi-' + randomUUID(), { cache: false })
   if (certificate) partition.setCertificateVerifyProc((request, reply) => { reply(certificate(request)) })
   partition.setPermissionCheckHandler(() => false)
   partition.setPermissionRequestHandler((_contents, _permission, respond) => { respond(false) })
   partition.on('will-download', (event) => { event.preventDefault() })
-  const view = new BrowserWindow({
-    // A parented window on macOS retains its close control; a modal sheet hides the traffic lights.
-    parent, modal: process.platform !== 'darwin', width: 820, height: 720, autoHideMenuBar: true, title: new URL(origin).host,
+  const view = new WebContentsView({
     webPreferences: { session: partition, sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false },
   })
   const contents = view.webContents
-  contents.on('before-input-event', (event, input) => {
-    if (input.type === 'keyDown' && input.key === 'Escape' && !input.isComposing) {
-      event.preventDefault()
-      view.close()
-    }
-  })
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
   contents.on('will-frame-navigate', (event) => { if (event.isMainFrame && URL.parse(event.url)?.protocol !== 'https:') event.preventDefault() })
   contents.on('will-redirect', (event) => { if (event.isMainFrame && URL.parse(event.url)?.protocol !== 'https:') event.preventDefault() })
-  view.on('page-title-updated', (event) => { event.preventDefault() })
-  contents.on('did-navigate', (_event, url) => { if (!view.isDestroyed()) view.setTitle(URL.parse(url)?.host ?? '') })
   let loadFailed = false
   contents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => {
     if (isMainFrame && code !== -3) loadFailed = true
   })
+  const remove = showWebiOverlay(parent, view, origin, locale, cancel, () => { loadFailed = true })
   // WebI may redirect through its identity provider before the first navigation completes.
-  void view.loadURL(certificate ? new URL('/login', origin).href : origin).catch(() => undefined)
-  view.once('closed', cancel)
+  void contents.loadURL(certificate ? new URL('/login', origin).href : origin).catch(() => undefined)
   return {
-    atWebi: () => !view.isDestroyed() && URL.parse(contents.getURL())?.origin === origin,
+    atWebi: () => !loadFailed && !contents.isDestroyed() && URL.parse(contents.getURL())?.origin === origin,
     fetch: (url, init) => partition.fetch(url, init),
     async wait(signal) {
       if (loadFailed) throw new Error('WebI sign-in page did not load')
       await delay(750, undefined, { signal })
     },
     async dispose() {
-      view.off('closed', cancel)
-      if (!view.isDestroyed()) view.destroy()
+      remove()
       await partition.closeAllConnections()
       await partition.clearStorageData()
     },
@@ -105,11 +96,12 @@ export function registerWebiConnection(
       if (signal.aborted) return { status: 'cancelled' }
       if (URL.parse(contents.getURL())?.origin !== RUNNER_ORIGIN) return { status: 'failed' }
       contents.on('did-start-navigation', navigation)
+      const language = locale()
       return connectWebi({
         ...accountTag === undefined ? {} : { expectedAccountTag: accountTag },
         runnerFetch: (url, init) => contents.session.fetch(url, init),
-        open: (origin, cancel, certificate) => signInWindow(parent, origin, cancel, certificate),
-        signal, locale: locale(),
+        open: (origin, cancel, certificate) => signInWindow(parent, origin, language, cancel, certificate),
+        signal, locale: language,
       })
     })().catch((): WebiConnectResult => ({ status: 'failed' })).finally(() => {
       contents.off('did-start-navigation', navigation)

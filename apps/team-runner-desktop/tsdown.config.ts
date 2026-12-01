@@ -16,16 +16,16 @@ export default defineConfig([
     clean: false,
     external: ['electron', 'electron-updater'],
   },
-  {
+  ...(['preload', 'webi-overlay-preload'] as const).map(name => ({
     // Sandboxed Electron preloads run as CommonJS even though this application is ESM.
-    entry: { preload: 'dist/types/preload.js' },
+    entry: { [name]: `dist/types/${name}.js` },
     outDir: 'dist',
-    format: ['cjs'],
-    platform: 'node',
+    format: 'cjs' as const,
+    platform: 'node' as const,
     target: 'es2024',
     fixedExtension: false,
     dts: false,
     clean: false,
     external: ['electron'],
-  },
+  })),
 ])
