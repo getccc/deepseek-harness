@@ -13,10 +13,17 @@ function signInWindow(parent: BrowserWindow, origin: string, cancel: () => void,
   partition.setPermissionRequestHandler((_contents, _permission, respond) => { respond(false) })
   partition.on('will-download', (event) => { event.preventDefault() })
   const view = new BrowserWindow({
-    parent, modal: true, width: 820, height: 720, autoHideMenuBar: true, title: new URL(origin).host,
+    // A parented window on macOS retains its close control; a modal sheet hides the traffic lights.
+    parent, modal: process.platform !== 'darwin', width: 820, height: 720, autoHideMenuBar: true, title: new URL(origin).host,
     webPreferences: { session: partition, sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false },
   })
   const contents = view.webContents
+  contents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && input.key === 'Escape' && !input.isComposing) {
+      event.preventDefault()
+      view.close()
+    }
+  })
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
   contents.on('will-frame-navigate', (event) => { if (event.isMainFrame && URL.parse(event.url)?.protocol !== 'https:') event.preventDefault() })
   contents.on('will-redirect', (event) => { if (event.isMainFrame && URL.parse(event.url)?.protocol !== 'https:') event.preventDefault() })
