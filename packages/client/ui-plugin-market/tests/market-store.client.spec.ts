@@ -39,7 +39,7 @@ const ok = <T>(value: T): Promise<Answer<T>> => Promise.resolve({ ok: true, valu
 const fail = (code: string, message: string, details: object): Promise<Answer<never>> =>
   Promise.resolve({ ok: false, error: new RemoteError(code as never, message, details as never) })
 
-function setup(indexes: MarketIndexSummary[] = [{ url: A }, { url: B }]) {
+function setup(indexes: MarketIndexSummary[] = [{ url: A }, { url: B }], placement: 'discover' | 'connectors' = 'discover') {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   ctx.provide('locale', new LocaleRuntime(ctx))
@@ -54,12 +54,22 @@ function setup(indexes: MarketIndexSummary[] = [{ url: A }, { url: B }]) {
   }
   const probe = { fastest: vi.fn((): Promise<Answer<string | null>> => ok('https://registry.npmmirror.com/')) }
   new TestRemote(ctx, { pluginMarket: market, pluginRegistryProbe: probe })
-  const controller = new DiscoverController(ctx, () => 'https://dsh.example/prefix/')
+  const controller = new DiscoverController(ctx, () => 'https://dsh.example/prefix/', placement)
   const face = controller.face(text => typeof text === 'string' ? text : text.en)
   return { controller, face, market, probe, state, snapshot: () => controller.store.getSnapshot() }
 }
 
 describe('DiscoverController', () => {
+  it('refreshes the intranet connector catalog when the tab opens again', async () => {
+    const { face, market, snapshot } = setup([{ url: A, intranet: true }], 'connectors')
+    face.ensure()
+    await vi.waitFor(() => { expect(snapshot().listing?.status).toBe('ready') })
+    face.ensure()
+    await vi.waitFor(() => { expect(snapshot().listing?.status).toBe('ready') })
+    expect(market.listIndexes).toHaveBeenCalledOnce()
+    expect(market.search.mock.calls).toEqual(Array(2).fill([A, { ...FIRST_PAGE, placement: 'connectors', refresh: true }]))
+  })
+
   it('applies organization placement when a configured source becomes the intranet catalog', async () => {
     const { face, market, state, snapshot } = setup([{ url: A }])
     face.ensure()

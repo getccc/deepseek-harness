@@ -208,7 +208,11 @@ export class DiscoverController {
       ...detail,
       hooks: { ...detail.hooks, discover: this.store },
       resolveText,
-      ensure: () => { if (this.state().status === 'idle') void this.loadIndexes() },
+      ensure: () => {
+        const { status, listing } = this.state()
+        if (status === 'idle') void this.loadIndexes()
+        else if (this.placement === 'connectors' && listing?.status === 'ready') void this.load(listing.url, listing.query, PAGE_SIZE, true)
+      },
       reload: () => { void this.loadIndexes() },
       select: (url) => {
         if (this.state().selected === url) return
@@ -325,7 +329,7 @@ export class DiscoverController {
       this.patch({ listing: null })
     } else if (selected !== this.state().listing?.url
       || previousIndexes.find(index => index.url === selected)?.intranet !== indexes.find(index => index.url === selected)?.intranet) {
-      void this.load(selected, INITIAL_QUERY, PAGE_SIZE, false)
+      void this.load(selected, INITIAL_QUERY, PAGE_SIZE, this.placement === 'connectors')
     }
   }
 
