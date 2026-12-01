@@ -306,6 +306,8 @@
     "apps/desktop/tests/**/*.ts",
     "apps/desktop-host/tests/**/*.ts",
     "apps/team-runner-desktop/tests/profile.spec.ts",
+    "apps/team-runner-desktop/tests/webi-certificate.spec.ts",
+    "apps/team-runner-desktop/tests/webi-connection.spec.ts",
     "apps/team-runner-desktop/tests/wework-packaging.spec.ts",
     "benchmarks/**/*.ts",
     "packages/*/*/tests/**/*.ts",

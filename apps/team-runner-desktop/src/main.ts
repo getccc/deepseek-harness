@@ -322,7 +322,10 @@ function startRunner(): void {
   }
   const runnerLog = join(data, 'runner.log')
   const child = spawn(executable, ['--profile', 'team', '--patch', patchPath, '--no-open'], {
-    env: { ...runnerEnvironment(process.env, home, officeSidecar, cuaHelper, pluginPnpm, deployment.ptcLaunch), DSH_TEAM_WEBI_DESKTOP: '1' },
+    env: {
+      ...runnerEnvironment(process.env, home, officeSidecar, cuaHelper, pluginPnpm, deployment.ptcLaunch),
+      DSH_TEAM_WEBI_DESKTOP: '1', DSH_TEAM_WEBI_DIRECT_IP: '1',
+    },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     windowsHide: true,
   })

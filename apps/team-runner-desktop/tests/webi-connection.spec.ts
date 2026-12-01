@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import * as certificates from '../src/webi-certificate.ts'
 import { connectWebi } from '../src/webi-connection.ts'
 import { RUNNER_ORIGIN } from '../src/webi-ipc.ts'
 
@@ -12,6 +13,7 @@ const ok = (results: object): Response => Response.json({ status: 'ok', results 
 function fixture(options: {
   email?: string
   origin?: string
+  tlsServerName?: string
   connected?: boolean
   cancel?: boolean
   expectedAccountTag?: string
@@ -26,6 +28,8 @@ function fixture(options: {
   const received: string[] = []
   let description = ''
   let attempts = 0
+  const site = options.origin ?? origin
+  const tokenUrl = site + '/api/v1/user/me/personal-access-tokens'
   const disposed = vi.fn(async () => undefined)
   const localRequest = vi.fn(async (url: string, init: RequestInit) => {
     expect(url).toBe(local)
@@ -33,7 +37,7 @@ function fixture(options: {
     expect(init.credentials).toBe('include')
     expect(new Headers(init.headers).get('origin')).toBe(RUNNER_ORIGIN)
     if (init.method !== 'POST') {
-      return Response.json({ origin: options.origin ?? origin, email: employee, connected: options.connected ?? false }, { headers: { etag: '"employee-device"' } })
+      return Response.json({ origin: site, tlsServerName: options.tlsServerName, email: employee, connected: options.connected ?? false }, { headers: { etag: '"employee-device"' } })
     }
     if (typeof init.body !== 'string') throw new Error('Expected JSON')
     const body = JSON.parse(init.body) as { token: string; expiresAt: string }
@@ -54,12 +58,12 @@ function fixture(options: {
       fetch: async (url: string, init: RequestInit) => {
         received.push((init.method ?? 'GET') + ' ' + url)
         expect(init.redirect).toBe('error')
-        if (url === origin + '/api/v1/user') {
+        if (url === site + '/api/v1/user') {
           if (options.wait && attempts++ === 0) return new Response(null, { status: 401 })
           return ok({ email: options.email ?? employee, isActive: true })
         }
-        if (init.method === 'DELETE' && url === personalTokens + '/' + uuid) return new Response(null, { status: 204 })
-        expect(url).toBe(personalTokens)
+        if (init.method === 'DELETE' && url === tokenUrl + '/' + uuid) return new Response(null, { status: 204 })
+        expect(url).toBe(tokenUrl)
         if (!init.method) return ok([{ uuid, description }])
         expect(init.method).toBe('POST')
         if (typeof init.body !== 'string') throw new Error('Expected JSON')
@@ -78,6 +82,32 @@ function fixture(options: {
 }
 
 describe('the employee-initiated WebI connection', () => {
+  it('opens the verified IP and requests the employee identity and grant on that same origin', async () => {
+    const ip = 'https://192.0.2.53'
+    const check: certificates.WebiCertificateCheck = () => -2
+    const verify = vi.spyOn(certificates, 'verifyWebiPeer').mockResolvedValueOnce(check)
+    try {
+      const f = fixture({ origin: ip, tlsServerName: 'webi.example.test' })
+      expect(await f.run()).toEqual({ status: 'connected' })
+      expect(verify).toHaveBeenCalledWith(new URL(ip), 'webi.example.test', expect.any(AbortSignal))
+      expect(f.open).toHaveBeenCalledWith(ip, expect.any(Function), check)
+      expect(f.received).toEqual(['GET ' + ip + '/api/v1/user', 'POST ' + ip + '/api/v1/user/me/personal-access-tokens'])
+      verify.mockRejectedValueOnce(new Error('TLS verification failed'))
+      const refused = fixture({ origin: ip, tlsServerName: 'webi.example.test' })
+      const outcome = await refused.run()
+      expect(outcome.status).toBe('failed')
+      expect(outcome.message).toContain('certificate')
+      expect(refused.open).not.toHaveBeenCalled()
+      expect(refused.localRequest).toHaveBeenCalledOnce()
+    } finally {
+      verify.mockRestore()
+    }
+  })
+  it.each([[origin, 'webi.example.test'], ['https://192.0.2.53', '*.example.test']])('rejects an invalid IP login identity before opening %s', async (site, name) => {
+    const f = fixture({ origin: site, tlsServerName: name })
+    expect(await f.run()).toMatchObject({ status: 'failed' })
+    expect(f.open).not.toHaveBeenCalled()
+  })
   it('waits for WebI sign-in, then sends one personal token to the initiating Runner session', async () => {
     const f = fixture({ wait: true })
     expect(await f.run()).toEqual({ status: 'connected' })

@@ -1,5 +1,6 @@
 /** The native sign-in protocol between the authenticated Runner and an employee's WebI session. */
 import { randomUUID } from 'node:crypto'
+import { isWebiIpIdentity, verifyWebiPeer, type WebiCertificateCheck } from './webi-certificate.ts'
 import { RUNNER_ORIGIN, type WebiConnectResult } from './webi-ipc.ts'
 
 const connectionUrl = new URL('/api/wework-webi/connection', RUNNER_ORIGIN).href
@@ -13,6 +14,7 @@ const publicCopy = {
   en: {
     different: 'Sign in to the same WeWork account in this browser and in the desktop application before connecting WebI.',
     unavailable: 'The WebI connection is unavailable. Check that you are signed in to WeWork and the plugin is enabled.',
+    certificate: 'WeWork could not verify WebI at its IP address. Ask the WebI administrator to check the address and its HTTPS certificate.',
     identity: 'The signed-in WebI account must be active and match your WeWork email.',
     denied: 'WebI did not allow a personal token for this account. Check your WebI sign-in and ask the administrator whether personal tokens are enabled.',
     issue: 'WebI could not confirm creation of the personal token. Check your personal tokens in WebI before trying again.',
@@ -24,6 +26,7 @@ const publicCopy = {
   zh: {
     different: '请在此浏览器和桌面应用登录同一 WeWork 账号，再连接 WebI。',
     unavailable: 'WebI 连接不可用。请确认你已登录 WeWork 并已启用插件。',
+    certificate: 'WeWork 无法验证此 IP 地址上的 WebI 服务。请联系 WebI 管理员核对地址和 HTTPS 证书。',
     identity: '请使用与 WeWork 企业邮箱一致且已启用的 WebI 账号。',
     denied: 'WebI 未允许此账号创建个人令牌。请检查 WebI 登录状态，并联系管理员确认个人令牌可用。',
     issue: 'WebI 未确认个人令牌的创建结果。请先在 WebI 的个人令牌设置中核查，再重新连接。',
@@ -36,7 +39,7 @@ const publicCopy = {
 
 type Failure = keyof typeof publicCopy.en
 class ConnectionFailure extends Error {
-  constructor(readonly reason: Failure) { super(reason) }
+  constructor(readonly reason: Failure, options?: ErrorOptions) { super(reason, options) }
 }
 
 function object(value: unknown): value is JsonObject {
@@ -57,6 +60,7 @@ async function results(response: Response): Promise<JsonObject> {
 
 interface Connection {
   origin: string
+  tlsServerName?: string
   email: string
   etag: string
   connected: boolean
@@ -78,7 +82,7 @@ export interface WebiSignInWindow {
 export interface WebiConnectionOptions {
   readonly expectedAccountTag?: string
   readonly runnerFetch: Fetch
-  readonly open: (origin: string, cancel: () => void) => WebiSignInWindow
+  readonly open: (origin: string, cancel: () => void, certificate?: WebiCertificateCheck) => WebiSignInWindow
   readonly signal: AbortSignal
   readonly locale: 'en' | 'zh'
 }
@@ -98,7 +102,10 @@ async function connection(fetcher: Fetch, signal: AbortSignal, browserRequest: b
     || typeof body['connected'] !== 'boolean' || etag === null || !/^"[\x21\x23-\x7e]+"$/u.test(etag)) {
     throw new ConnectionFailure('unavailable')
   }
-  return { origin: origin.origin, email: email.trim().toLowerCase(), etag, connected: body['connected'] }
+  const name = body['tlsServerName']
+  if (name !== undefined && !isWebiIpIdentity(origin, name)) throw new ConnectionFailure('certificate')
+  return { origin: origin.origin, ...name === undefined ? {} : { tlsServerName: name },
+    email: email.trim().toLowerCase(), etag, connected: body['connected'] }
 }
 
 async function waitForAccount(window: WebiSignInWindow, target: Connection, signal: AbortSignal): Promise<void> {
@@ -189,7 +196,13 @@ export async function connectWebi(options: WebiConnectionOptions): Promise<WebiC
     }
     if (target.connected) return { status: 'connected' }
     signal.throwIfAborted()
-    window = options.open(target.origin, () => { closed.abort() })
+    const certificate = target.tlsServerName === undefined ? undefined
+      : await verifyWebiPeer(new URL(target.origin), target.tlsServerName, signal).catch((cause: unknown) => {
+        signal.throwIfAborted()
+        throw new ConnectionFailure('certificate', { cause })
+      })
+    signal.throwIfAborted()
+    window = options.open(target.origin, () => { closed.abort() }, certificate)
     await authorize(window, target, options.runnerFetch, signal)
     return { status: 'connected' }
   } catch (error) {

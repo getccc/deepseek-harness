@@ -2,11 +2,13 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { BrowserWindow, ipcMain, session, type IpcMainInvokeEvent } from 'electron'
+import type { WebiCertificateCheck } from './webi-certificate.ts'
 import { connectWebi, type WebiSignInWindow } from './webi-connection.ts'
 import { RUNNER_ORIGIN, WEBI_CONNECT_IPC, type WebiConnectResult } from './webi-ipc.ts'
 
-function signInWindow(parent: BrowserWindow, origin: string, cancel: () => void): WebiSignInWindow {
+function signInWindow(parent: BrowserWindow, origin: string, cancel: () => void, certificate?: WebiCertificateCheck): WebiSignInWindow {
   const partition = session.fromPartition('webi-' + randomUUID(), { cache: false })
+  if (certificate) partition.setCertificateVerifyProc((request, reply) => { reply(certificate(request)) })
   partition.setPermissionCheckHandler(() => false)
   partition.setPermissionRequestHandler((_contents, _permission, respond) => { respond(false) })
   partition.on('will-download', (event) => { event.preventDefault() })
@@ -18,14 +20,14 @@ function signInWindow(parent: BrowserWindow, origin: string, cancel: () => void)
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
   contents.on('will-frame-navigate', (event) => { if (event.isMainFrame && URL.parse(event.url)?.protocol !== 'https:') event.preventDefault() })
   contents.on('will-redirect', (event) => { if (event.isMainFrame && URL.parse(event.url)?.protocol !== 'https:') event.preventDefault() })
-  contents.on('page-title-updated', (event) => { event.preventDefault() })
+  view.on('page-title-updated', (event) => { event.preventDefault() })
   contents.on('did-navigate', (_event, url) => { if (!view.isDestroyed()) view.setTitle(URL.parse(url)?.host ?? '') })
   let loadFailed = false
   contents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => {
     if (isMainFrame && code !== -3) loadFailed = true
   })
   // WebI may redirect through its identity provider before the first navigation completes.
-  void view.loadURL(origin).catch(() => undefined)
+  void view.loadURL(certificate ? new URL('/login', origin).href : origin).catch(() => undefined)
   view.once('closed', cancel)
   return {
     atWebi: () => !view.isDestroyed() && URL.parse(contents.getURL())?.origin === origin,
@@ -99,7 +101,7 @@ export function registerWebiConnection(
       return connectWebi({
         ...accountTag === undefined ? {} : { expectedAccountTag: accountTag },
         runnerFetch: (url, init) => contents.session.fetch(url, init),
-        open: (origin, cancel) => signInWindow(parent, origin, cancel),
+        open: (origin, cancel, certificate) => signInWindow(parent, origin, cancel, certificate),
         signal, locale: locale(),
       })
     })().catch((): WebiConnectResult => ({ status: 'failed' })).finally(() => {
