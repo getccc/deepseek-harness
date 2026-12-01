@@ -40,7 +40,7 @@ const settled = (): Promise<void> => new Promise((resolve) => { setTimeout(resol
 
 it('reads each connector as missing, installed, or on, once, and only after the tab first asks', async () => {
   const { controller, face, listBundles } = bench(Promise.resolve({ ok: true, value: [
-    bundle(NOTION, true, true), bundle(TENCENT_DOCS, true, false), bundle('dsh-unrelated', true, true),
+    bundle(NOTION, true, true), bundle(TENCENT_DOCS, true, false), bundle('@company/charts', true, true),
   ] }))
   expect(face.version).toBe('1.2.3')
   controller.changed()
@@ -53,7 +53,7 @@ it('reads each connector as missing, installed, or on, once, and only after the 
   expect(face.hooks.connectors.getSnapshot().connectors).toEqual({
     '@deepseek-ai/dsh-feishu': 'missing', '@deepseek-ai/dsh-wecom': 'missing', '@deepseek-ai/dsh-dingtalk': 'missing',
     '@deepseek-ai/dsh-tencent-meeting': 'missing', [NOTION]: 'enabled', [TENCENT_DOCS]: 'installed',
-    '@deepseek-ai/dsh-linear': 'missing',
+    '@deepseek-ai/dsh-linear': 'missing', '@company/charts': 'enabled',
   })
   face.ensure()
   expect(listBundles).toHaveBeenCalledOnce()

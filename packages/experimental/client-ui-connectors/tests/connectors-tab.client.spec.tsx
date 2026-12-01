@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { PluginTabProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
-import { ConnectorsTab, type ConnectorsActionOwnerProps, type ConnectorsTabProps } from '../src/client/ConnectorsTab.tsx'
+import { ConnectorsTab, IntranetConnectorRow, type ConnectorsActionOwnerProps, type ConnectorsTabProps } from '../src/client/ConnectorsTab.tsx'
 import type { ConnectorsState } from '../src/client/connectors-store.ts'
 import type { CustomServersOwnerProps } from '../src/client/CustomServersSection.tsx'
 import { en, type ConnectorsLocaleKey } from '../src/client/locales.ts'
@@ -20,7 +20,7 @@ function translator(dictionary: Record<ConnectorsLocaleKey, string>): Connectors
 type TabState = Pick<ConnectorsState, 'status' | 'connectors'> & Partial<ConnectorsState>
 
 function renderTab(state: TabState, version: string | undefined) {
-  const full = (next: TabState): ConnectorsState => ({ busy: [], failed: null, ...next })
+  const full = (next: TabState): ConnectorsState => ({ busy: [], locked: [], failed: null, ...next })
   const store = createSnapshotStore<ConnectorsState>(full(state))
   // The custom servers section, reduced to a button that asks the tab for one server's page from its list and for the
   // list from a page, and the tab's actions, reduced to a button that asks for the form of a new server.
@@ -54,6 +54,39 @@ function renderTab(state: TabState, version: string | undefined) {
 const row = (id: string): HTMLElement => document.querySelector(`[data-connector="${id}"]`) as HTMLElement
 /** The tab's view setter, whichever function it is. */
 const setView = expect.any(Function) as ConnectorsActionOwnerProps['setView']
+
+it('replaces Install with an independent enable switch and detail link for an intranet connector', () => {
+  const name = '@company/reports'
+  const store = createSnapshotStore<ConnectorsState>({ status: 'ready', connectors: {}, busy: [], locked: [], failed: null })
+  const install = vi.fn()
+  const open = vi.fn()
+  const setEnabled = vi.fn()
+  const props = {
+    name, title: 'Reports', description: 'Browse team reports', installed: false, icon: undefined,
+    install, open, setEnabled, installUnavailable: undefined, t: translator(en), useConnectors: bindSnapshotSelector(store),
+  } as Parameters<typeof IntranetConnectorRow>[0]
+  const { rerender } = render(<IntranetConnectorRow {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Install Reports' }))
+  expect(install).toHaveBeenCalledOnce()
+  rerender(<IntranetConnectorRow {...props} installUnavailable="Requires a newer release" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Install Reports' }))
+  expect(install).toHaveBeenCalledOnce()
+
+  rerender(<IntranetConnectorRow {...props} installed />)
+  expect(screen.queryByRole('button', { name: 'Install Reports' })).toBeNull()
+  const toggle = screen.getByRole<HTMLButtonElement>('switch', { name: 'Reports' })
+  expect(toggle.disabled).toBe(true)
+  act(() => { store.set({ ...store.getSnapshot(), connectors: { [name]: 'enabled' } }) })
+  expect(toggle.getAttribute('aria-checked')).toBe('true')
+  fireEvent.click(toggle)
+  expect(setEnabled).toHaveBeenCalledExactlyOnceWith(name, false)
+  expect(open).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Open Reports' }))
+  expect(open).toHaveBeenCalledOnce()
+  act(() => { store.set({ ...store.getSnapshot(), locked: [name], failed: name }) })
+  expect(toggle.disabled).toBe(true)
+  expect(screen.getByRole('alert').textContent).toContain('Reports')
+})
 
 it('opens the installed package from its extension connector between the official connectors and custom servers', () => {
   const { actions } = renderTab({ status: 'ready', connectors: {} }, '1.2.3')

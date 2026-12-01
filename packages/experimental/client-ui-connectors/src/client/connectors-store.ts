@@ -1,4 +1,4 @@
-/** Each official connector's installation state for the Connectors tab, read and switched through the Host plugin manager. */
+/** Connector installation and enablement in the current Host profile. */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { BundleInfo } from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -13,6 +13,8 @@ export interface ConnectorsState {
   readonly connectors: Readonly<Record<string, ConnectorStatus>>
   /** Package names of the connectors whose switch is being written or read back. */
   readonly busy: readonly string[]
+  /** Bundles whose selection the Host protects or cannot enable. */
+  readonly locked: readonly string[]
   /** Package name of the connector whose latest switch the Host did not apply; null once another switch starts. */
   readonly failed: string | null
 }
@@ -38,7 +40,7 @@ export interface ConnectorsFace {
 export class ConnectorsController {
   /** Tab state published to the tab. */
   readonly store: SnapshotStore<ConnectorsState> = createSnapshotStore<ConnectorsState>({
-    status: 'idle', connectors: {}, busy: [], failed: null,
+    status: 'idle', connectors: {}, busy: [], locked: [], failed: null,
   })
   private read = 0
   private disposed = false
@@ -81,15 +83,21 @@ export class ConnectorsController {
       this.patch({ status: 'error' })
       return
     }
-    const bundles = new Map(answer.value.map(bundle => [bundle.name, bundle]))
+    const connectors: Record<string, ConnectorStatus> = Object.fromEntries(CONNECTORS.map(connector => [connector.packageName, 'missing']))
+    const locked: string[] = []
+    for (const bundle of answer.value) {
+      connectors[bundle.name] = statusOf(bundle)
+      if (bundle.readOnlyReason !== undefined || (!bundle.enabled && bundle.error !== undefined
+        && (bundle.error.code === 'unsupported-platform' || !(bundle.availability === 'missing' && bundle.installTarget !== undefined)))) locked.push(bundle.name)
+    }
     this.patch({
-      status: 'ready',
-      connectors: Object.fromEntries(CONNECTORS.map(connector => [connector.packageName, statusOf(bundles.get(connector.packageName))])),
+      status: 'ready', connectors, locked,
     })
   }
 
   /** A connector stays busy through the read that follows its write, while its switch still shows the earlier state. */
   private async setEnabled(packageName: string, enabled: boolean): Promise<void> {
+    if (this.store.getSnapshot().busy.includes(packageName)) return
     this.patch({ busy: [...this.store.getSnapshot().busy, packageName], failed: null })
     const answer = await this.ctx.remote.pluginManager.setBundleEnabled(packageName, enabled)
     if (this.disposed) return
@@ -105,7 +113,7 @@ export class ConnectorsController {
   }
 }
 
-function statusOf(bundle: BundleInfo | undefined): ConnectorStatus {
-  if (bundle?.installed !== true) return 'missing'
+function statusOf(bundle: BundleInfo): ConnectorStatus {
+  if (!bundle.installed && (bundle.official || bundle.availability !== 'installation')) return 'missing'
   return bundle.enabled ? 'enabled' : 'installed'
 }

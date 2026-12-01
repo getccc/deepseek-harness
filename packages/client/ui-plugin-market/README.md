@@ -24,7 +24,7 @@ Discover is the second tab of the **Plugins** page, after **Installed**. It list
 <a id="use-this-package"></a>
 ## Use this package
 
-For an organization directory, Discover offers ordinary plugins. The Connectors tab offers published intranet connectors, their registry upgrades and the installed bundle’s account controls.
+For an organization directory, Discover offers ordinary plugins. In Connectors, each intranet connector shows Install or its enable switch. Open an installed connector to manage its account and any upgrade from the organization’s registry.
 
 Open **Plugins** and select **Discover**. With no index source, the tab shows an empty state whose **Add index source** button opens the **Index sources** dialog. The dialog lists each source by index title, or by host before the first read, with its URL, the error of its last failed read, and a remove button. It also reminds you to add only sources you trust. A newly added source becomes the selected index.
 

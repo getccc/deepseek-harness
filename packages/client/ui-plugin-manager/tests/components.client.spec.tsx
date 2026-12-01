@@ -312,6 +312,25 @@ describe('PluginManagerPage', () => {
     expect(screen.getByRole('tabpanel', { name: 'Discover' })).toBeTruthy()
   })
 
+  it('offers the intranet update in the installed detail until the installed version changes', () => {
+    const bundle = pkg({ version: '1.0.0', update: 'registry' })
+    const target = { packageName: bundle.name, spec: bundle.name + '@1.1.0', registry: 'https://intranet.example/npm/', installedVersion: '1.0.0', version: '1.1.0' }
+    const { actions, set } = renderTab({ packages: [bundle] }, { bundles: new Set([bundle.name]) }, {
+      'plugins.tab:connectors': (_view, owner) => <button onClick={() => {
+        (owner as PluginTabProps).openPackage(bundle.name, { configurationFirst: true, upgrade: target })
+      }}>Open connector</button>,
+    }, {}, [{ id: 'connectors', label: 'Connectors' }])
+    fireEvent.click(screen.getByRole('tab', { name: 'Connectors' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open connector' }))
+    expect(document.querySelector('[data-plugin-config] + [data-detail-document]')).not.toBeNull()
+    const label = en.versionsUpdateLabel.replace('{version}', target.version)
+    fireEvent.click(screen.getByRole('button', { name: label }))
+    expect(actions.openCatalogUpdate).toHaveBeenCalledWith(target)
+    expect(actions.openUpdate).not.toHaveBeenCalled()
+    set({ packages: [{ ...bundle, version: target.version }] })
+    expect(screen.queryByRole('button', { name: label })).toBeNull()
+  })
+
   it('marks the bundle an install enabled without leaving a contributed tab', () => {
     const { navigation, set } = renderTab({ packages: [pkg()] }, {}, {}, {}, [{ id: 'discover', label: 'Discover' }])
     fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))

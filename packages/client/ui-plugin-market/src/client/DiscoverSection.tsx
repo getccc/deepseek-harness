@@ -1,11 +1,11 @@
 /** Discover: search one plugin market index, read an entry's page, and install or update a version. */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Button, IconChevronDownOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular,
   IconSlidersTwoOutlineRegular, IconTrashOutlineRegular, IconWarningOutlineRegular, Input, Menu, Modal, Pill,
   PluginArtworkDefault, StateDot, Tag, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { MarketCompatibility, MarketListingEntry, MarketListingVersion, MarketSearchResult, MarketSort } from '@deepseek-ai/dsh-api-remotes/client'
 import { isGitMarketIndexSourceAddress } from '@deepseek-ai/dsh-plugin-market-index/source'
 import type { DiscoverFace, DiscoverState, ListingFailure, ListingState, SourceFailure } from './market-store.ts'
@@ -137,13 +137,12 @@ function EntryAction({ entry, title, t, onInstall, onUpdate, onOpenInstalled }: 
   return <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })} onClick={() => { onInstall(version) }}>{t('install')}</Button>
 }
 
-function EntryCard({ entry, t, face, language, labels, onOpen, onInstall, onUpdate, onOpenInstalled, configuration }: {
+function EntryCard({ entry, t, face, language, labels, onOpen, onInstall, onUpdate, onOpenInstalled }: {
   readonly entry: MarketListingEntry
   readonly t: Translate
   readonly face: DiscoverActions
   readonly language: string
   readonly labels: readonly DisplayDeclaration<unknown>[]
-  readonly configuration?: ReactNode
   readonly onOpen: () => void
 } & EntryCallbacks): ReactNode {
   const title = entryTitle(entry, face)
@@ -163,7 +162,6 @@ function EntryCard({ entry, t, face, language, labels, onOpen, onInstall, onUpda
             ? t('entryMeta', { version: version.version, date })
             : t('entryMetaAuthor', { version: version.version, author: entry.author, date })}
         </span>
-        {configuration != null && <div className={css.configuration}>{configuration}</div>}
       </div>
       <div className={css.cardEnd}>
         <EntryAction entry={entry} title={title} t={t} onInstall={onInstall} onUpdate={onUpdate} onOpenInstalled={onOpenInstalled} />
@@ -670,14 +668,14 @@ export function DiscoverSection(props: DiscoverSectionProps): ReactNode {
 }
 
 /**
- * Display published intranet connectors together with their installed account controls.
- * @param props - catalog state, installation actions, and bundle configuration renderer.
+ * Display published intranet connectors in the Connectors tab's rows.
+ * @param props - catalog state, row renderer, installation and detail navigation.
  * @returns the catalog section when an intranet source is available.
  */
-export function IntranetConnectors(props: PropsRuntime<'plugins.intranet-connectors'> & PropsLocale<'pluginMarket'> & InjectFace<DiscoverFace>): ReactNode {
-  const { t, ensure, openPackage, install, update, renderBundleConfig } = props
+export function IntranetConnectors(props: PropsRuntime<'plugins.intranet-connectors'> & PropsRenderSlots<'plugins.intranet-connectors.row'>
+  & PropsLocale<'pluginMarket'> & InjectFace<DiscoverFace>): ReactNode {
+  const { t, ensure, openPackage, install, renderSlot } = props
   const state = props.useDiscover(snapshot => snapshot)
-  const language = props.useLocale(snapshot => snapshot.active)
   const [choice, setChoice] = useState<InstallChoice | null>(null)
   useEffect(() => { ensure() }, [ensure])
   if (state.status === 'error') return <div data-intranet-catalog="" role="alert">{t('sourcesFailed')} <Button onClick={props.reload}>{t('retry')}</Button></div>
@@ -686,26 +684,31 @@ export function IntranetConnectors(props: PropsRuntime<'plugins.intranet-connect
   const entries = listing.value?.entries ?? []
   return (
     <div data-intranet-catalog="">
-      <Button size="sm" variant="ghost" disabled={listing.status === 'loading'} icon={<IconRefreshOutlineRegular />} onClick={props.refresh} aria-label={t('refresh')}>{t('refresh')}</Button>
       {listing.status === 'error' && <p role="alert">{t(FAILURE_KEYS[listing.failure ?? 'fetch'])} <Button onClick={props.retry}>{t('retry')}</Button></p>}
       {listing.status === 'ready' && entries.length === 0 && <p className={css.muted}>{t('noMatches')}</p>}
       <ul className={css.cards} aria-busy={listing.status === 'loading'}>
         {entries.map((entry) => {
           const target = presentedVersion(entry)
-          const installed = entry.installation.status !== 'not-installed'
-          return <EntryCard key={entry.name} entry={entry} t={t} face={props} language={language} labels={[]}
-            onOpen={() => {
-              if (installed) openPackage(entry.name)
-              else if (installable(target.compatibility)) setChoice({ entry, version: target })
-            }}
-            onInstall={version => setChoice({ entry, version })}
-            onUpdate={version => update({ packageName: entry.name, version: version.version, ...version.install })}
-            onOpenInstalled={() => openPackage(entry.name)}
-            configuration={installed ? renderBundleConfig?.(entry.name) : undefined} />
+          const newer = updateTarget(entry)
+          const { installedVersion } = entry.installation
+          return <Fragment key={entry.name}>{renderSlot('plugins.intranet-connectors.row', {
+            name: entry.name, title: entryTitle(entry, props), icon: entry.icon,
+            description: entry.description === undefined ? undefined : props.resolveText(entry.description),
+            installed: entry.installation.status !== 'not-installed',
+            installUnavailable: target.compatibility.compatible || target.compatibility.exempted ? undefined
+              : t('noCompatibleVersion', { runtime: target.compatibility.runtimeVersion }),
+            install: () => { setChoice({ entry, version: target }) },
+            open: () => { openPackage(entry.name, {
+              configurationFirst: true,
+              ...newer !== undefined && installedVersion !== undefined && {
+                upgrade: { packageName: entry.name, installedVersion, version: newer.version, ...newer.install },
+              },
+            }) },
+          })}</Fragment>
         })}
       </ul>
       {listing.value?.nextOffset != null && <Button onClick={props.more}>{t('showMore')}</Button>}
-      <ConfirmDialog choice={choice} t={t} face={props} onCancel={() => setChoice(null)} onConfirm={({ entry, version }) => {
+      <ConfirmDialog choice={choice} t={t} face={props} onCancel={() => { setChoice(null) }} onConfirm={({ entry, version }) => {
         setChoice(null)
         install({ ...version.install, title: entryTitle(entry, props), version: version.version })
       }} />

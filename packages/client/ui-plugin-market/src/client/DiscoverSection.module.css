@@ -201,14 +201,9 @@
   -webkit-line-clamp: 1;
 }
 
-.configuration,
 .cardEnd {
   position: relative;
   z-index: 1;
-}
-
-.configuration:empty {
-  display: none;
 }
 
 .cardEnd {

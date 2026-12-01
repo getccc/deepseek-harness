@@ -2,7 +2,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { resolveSlotLabel, type PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
 import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
 import { expect, it, onTestFinished, vi } from 'vitest'
@@ -70,13 +70,16 @@ it('hosts the intranet catalog beside the official connectors when the MCP manag
     inject: ['slots'],
     apply(scope: Context) {
       scope.slots.inject('plugins.intranet-connectors', () =>
-        scope.slots.register({ name: 'plugins.intranet-connectors' }, () => null))
+        scope.slots.register({ name: 'plugins.intranet-connectors', children: { 'plugins.intranet-connectors.row': { kind: 'single', scope: 'root' } } },
+          (_props: PropsRenderSlots<'plugins.intranet-connectors.row'>) => null))
     },
   })
   await catalog.await()
   expect(slots.entries('plugins.intranet-connectors')).toHaveLength(1)
+  expect(slots.entries('plugins.intranet-connectors.row')).toHaveLength(1)
   await fiber.dispose()
   expect(slots.entries('plugins.intranet-connectors')).toEqual([])
+  expect(slots.entries('plugins.intranet-connectors.row')).toEqual([])
 })
 
 it('adds the custom servers section and its add action once its Remote and the manager\'s exist, follows the server rows once the section asks, and closes their stream before its Remote goes', async () => {

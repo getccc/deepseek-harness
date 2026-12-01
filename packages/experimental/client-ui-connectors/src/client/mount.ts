@@ -9,7 +9,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-connectors/remote'
 import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
 import { AddServerAction } from './AddServerAction.tsx'
 import { ConnectorsController } from './connectors-store.ts'
-import { ConnectorsTab } from './ConnectorsTab.tsx'
+import { ConnectorsTab, IntranetConnectorRow } from './ConnectorsTab.tsx'
 import { CustomServersController } from './custom-servers-store.ts'
 import { CustomServersSection } from './CustomServersSection.tsx'
 import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
@@ -43,6 +43,9 @@ export async function mountConnectors(ctx: ClientContext, contribution: TypertRe
     return () => { for (const dispose of disposers) dispose() }
   }, 'connectors: host invalidations')
   const face = controller.face(process.env.DSH_CLIENT_VERSION)
+  ctx.slots.inject('plugins.intranet-connectors.row', () => ctx.slots.register({
+    name: 'plugins.intranet-connectors.row', locale: NS, inject: () => face,
+  }, IntranetConnectorRow))
   const t = ctx.locale.bind(NS)
   ctx.slots.inject('plugins.tab', () => ctx.slots.register({
     name: 'plugins.tab', id: TAB, label: () => t('title'), locale: NS, inject: () => face,

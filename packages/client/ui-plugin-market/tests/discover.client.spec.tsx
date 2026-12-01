@@ -5,6 +5,7 @@ import type { MarketListingEntry, MarketListingVersion, MarketSearchResult } fro
 import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { LocaleSnapshot } from '@deepseek-ai/dsh-client-locale/client'
+import type { OwnerOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { DiscoverSection, IntranetConnectors, type DiscoverSectionProps } from '../src/client/DiscoverSection.tsx'
 import type { DetailsState, DiscoverState, ListingState } from '../src/client/market-store.ts'
 import { INITIAL_QUERY, type DiscoverQuery } from '../src/client/presentation.ts'
@@ -101,7 +102,13 @@ function renderTab(state: Partial<DiscoverState> = {}, dictionary: Record<Plugin
     useDetails: bindSnapshotSelector(createSnapshotStore<DetailsState>({})),
   } as DiscoverSectionProps
   if (section === 'discover') render(<DiscoverSection {...props} />)
-  else render(<IntranetConnectors {...props} renderBundleConfig={name => <button>Authorize {name}</button>} />)
+  else render(<IntranetConnectors {...props} renderSlot={(_slot, fields: object) => {
+    const owner = fields as OwnerOf<'plugins.intranet-connectors.row'>
+    return <li data-market-entry={owner.name}>
+      {owner.installed ? <button onClick={owner.open}>{owner.title}</button>
+        : <button onClick={owner.install} disabled={owner.installUnavailable !== undefined}>Install {owner.title}</button>}
+    </li>
+  }} />)
   const set = (next: Partial<DiscoverState>): void => { act(() => { store.set({ ...store.getSnapshot(), ...next }) }) }
   /** Show the selected listing answering `query`, as the Controller publishes it. */
   const answer = (query: DiscoverQuery, value: Partial<MarketSearchResult> = {}): void => {
@@ -116,29 +123,27 @@ const openMenu = (name: RegExp | string): void => { fireEvent.click(screen.getBy
 const pick = (name: string): void => { fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(name) })) }
 
 describe('DiscoverSection', () => {
-  it('installs and upgrades the published connector at the intranet registry and offers authorization after installation', () => {
+  it('installs at the intranet registry and opens installed details with the exact catalog update', () => {
     const registry = 'https://registry.example/npm/'
     const name = '@company/charts'
     const target = { spec: name + '@1.0.0', registry }
     const connector = entry(name, { title: 'Charts' }, {}, { install: target, pluginType: 'connector' })
-    const { install, update, answer } = renderTab({}, en, 'connectors')
+    const { install, openPackage, answer } = renderTab({}, en, 'connectors')
     answer(INITIAL_QUERY, { entries: [connector], total: 1 })
     fireEvent.click(screen.getByRole('button', { name: 'Install Charts' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.install }))
     expect(install).toHaveBeenCalledWith({ ...target, title: 'Charts', version: '1.0.0' })
-    expect(screen.queryByText('Authorize ' + name)).toBeNull()
+    expect(screen.queryByRole('button', { name: en.refresh })).toBeNull()
     answer(INITIAL_QUERY, { entries: [{ ...connector, installation: { status: 'update-available', installedVersion: '0.9.0' },
       versions: connector.versions.map(version => ({ ...version, update: true })) }], total: 1 })
     const row = card(name)
-    expect(row.getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toMatchInlineSnapshot(`
-      [
-        "View Charts",
-        "Authorize @company/charts",
-        "Update Charts to 1.0.0",
-      ]
-    `)
-    fireEvent.click(row.getByRole('button', { name: /Update Charts/ }))
-    expect(update).toHaveBeenCalledWith({ ...target, packageName: name, version: '1.0.0' })
+    fireEvent.click(row.getByRole('button', { name: 'Charts' }))
+    expect(openPackage).toHaveBeenCalledWith(name, {
+      configurationFirst: true, upgrade: { ...target, packageName: name, installedVersion: '0.9.0', version: '1.0.0' },
+    })
+    answer(INITIAL_QUERY, { entries: [{ ...connector, installation: { status: 'installed', installedVersion: '1.0.0' } }], total: 1 })
+    fireEvent.click(card(name).getByRole('button', { name: 'Charts' }))
+    expect(openPackage).toHaveBeenLastCalledWith(name, { configurationFirst: true })
   })
 
   it('shows the list skeleton until the sources are read, and a retry when they cannot be', () => {

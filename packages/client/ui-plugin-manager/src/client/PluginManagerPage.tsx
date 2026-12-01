@@ -760,14 +760,17 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
  * and configure controls, unless the Host reports an error and no rows; and where it comes from.
  */
 function PackageDetail({
-  pkg, t, resolveText, busy, rowBusy, configured, configure, sections, renderSlot, renderFactory, inMore, versions, detail,
+  pkg, t, resolveText, busy, rowBusy, configured, configure, sections, renderSlot, renderFactory, inMore,
+  versions, catalogVersion, detail, configurationFirst,
   onBack, onSetEnabled, onUninstall, onUpdate, onSetRowEnabled, onEnsureVersions, onCheckVersions, onUpdateVersion,
 }: {
   readonly pkg: PackageView
   /** The package's version check, when one started. */
   readonly versions: VersionCheck | undefined
-  /** The bundle's detail document section, shown first among the page's sections. */
+  readonly catalogVersion: string | undefined
+  /** The bundle's description document. */
   readonly detail: ReactNode
+  readonly configurationFirst: boolean
   readonly t: Translate
   readonly resolveText: ResolveText
   readonly busy: boolean
@@ -796,7 +799,7 @@ function PackageDetail({
   readonly onUpdateVersion: (version: string) => void
 }): ReactNode {
   const { title, description, beta } = packageText(pkg, resolveText)
-  const newer = versionUpdate(versions)
+  const newer = catalogVersion ?? versionUpdate(versions)
   const status = packageStatus(pkg)
   const subject: PluginsSubject = { kind: 'bundle', pkg: packageRef(pkg) }
   return (
@@ -857,7 +860,7 @@ function PackageDetail({
       {pkg.error === undefined ? null : <p className={css.reason} role="status">{t('reasonLabel')}: {managementText(pkg.error, t)}</p>}
       {pkg.readOnlyReason === undefined ? null : <p className={css.reason} role="status">{managementText({ code: pkg.readOnlyReason }, t)}</p>}
       <div className={css.detailSections}>
-        {detail}
+        {configurationFirst ? null : detail}
         {configured
           ? (
             <section className={css.detailSection} data-plugin-config>
@@ -865,6 +868,7 @@ function PackageDetail({
             </section>
           )
           : null}
+        {configurationFirst ? detail : null}
         {sections.map(section => (
           <section key={section.id} className={css.detailSection} data-plugin-config>
             {renderFactory('settings.section.view', { id: section.id, close: onBack })}
@@ -1660,9 +1664,16 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const showsMainList = showsCards && !showsMoreList && tabPage === undefined
   const installedCards = onInstalled && showsCards
   const openPkgInMore = openPkg !== undefined && openPkg.official && detailFromMore
-  const returnTab = view.kind === 'package' || view.kind === 'row' ? view.returnTab : undefined
+  const packageView = view.kind === 'package' || view.kind === 'row' ? view : undefined
+  const returnTab = packageView?.returnTab
   const backToMore = openPkgInMore && returnTab === undefined
-  const pkgOrigin = returnTab !== undefined ? { returnTab } : backToMore ? { from: 'more' as const } : {}
+  const configurationFirst = packageView?.configurationFirst === true
+  const upgrade = packageView?.upgrade
+  const catalogUpdate = upgrade !== undefined && upgrade.packageName === openPkg?.name && upgrade.installedVersion === openPkg.version
+    ? upgrade : undefined
+  const pkgOrigin = returnTab !== undefined
+    ? { returnTab, ...configurationFirst && { configurationFirst }, ...catalogUpdate && { upgrade: catalogUpdate } }
+    : backToMore ? { from: 'more' as const } : {}
   // The Installed tab's panel, whatever it currently shows; the More list is not a tab panel.
   const installedPanel = tabs.length === 0 || showsMoreList
     ? {}
@@ -1811,7 +1822,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
                 install: props.installFrom,
                 update: props.openCatalogUpdate,
                 renderBundleConfig: name => renderSlot('plugins.bundle.config', { view: 'page' }, { entryKey: name }),
-                openPackage: (name) => { setTab(INSTALLED_TAB); setView({ kind: 'package', name, returnTab: tab }) },
+                openPackage: (name, options) => { setTab(INSTALLED_TAB); setView({ kind: 'package', name, returnTab: tab, ...options }) },
                 page: tabPage,
                 openPage: (page) => { setView({ kind: 'tabPage', tab, page }) },
                 closePage: () => { setView({ kind: 'list' }) },
@@ -1869,6 +1880,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               busy={packageBusy(openPkg)}
               rowBusy={row => row.entryId !== undefined && state.busy.includes(rowKey(row.entryId))}
               configured={ledger.bundles.has(openPkg.name)}
+              configurationFirst={configurationFirst}
               configure={configure(openPkg)}
               sections={bundleSections(openPkg)}
               renderFactory={props.renderFactorySlot}
@@ -1888,9 +1900,13 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               onUpdate={() => { props.update(openPkg.name) }}
               onSetRowEnabled={setRowEnabled}
               versions={state.versions[openPkg.name]}
+              catalogVersion={catalogUpdate?.version}
               onEnsureVersions={props.ensureVersions}
               onCheckVersions={() => { props.checkVersions(openPkg.name) }}
-              onUpdateVersion={(version) => { props.openUpdate(openPkg.name, version) }}
+              onUpdateVersion={(version) => {
+                if (catalogUpdate?.version === version) props.openCatalogUpdate(catalogUpdate)
+                else props.openUpdate(openPkg.name, version)
+              }}
             />
           )
           : null}

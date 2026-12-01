@@ -2,10 +2,9 @@
  * The Connectors tab: its actions beside the first heading, and the official connectors with their brand icons, each
  * with an Install action or its enable switch, above the custom servers section.
  */
-import { useEffect, type ReactNode } from 'react'
-import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Button, PluginArtworkDefault, Switch, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { PluginTabProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import dingtalk from './assets/dingtalk.svg'
 import feishu from './assets/feishu.svg'
@@ -14,7 +13,7 @@ import notion from './assets/notion.svg'
 import tencentDocs from './assets/tencent-docs.svg'
 import tencentMeeting from './assets/tencent-meeting.svg'
 import wecom from './assets/wecom.svg'
-import { CONNECTORS, type Connector, type ConnectorId } from './connectors.ts'
+import { CONNECTORS, type ConnectorId } from './connectors.ts'
 import type { ConnectorsFace, ConnectorStatus } from './connectors-store.ts'
 import type { CustomServersView } from './CustomServersSection.tsx'
 import type { ConnectorsLocaleKey } from './locales.ts'
@@ -93,11 +92,15 @@ export function ConnectorsTab(props: ConnectorsTabProps): ReactNode {
         ? null
         : <p className={css.notice} role="alert">{t('switchFailed', { name: t(`${failed.id}.title`) })}</p>}
       <ul className={css.list} aria-busy={state.status === 'loading'}>
-        {CONNECTORS.map(connector => (
-          <ConnectorRow key={connector.id} connector={connector} status={state.connectors[connector.packageName]}
-            busy={state.busy.includes(connector.packageName)} version={version} t={t} install={install}
-            openPackage={openPackage} setEnabled={setEnabled} />
-        ))}
+        {CONNECTORS.map(({ id, packageName }) => {
+          const title = t(`${id}.title`)
+          const status = state.connectors[packageName]
+          return <ConnectorRow key={id} officialId={id} name={packageName} title={title} description={t(`${id}.description`)}
+            icon={ICONS[id]} t={t} installed={status === 'installed' || status === 'enabled'} status={status}
+            busy={state.busy.includes(packageName) || state.locked.includes(packageName)} setEnabled={setEnabled}
+            open={() => { openPackage(packageName) }} install={status === 'missing' && version !== undefined
+              ? () => { install({ spec: `${packageName}@${version}`, title, version }) } : undefined} />
+        })}
       </ul>
       <section className={css.extensions}>
         <h3 className={css.heading}>{t('extensions')}</h3>
@@ -110,46 +113,65 @@ export function ConnectorsTab(props: ConnectorsTabProps): ReactNode {
   )
 }
 
-function ConnectorRow({ connector, status, busy, version, t, install, openPackage, setEnabled }: {
-  readonly connector: Connector
+type CatalogRowProps = PropsRuntime<'plugins.intranet-connectors.row'> & PropsLocale<'connectors'> & InjectFace<ConnectorsFace>
+
+/**
+ * Render an intranet package with the same controls and Host enablement as an official connector.
+ * @param props - localized catalog entry, navigation and profile state.
+ * @returns the connector row.
+ */
+export function IntranetConnectorRow(props: CatalogRowProps): ReactNode {
+  const state = props.useConnectors(snapshot => snapshot)
+  const status = state.connectors[props.name]
+  return <ConnectorRow {...props} status={status} busy={state.busy.includes(props.name) || state.locked.includes(props.name)
+    || status === undefined || status === 'missing' || state.status === 'error'} failed={state.failed === props.name} />
+}
+
+function ConnectorRow({
+  name, title, description, icon, officialId, installed, status, busy, failed, t, install, installUnavailable, open, setEnabled,
+}: {
+  readonly name: string
+  readonly title: string
+  readonly description: string | undefined
+  readonly icon: string | undefined
+  readonly officialId?: ConnectorId
+  readonly installed: boolean
   readonly status: ConnectorStatus | undefined
   readonly busy: boolean
-  readonly version: string | undefined
+  readonly failed?: boolean
   readonly t: Translate<ConnectorsLocaleKey>
-  readonly install: PluginTabProps['install']
-  readonly openPackage: PluginTabProps['openPackage']
+  readonly install: (() => void) | undefined
+  readonly installUnavailable?: string | undefined
+  readonly open: () => void
   readonly setEnabled: ConnectorsFace['setEnabled']
 }): ReactNode {
-  const { id, packageName } = connector
-  const title = t(`${id}.title`)
-  const installed = status === 'installed' || status === 'enabled'
+  const [failedIcon, setFailedIcon] = useState<string>()
+  const installButton = !installed && install !== undefined ? (
+    <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })} aria-disabled={installUnavailable ? true : undefined}
+      onClick={installUnavailable ? undefined : install}>{t('install')}</Button>
+  ) : null
   return (
-    <li className={installed ? `${css.row} ${css.link}` : css.row} data-connector={id}>
-      <span className={css.icon} aria-hidden="true"><img src={ICONS[id]} width={36} height={36} alt="" /></span>
+    <li className={installed ? `${css.row} ${css.link}` : css.row} data-connector={officialId} data-market-entry={officialId === undefined ? name : undefined}>
+      <span className={css.icon} aria-hidden="true">{icon === undefined || icon === failedIcon ? <PluginArtworkDefault size={36} />
+        : <img src={icon} width={36} height={36} alt="" referrerPolicy="no-referrer" onError={() => { setFailedIcon(icon) }} />}</span>
       <div className={css.main}>
         {installed
           ? (
             <button type="button" className={`${css.title} ${css.open}`} aria-label={t('openTitle', { name: title })}
-              onClick={() => { openPackage(packageName) }}>{title}</button>
+              onClick={open}>{title}</button>
           )
           : <span className={css.title}>{title}</span>}
-        <span className={css.description}>{t(`${id}.description`)}</span>
+        {description === undefined ? null : <span className={css.description}>{description}</span>}
+        {failed ? <span className={css.notice} role="alert">{t('switchFailed', { name: title })}</span> : null}
       </div>
       <div className={css.end}>
         {installed
           ? (
             <Switch checked={status === 'enabled'} label={title} disabled={busy}
-              onChange={(enabled) => { setEnabled(packageName, enabled) }} />
+              onChange={(enabled) => { setEnabled(name, enabled) }} />
           )
           : null}
-        {status === 'missing' && version !== undefined
-          ? (
-            <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })}
-              onClick={() => { install({ spec: `${packageName}@${version}`, title, version }) }}>
-              {t('install')}
-            </Button>
-          )
-          : null}
+        {installUnavailable && installButton ? <Tooltip label={installUnavailable} side="bottom" portal>{installButton}</Tooltip> : installButton}
       </div>
     </li>
   )

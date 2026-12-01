@@ -55,6 +55,7 @@ export function apply(ctx: ClientContext): void {
   const intranetFace = intranet.face(text => ctx.locale.resolveText(text))
   ctx.slots.inject('plugins.intranet-connectors', () => ctx.slots.register({
     name: 'plugins.intranet-connectors', locale: NS, inject: () => intranetFace,
+    children: { 'plugins.intranet-connectors.row': { kind: 'single', scope: 'root' } },
   }, IntranetConnectors))
   const t = ctx.locale.bind(NS)
   ctx.slots.inject('plugins.tab', () => ctx.slots.register({

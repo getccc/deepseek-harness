@@ -105,6 +105,14 @@ export interface PluginTabUpdate {
   readonly spec: string
 }
 
+/** What a tab wants to show first when it opens an installed bundle. */
+export interface PluginTabPackageOptions {
+  /** Show the bundle's account or configuration controls above its description document. */
+  readonly configurationFirst?: boolean
+  /** Catalog upgrade applicable to this installed version. */
+  readonly upgrade?: PluginTabUpdate & { readonly installedVersion: string }
+}
+
 /** Owner props of a page tab another plugin contributes, such as Discover. */
 export interface PluginTabProps {
   /**
@@ -122,8 +130,9 @@ export interface PluginTabProps {
   /**
    * Switch to the Installed tab and open a bundle's page, whose back button returns to the calling tab.
    * @param packageName - npm package name of the bundle.
+   * @param options - preferred section and exact catalog upgrade for this bundle.
    */
-  readonly openPackage: (packageName: string) => void
+  readonly openPackage: (packageName: string, options?: PluginTabPackageOptions) => void
   /** Render an installed bundle’s own configuration, including its account authorization controls. */
   readonly renderBundleConfig?: (packageName: string) => ReactNode
   /** The key of the tab's own page that is open, as the tab passed it to `openPage`; `undefined` on the tab's main content. */
@@ -156,8 +165,23 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
      * owner's `openPage`, the page renders the entry under a crumb named by `label` instead.
      */
     'plugins.tab': { kind: 'list'; scope: 'root'; owner: PluginTabProps }
-    /** The organization directory's installable connectors and their installed account controls. */
+    /** The organization directory's installable connectors. */
     'plugins.intranet-connectors': { kind: 'single'; scope: 'root'; owner: Pick<PluginTabProps, 'install' | 'update' | 'openPackage' | 'renderBundleConfig'> }
+    /** A directory connector presented by the Connectors tab with the profile's enable switch or a catalog install action. */
+    'plugins.intranet-connectors.row': {
+      kind: 'single'
+      scope: 'root'
+      owner: {
+        name: string
+        title: string
+        description: string | undefined
+        icon: string | undefined
+        installed: boolean
+        installUnavailable: string | undefined
+        install: () => void
+        open: () => void
+      }
+    }
     /** Optional guidance after the user enables a bundle from the list, keyed by npm package name. */
     'plugins.bundle.activation': { kind: 'keyed'; scope: 'root'; owner: PluginActivationOwnerProps }
     /**

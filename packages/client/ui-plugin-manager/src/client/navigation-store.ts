@@ -1,5 +1,8 @@
 /** Plugin page selection shared by the page and cross-plugin navigation. */
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
+import type { PluginTabPackageOptions } from './slot-contract.ts'
+
+type PackageOrigin = { readonly from?: 'more'; readonly returnTab?: string } & PluginTabPackageOptions
 
 /**
  * The main or additional plugin list, or one bundle, official item, or bundle row of the Installed tab. A bundle or row
@@ -10,9 +13,9 @@ import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-sto
 type View =
   | { readonly kind: 'list' }
   | { readonly kind: 'more' }
-  | { readonly kind: 'package'; readonly name: string; readonly from?: 'more'; readonly returnTab?: string }
+  | ({ readonly kind: 'package'; readonly name: string } & PackageOrigin)
   | { readonly kind: 'item'; readonly id: string }
-  | { readonly kind: 'row'; readonly name: string; readonly rowId: string; readonly from?: 'more'; readonly returnTab?: string }
+  | ({ readonly kind: 'row'; readonly name: string; readonly rowId: string } & PackageOrigin)
   | { readonly kind: 'tabPage'; readonly tab: string; readonly page: string }
 
 /** `installed` is the page's own tab; any other value is the id of a `plugins.tab` entry. */
