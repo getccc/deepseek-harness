@@ -121,8 +121,6 @@
   line-height: 18px;
 }
 
-/* Right-aligned so every description ends at the same edge and the titles
-   read as one left column. */
 .itemDescription {
   flex: 1;
   min-width: 0;
@@ -133,6 +131,10 @@
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
+}
+
+.item[data-source='skill'] .itemDescription {
+  text-align: start;
 }
 
 /* Trailing seat on drillable rows (directories): the Tab keycap hint plus the

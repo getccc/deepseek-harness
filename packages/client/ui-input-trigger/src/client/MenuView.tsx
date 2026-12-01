@@ -9,8 +9,9 @@
  * are mousedown-handled and the highlight is exposed via
  * aria-activedescendant on the listbox). A row reads title, then the
  * command-name alias when the title is not the name in another letter case
- * (a localized title), then the description right-aligned. A source publishing crumbs gets a breadcrumb
- * header pinned above the scrolling list.
+ * (a localized title), then the description. Skill descriptions sit beside
+ * their names. A source publishing crumbs gets a breadcrumb header pinned
+ * above the scrolling list.
  */
 import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -162,6 +163,7 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
                         id={optionId(group.source, index)}
                         type="button"
                         role="option"
+                        data-source={group.source}
                         aria-selected={active}
                         className={clsx(css.item, active && css.active)}
                         // mousedown, not click: the textarea keeps focus (combobox

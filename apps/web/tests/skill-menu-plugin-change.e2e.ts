@@ -79,6 +79,19 @@ describe('web e2e: the slash menu follows plugin switches', () => {
     await expect.poll(() => toggle.getAttribute('aria-checked'), { timeout: PLUGIN_TOGGLE_SETTLE_MS }).toBe(String(enabled))
   }
 
+  it('places a short skill description immediately after its name', async () => {
+    await writeComposerDraft(page, page.locator('[data-composer-input]').first(), `/${GLOBAL_SKILL}`)
+    const row = page.getByRole('option', { name: new RegExp(`^${GLOBAL_SKILL} `) })
+    const title = await row.getByText(GLOBAL_SKILL, { exact: true }).boundingBox()
+    const descriptionStart = await row.getByText('Listed whichever plugins are switched on').evaluate((element) => {
+      const text = document.createRange()
+      text.selectNodeContents(element)
+      return text.getBoundingClientRect().left
+    })
+    expect(title).not.toBeNull()
+    expect(descriptionStart - (title!.x + title!.width)).toBeCloseTo(6, 0)
+  })
+
   it('lists a switched bundle\'s skill only while the bundle is on, keeping the global skill', async () => {
     onTestFailed(async () => {
       await saveFailureShot(page, 'web-e2e-skill-menu-plugin-change')
