@@ -1,8 +1,9 @@
 /** Packaging-time inputs an installed build carries: the release version and the plugin tree's identity. */
 
 import { createHash, createPublicKey } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, readlinkSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import { satisfies } from 'semver'
 import { readCuaApplication, verifyCuaHelperPayload } from '../../../scripts/cua-helper/payload.ts'
 
 /** Environment variable naming the release this build is. */
@@ -35,6 +36,31 @@ export function resolveAppVersion(env) {
     )
   }
   return value
+}
+
+/**
+ * Select the staged plugins and check that an included company directory can register its intranet index.
+ * @param {NodeJS.ProcessEnv} env - the packaging environment.
+ * @returns {string | undefined} the staged directory, or undefined when the installer carries no plugin tree.
+ * @throws when the directory is unavailable or its company plugin cannot identify the intranet index.
+ */
+export function resolvePluginTree(env) {
+  const directory = env.DSH_TEAM_PLUGIN_TREE
+  if (directory === undefined) return undefined
+  if (!statSync(directory, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error('DSH_TEAM_PLUGIN_TREE must name the installed plugin tree directory')
+  }
+  const companyPackage = '@wework/company-plugins'
+  const companyDir = join(directory, companyPackage)
+  if (lstatSync(companyDir, { throwIfNoEntry: false }) !== undefined) {
+    const version = JSON.parse(readFileSync(join(companyDir, 'package.json'), 'utf8'))?.version
+    const minimum = '0.1.3'
+    if (typeof version !== 'string' || !satisfies(version, `>=${minimum}`, { includePrerelease: true })) {
+      throw new Error(`DSH_TEAM_PLUGIN_TREE contains ${companyPackage}@${String(version)}. `
+        + `Stage version ${minimum} or later for intranet connectors.`)
+    }
+  }
+  return directory
 }
 
 /**

@@ -6,13 +6,13 @@ import { fileURLToPath } from 'node:url'
 import { cuaHelperSourceDigest } from '../../scripts/cua-helper/build-inputs.ts'
 import { cuaApplicationDigest } from '../../scripts/cua-helper/payload.ts'
 import {
-  pluginTreeFingerprint, resolveAppVersion, resolveCuaHelper, resolveMacArchitecture, resolveOfficeSidecar, resolveReleaseKey, resolveUpdateOrigin,
+  pluginTreeFingerprint, resolveAppVersion, resolveCuaHelper, resolveMacArchitecture,
+  resolveOfficeSidecar, resolvePluginTree, resolveReleaseKey, resolveUpdateOrigin,
 } from './scripts/packaging-inputs.mjs'
 
 const runner = process.env.DSH_TEAM_RUNNER_EXECUTABLE
 const controlPlaneUrl = process.env.DSH_TEAM_CONTROL_PLANE_URL
 const controlPlaneCa = process.env.DSH_TEAM_CONTROL_PLANE_CA
-const pluginTree = process.env.DSH_TEAM_PLUGIN_TREE
 const pptTemplate = process.env.DSH_TEAM_PPT_TEMPLATE
 const skillDir = process.env.DSH_TEAM_SKILLS
 const officeSkills = Object.fromEntries([
@@ -54,9 +54,7 @@ if (controlPlaneCa !== undefined && !existsSync(controlPlaneCa)) {
 // runtime, neither of which can read a packaged executable's virtual
 // filesystem, so they ship as a real directory: an installed profile's
 // `node_modules`, staged whole beside the Runner.
-if (pluginTree !== undefined && !existsSync(pluginTree)) {
-  throw new Error('DSH_TEAM_PLUGIN_TREE must name the installed plugin tree directory')
-}
+const pluginTree = resolvePluginTree(process.env)
 // The Welinkin PowerPoint template the office picker's `welinkin-ppt` kind builds from.
 if (pptTemplate !== undefined && !existsSync(pptTemplate)) {
   throw new Error('DSH_TEAM_PPT_TEMPLATE must name the Welinkin PowerPoint template file')

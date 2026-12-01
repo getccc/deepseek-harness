@@ -10,6 +10,14 @@ export declare const APP_VERSION_ENV: 'DSH_TEAM_APP_VERSION'
 export declare function resolveAppVersion(env: NodeJS.ProcessEnv): string
 
 /**
+ * Select the staged plugins and check that an included company directory can register its intranet index.
+ * @param env - the packaging environment.
+ * @returns the staged directory, or undefined when the installer carries no plugin tree.
+ * @throws when the directory is unavailable or its company plugin cannot identify the intranet index.
+ */
+export declare function resolvePluginTree(env: NodeJS.ProcessEnv): string | undefined
+
+/**
  * Identify the plugin tree by its content.
  * @param directory - the staged plugin tree.
  * @returns a stable short digest of the tree's contents.

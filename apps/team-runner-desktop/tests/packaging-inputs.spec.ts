@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   APP_VERSION_ENV, CUA_HELPER_ENV, MAC_ARCHITECTURE_ENV, OFFICE_SIDECAR_ENV, UPDATE_ORIGIN_ENV,
   pluginTreeFingerprint, resolveAppVersion, resolveCuaHelper,
-  resolveMacArchitecture, resolveOfficeSidecar, resolveUpdateOrigin,
+  resolveMacArchitecture, resolveOfficeSidecar, resolvePluginTree, resolveUpdateOrigin,
 } from '../scripts/packaging-inputs.mjs'
 import { CUA_APPLICATION, readCuaApplication, sealCuaApplication } from '../../../scripts/cua-helper/payload.ts'
 
@@ -74,6 +74,28 @@ describe('where releases are fetched from', () => {
   it('refuses an address that is not fetched over http', () => {
     expect(() => resolveUpdateOrigin({ [UPDATE_ORIGIN_ENV]: 'file:///tmp/updates/' }, controlPlane))
       .toThrow(/http or https/u)
+  })
+})
+
+describe('staged company directory', () => {
+  const manifest = '@wework/company-plugins/package.json'
+
+  it('allows builds with no company directory', () => {
+    const directory = tree({})
+    expect(resolvePluginTree({})).toBeUndefined()
+    expect(resolvePluginTree({ DSH_TEAM_PLUGIN_TREE: directory })).toBe(directory)
+    expect(() => resolvePluginTree({ DSH_TEAM_PLUGIN_TREE: join(directory, 'missing') })).toThrow(/DSH_TEAM_PLUGIN_TREE/u)
+  })
+
+  it.each(['0.1.3', '0.1.10'])('accepts a directory with intranet connector support at %s', (version) => {
+    const directory = tree({ [manifest]: JSON.stringify({ version }) })
+    expect(resolvePluginTree({ DSH_TEAM_PLUGIN_TREE: directory })).toBe(directory)
+  })
+
+  it.each(['0.1.2', '0.1.3-beta.1', 'invalid'])('rejects a directory at %s and names the required version', (version) => {
+    const directory = tree({ [manifest]: JSON.stringify({ version }) })
+    expect(() => resolvePluginTree({ DSH_TEAM_PLUGIN_TREE: directory }))
+      .toThrow(`@wework/company-plugins@${version}. Stage version 0.1.3`)
   })
 })
 
