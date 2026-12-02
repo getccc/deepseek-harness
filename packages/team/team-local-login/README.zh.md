@@ -81,7 +81,7 @@ HTML 表单由回环地址上的 Runner 提供。提交后，Runner 开启一个
 
 ### 源码地图
 
-员工 Web 通过 `@deepseek-ai/dsh-team-local-login/appearance` 复用登录样式与文案、小微形象和成员问候语，登录请求由云端 Host 处理。
+员工 Web 通过 `@deepseek-ai/dsh-team-local-login/appearance` 复用登录样式与文案、小微形象和成员问候语。Client 构建生成这个浏览器模块，登录请求由云端 Host 处理。
 
 访客 Chatbox 在开始与已发布应用的对话前，使用相同的小微形象和欢迎卡片。
 

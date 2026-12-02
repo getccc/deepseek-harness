@@ -79,7 +79,7 @@ Every turn in the transcript then opens with a header from the same figure — h
 
 ### Source map
 
-The employee Web entry uses `@deepseek-ai/dsh-team-local-login/appearance` for the sign-in style and labels, 小微 artwork and member greeting. It authenticates through the cloud Host.
+The employee Web entry uses `@deepseek-ai/dsh-team-local-login/appearance` for the sign-in style and labels, 小微 artwork and member greeting. The Client build emits this browser module. Sign-in uses the cloud Host.
 
 The visitor Chatbox uses the same artwork and welcome card before starting a published application conversation.
 
