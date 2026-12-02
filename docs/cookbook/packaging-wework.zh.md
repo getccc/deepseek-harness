@@ -21,7 +21,6 @@ description: "构建 WeWork 企业客户端安装包，从安装包验收版本�
 使用项目要求的 Node 和 pnpm。全新工作树先在两个仓库分别执行 `pnpm install --frozen-lockfile` 安装依赖。将 `WEWORK_PLUGINS_ROOT` 设为企业插件工作树绝对路径，在 Harness 根目录构建 Apple 芯片 Runner 和所选企业目录包。Intel 的目标改为 `node24-macos-x64`，Windows Runner 在 Windows x64 上使用 `node24-win-x64` 构建。[Runner 构建说明](../../python/development.zh.md)
 
 ```sh
-pnpm exec tsc -b packages/team/team-local-login/tsconfig.client.json
 pnpm exec tsx scripts/build-exe-for-python-sdk.ts --targets=node24-macos-arm64
 pnpm --dir "$WEWORK_PLUGINS_ROOT" --filter @wework/company-plugins run build
 ```
@@ -36,6 +35,45 @@ pnpm --dir "$WEWORK_PLUGINS_ROOT" --filter @wework/company-plugins run build
 
 输入均使用绝对路径。上一版安装包中的固定部署资源经比对后可复用。Runner、Office 引擎和完整插件目录都要按本次源码、版本和架构重新构建或验证后再使用。[Team 桌面部署参数](../../apps/team-runner-desktop/README.zh.md#deployment-inputs)
 
+### 用 GitHub Actions 构建 Windows Runner
+
+在 Mac 上制作 Windows x64 安装包时，用 [Build single-exe 工作流](../../.github/workflows/build-exe-for-python-sdk.yml)编译并测试原生 Runner。`source_sha` 取选定的 Harness 完整提交号，`repo` 取目标 GitHub 仓库的 `OWNER/REPO`，`ref` 取构建分支名，`win_work` 取新建工作目录的绝对路径。如果提交仅存在于本机且源码已获准推送到该仓库，执行 `git push "$remote" "${source_sha}:refs/heads/${ref}"`，其中 `remote` 是指向 `repo` 的 Git 远端名。企业插件、部署文件和最终安装包都留在打包机。
+
+```sh
+gh workflow run build-exe-for-python-sdk.yml --repo "$repo" --ref "$ref" -f targets=node24-win-x64
+```
+
+从触发结果取得运行编号 `run_id`。等待构建成功并核对提交号，再下载该次运行的 Windows 运行时 wheel。保留 Runner 相邻的 ripgrep 可执行文件和 `win-x64/downloads.json`。
+
+```sh
+set -eu
+gh run watch "$run_id" --repo "$repo" --exit-status
+test "$(gh run view "$run_id" --repo "$repo" --json headSha --jq .headSha)" = "$source_sha"
+gh run download "$run_id" --repo "$repo" --pattern '*-win_amd64.whl' --dir "$win_work/ci"
+wheel=$(find "$win_work/ci" -type f -name '*-win_amd64.whl')
+unzip -q "$wheel" 'deepseek_harness_runtime/runtime/*' -d "$win_work"
+runner_dir="$win_work/deepseek_harness_runtime/runtime"
+export DSH_TEAM_RUNNER_EXECUTABLE="$runner_dir/deepseek-harness-sdk-runtime-win-x64.exe"
+```
+
+在 Harness 根目录按 wheel 锁定的下载清单准备 Windows Office 组件。在 Mac 上打包安装程序时使用 Windows x64 插件目录。
+
+```sh
+export DSH_TEAM_OFFICE_SIDECAR="$win_work/office"
+node --input-type=module - "$runner_dir/win-x64/downloads.json" "$DSH_TEAM_OFFICE_SIDECAR" "$win_work/archives" <<'JS'
+import { mkdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { downloadNodeRuntime } from './scripts/primary-runtime/prepare.ts'
+import { downloadOfficeSidecar } from './scripts/build-exe-for-python-sdk-office.ts'
+const [file, destination, cache] = process.argv.slice(2)
+const { target, office } = JSON.parse(await readFile(file, 'utf8'))
+if (target !== 'win-x64') throw new Error('Expected win-x64 in downloads.json')
+await mkdir(destination, { recursive: true })
+await downloadNodeRuntime(target, join(destination, 'node'), cache)
+await downloadOfficeSidecar(office, destination, cache)
+JS
+```
+
 ## 3. 构建安装包
 
 每批次、每个目标使用新输出目录。导出上述变量后，在仓库根目录执行以下命令生成默认的 Mac 本地测试包。打包命令会构建 Electron 外壳并关闭自动上传。
@@ -48,6 +86,14 @@ pnpm --filter @deepseek-ai/dsh-team-runner-desktop run package:wework --mac dmg 
 ```
 
 Mac 本地包以 `-local.dmg` 结尾。Intel 使用 `DSH_TEAM_MAC_ARCH=x64` 和 `--mac dmg --x64`，Windows 使用 `--win nsis --x64`。指定正式分发时设置 `WEWORK_PACKAGE_MODE=release`，提供部署发布公钥和签名材料，Mac 产出 `dmg zip`，Windows 产出 `nsis`。正式发布另按发布流程执行。[桌面更新说明](../../apps/team-runner-desktop/README.zh.md#update-an-installed-build)
+
+导出 Windows 打包所需的变量后，在 Mac 上将 NSIS 安装程序生成到独立目录。
+
+```sh
+pnpm --filter @deepseek-ai/dsh-team-runner-desktop run package:wework --win nsis --x64 --config.directories.output="$win_work/installer"
+```
+
+仅交付本地包时，将安装包、校验值和验收凭据保留在打包机。若苹果公证服务提示团队协议缺失或过期，由开发者团队账户持有人处理协议后再提交。分发公证版本前，记录 `Accepted` 结果，并验证应用和 DMG 已装订的票据。
 
 ## 4. 验收最终安装包
 
@@ -70,5 +116,7 @@ Mac 上只读挂载新 DMG，直接验收里面的应用。保留 `DSH_TEAM_APP_
 验收程序核对包内产品名、目标客户端版本、Runner 实际报告的 DSH 版本、企业目录和登录页图标。Mac 还会核对 `com.welinkin.work`、应用版本，并将安装图标与白鸽原图逐像素比对。程序用包内 CA 获取真实企业索引，将同一份数据交给临时测试账号服务，登录包内 Team Runner。验收程序在**连接器 → 内网连接器**打开 WebI 安装确认框核对版本，并核对**发现**中的 EHS 条目和 WebI 分类。两张截图保存在验收目录。
 
 如本次改动涉及企业插件的升级加载，再用上一版已初始化的测试配置档副本启动新包，核对重启后的分类、成员已装插件及停用选择。Windows 在测试账号里运行安装程序，核对安装器和应用图标、产品版本，并对安装后的 `resources` 目录运行 `verify:wework`。正式分发另验平台签名，以及 Mac 公证票据或 Windows Authenticode 状态。
+
+在 Mac 上打包 Windows 版时，测试 NSIS 归档，比对其中的 Runner、ripgrep 与选定 wheel 中的文件，并核对安装包大小和 SHA-512 与 `latest.yml` 一致。分别记录原生 Runner 的 CI 测试结果和 Windows 测试账号的安装验收结果。
 
 交付时给出安装包路径、SHA-256、客户端版本、系统和架构、源码提交、DSH 与企业目录包版本、验收的 WebI 版本、签名状态及截图。失败或未执行的项目逐项写明并保留输出。只有通过对应验收的安装包才标为已验证。
