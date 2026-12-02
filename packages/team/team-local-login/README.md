@@ -69,7 +69,7 @@ The dialog asks for the current password, the new password, and its confirmation
 
 ### Settings names the installed release
 
-The browser half registers a row in the Settings shell's `settings.general.item` list under the General section's own `current-version` id, one priority rank lower, so it replaces that row. It reads `/team/product` with the local browser cookie and shows the `productVersion` the deployment configured, which is the release a member reports and updates. The route answers `404` when the deployment names none, and the row then shows the client build's DSH version, as the General row would. The row renders nothing until the Runner answers, so it never shows one version and then another.
+In General settings, **Version and updates** shows the installed product version. The Team client replaces the `current-version` row in `settings.general.group.updates.item` and reads the deployment’s `productVersion` from `/team/product` with the local browser cookie. The row stays empty while loading and falls back to the client build’s DSH version if the Runner cannot answer or returns `404` for a deployment without a product version.
 
 ### The blank conversation greets the member by their own clock
 

@@ -1,8 +1,7 @@
-/** The installed product's release version in General Settings. */
+/** The installed product's release version under Version and updates. */
 
 import { useEffect, useState } from 'react'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-// Type-only: pulls the settings.general.item slot declaration into this program.
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import css from './ProductVersionRow.module.css'
 
@@ -17,7 +16,7 @@ export interface ProductVersionRowInjected {
 
 /** Complete slot props for the version row. */
 export type ProductVersionRowProps =
-  PropsRuntime<'settings.general.item'>
+  PropsRuntime<'settings.general.group.updates.item'>
   & PropsLocale<'team.account'>
   & InjectFace<ProductVersionRowInjected>
 

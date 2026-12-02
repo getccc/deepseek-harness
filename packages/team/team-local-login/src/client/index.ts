@@ -190,13 +190,11 @@ export function apply(ctx: ClientContext): void {
     inject: operations,
   }, HeroGreeting))
 
-  // Settings names the installed product's release, which is what a member
-  // reports and updates, in place of the client build's DSH version. The row
-  // shadows the General section's own version row by sharing its id.
-  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
-    name: 'settings.general.item',
+  // The installed product version takes precedence over the Harness build version.
+  ctx.slots.inject('settings.general.group.updates.item', () => ctx.slots.register({
+    name: 'settings.general.group.updates.item',
     id: 'current-version',
-    order: 100,
+    order: 101,
     priority: -1,
     locale: NS,
     inject: () => ({ loadProductVersion }),

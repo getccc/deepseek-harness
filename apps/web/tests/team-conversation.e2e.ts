@@ -52,7 +52,7 @@ describe('Team conversation layout', () => {
         { id: 'team-account-client', config: {
           controlPlaneUrl: origin, callbackUri: `${origin}/team/callback`, runnerVersion: '0.2.1-rc.2', refreshLeadMs: 3_600_000,
         } },
-        { id: 'team-local-login', config: { applicationPath: '/', maxRequestBodyBytes: 16_384, locale: 'zh-CN' } },
+        { id: 'team-local-login', config: { applicationPath: '/', maxRequestBodyBytes: 16_384, locale: 'zh-CN', productVersion: '1.3.8' } },
         { insert: [{
           id: 'llm-http-transport', name: '@deepseek-ai/dsh-llm-http-transport-team', config: { controlPlaneUrl: origin },
         }] },
@@ -217,5 +217,25 @@ describe('Team conversation layout', () => {
       expect(await account.state()).toMatchObject({ bound: true, member: { loginName: 'alice' } })
       expect((await account.state()).familyId).not.toBe(family)
     }
+  })
+
+  it.skipIf(MODE === 'record')('shows the installed version once under Version and updates in WeWork Desktop', async () => {
+    const view = await browser!.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 820 } })
+    onTestFinished(() => view.close())
+    onTestFailed(() => saveFailureShot(view, 'team-desktop-settings'))
+    await view.addInitScript(() => { Object.defineProperty(globalThis, 'dshTeamDesktop', { value: { protocolVersion: 1 } }) })
+    await view.goto(new URL('/team/login', scaffold!.baseUrl).href)
+    await view.getByLabel('账户', { exact: true }).fill('alice')
+    await view.getByLabel('密码', { exact: true }).fill(PASSWORD)
+    await view.getByRole('button', { name: '登录', exact: true }).click()
+    await view.getByRole('button', { name: /^账户菜单:/u }).click()
+    await view.getByRole('menuitem', { name: '设置', exact: true }).click()
+    const dialog = view.getByRole('dialog', { name: '设置', exact: true })
+    const version = '当前版本：1.3.8'
+    await dialog.getByText(version, { exact: true }).waitFor()
+    const updates = dialog.getByRole('region', { name: '版本与更新', exact: true })
+    expect(await updates.getByText(version, { exact: true }).count()).toBe(1)
+    expect(await dialog.getByText(/^当前版本：/u).count()).toBe(1)
+    expect(await dialog.getByRole('button', { name: '远程连接', exact: true }).count()).toBe(0)
   })
 })

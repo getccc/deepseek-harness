@@ -71,7 +71,7 @@ HTML 表单由回环地址上的 Runner 提供。提交后，Runner 开启一个
 
 ### 设置页显示已安装的发行版本
 
-浏览器端在设置 Shell 的 `settings.general.item` 列表中以通用分区自身的 `current-version` id、低一级的优先级注册一行，从而替换该行。它携带本地浏览器 Cookie 读取 `/team/product`，展示部署配置的 `productVersion`，即成员报告和更新时所用的发行版本。部署未指定版本时该路由返回 `404`，这一行随即显示客户端构建的 DSH 版本，与通用分区原有的行一致。Runner 应答之前这一行不渲染任何内容，因此不会先显示一个版本再换成另一个。
+通用设置底部的**版本与更新**显示已安装的产品版本。Team 客户端替换 `settings.general.group.updates.item` 中的 `current-version` 行，携带本地浏览器 Cookie 从 `/team/product` 读取部署配置的 `productVersion`。加载期间该行留空。如果 Runner 无法应答，或部署未指定产品版本而返回 `404`，该行显示客户端构建的 DSH 版本。
 
 ### 空白会话按成员自己的时钟问候
 

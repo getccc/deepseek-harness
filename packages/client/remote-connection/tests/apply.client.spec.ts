@@ -132,8 +132,8 @@ async function bench(call: ConnectionHandle['rpc']['call'], beforeMount?: (ctx: 
 }
 
 describe('remote connection settings registration', () => {
-  it('keeps the Remote mounted without registering settings or polling in Desktop', async () => {
-    vi.stubGlobal('dshDesktop', { protocolVersion: 1 })
+  it.each(['dshDesktop', 'dshTeamDesktop'])('keeps the Remote mounted without registering settings or polling with %s', async (bridge) => {
+    vi.stubGlobal(bridge, { protocolVersion: 1 })
     onTestFinished(() => { vi.unstubAllGlobals() })
     const call = vi.fn<ConnectionHandle['rpc']['call']>()
     const { ctx, slots } = await bench(call)
