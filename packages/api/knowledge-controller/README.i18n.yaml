@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/api/knowledge-controller/README.md
 /:
-  en: ac7473a3aed5fa84
-  zh: 6da4822ae5064ca2
+  en: 1dfa9f5003e9d9d1
+  zh: 21fd7e2ce0ac2729
 /deepseek-ai-dsh-api-knowledge-controller:
   en: f177ccbbea28e40c
   zh: 373d8667d89e088b
 /deepseek-ai-dsh-api-knowledge-controller/summary:
-  en: 376b8dba30c7ca7f
-  zh: de12f05edf1d97e7
+  en: 1a3e604974c036c3
+  zh: 383ce439540ed62d
 /deepseek-ai-dsh-api-knowledge-controller/table-of-contents:
   en: d152484eb41ac6b4
   zh: 9f0336825ccdaacd
@@ -18,8 +18,8 @@
   en: 8400605646d44ca0
   zh: f2345e3071567118
 /deepseek-ai-dsh-api-knowledge-controller/use-this-package/minimal-configuration:
-  en: f048c4ce1665b4a7
-  zh: d10b1fabce9e8001
+  en: aec7b2ea6dfc8e2d
+  zh: f9527828f96bfeb4
 /deepseek-ai-dsh-api-knowledge-controller/use-this-package/the-seven-methods:
   en: 2db3a007ff9ff696
   zh: 890d362be4cc4166
@@ -39,8 +39,8 @@
   en: 86245b8830ddd665
   zh: f719507e415a4f7e
 /deepseek-ai-dsh-api-knowledge-controller/further-exploration:
-  en: 95d06e64e328f883
-  zh: 5805459a5f49f453
+  en: a6aafd26e59dcd79
+  zh: 5ea1e86a270df73b
 /deepseek-ai-dsh-api-knowledge-controller/model-experience:
   en: 19b13abbf590c16e
   zh: 0059a58fb8588af6

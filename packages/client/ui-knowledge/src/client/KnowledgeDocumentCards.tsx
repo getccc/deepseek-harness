@@ -26,14 +26,8 @@ export type KnowledgeDocumentCardsProps =
  * Show the documents this conversation answers from, one card each, where a
  * draft's attached files show.
  *
- * Read from the `knowledge` projection, so a card is the recorded scope rather
- * than whatever a panel asked for: it is a document the model is told about
- * and may search. The cards borrow the attached-file card's shape — the file's
- * kind, its title, a second line — because a member reads them the same way,
- * as what the next message is about; the second line names the knowledge base,
- * which is what the log records beside the title. They render for any Session
- * kind, because the knowledge panels open a chat narrowed to a document, and
- * that is the one way a chat carries knowledge at all.
+ * Each card reads the title and knowledge base from the Session’s recorded
+ * document scope. It also appears when reopening a document-scoped chat.
  * @param props - the composer context seat's runtime share, the plugin's face, and the locale seat.
  * @returns the cards, or null while the conversation is not narrowed to documents.
  */

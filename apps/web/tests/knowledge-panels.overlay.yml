@@ -1,14 +1,8 @@
-# Local look-at-it composition: the Team knowledge rows over the scaffold's
-# stable base, with the Control Plane provider left out — the test process
-# mounts a fixture `ctx.knowledge` instead.
+# The test supplies the knowledge provider for the Team document browser.
 - insert:
-    - id: tool-knowledge
-      name: '@deepseek-ai/dsh-tool-knowledge'
-
     - id: api-knowledge-controller
       name: '@deepseek-ai/dsh-api-knowledge-controller'
 
-- insert:
     - id: client-ui-knowledge
       name: '@deepseek-ai/dsh-client-ui-knowledge'
 

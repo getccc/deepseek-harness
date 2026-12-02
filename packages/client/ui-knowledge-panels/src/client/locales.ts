@@ -1,11 +1,8 @@
-/**
- * `knowledgePanels` namespace dictionaries: the two navigation rows, the
- * knowledge-base list with its documents, and the retrieval panel.
- */
+/** Sidebar, knowledge-base list and document preview labels. */
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
-  'bases.title': '知识库',
+  'bases.title': '知识库检索',
   'bases.subtitle': '你有权限的知识库，点击卡片查看其中的文档',
   'bases.loading': '正在读取知识库',
   'bases.empty': '当前没有你可以访问的知识库',
@@ -34,24 +31,6 @@ export const zh = {
   'preview.failed': '文档内容读取失败',
   'preview.truncated': '文档较长，这里只显示解析出的前一部分文本',
   'preview.unsupported': '这里还不能显示这种文件，可以下载后查看',
-  'search.title': '知识检索',
-  'search.hero': '在知识库中找到原文，围绕原文对话',
-  'search.scope.aria': '检索范围：{scope}',
-  'search.scope.all': '全部知识库',
-  'search.placeholder': '你想知道什么？',
-  'search.run': '检索',
-  'search.feed.loading': '正在读取文档',
-  'search.feed.failed': '文档读取失败',
-  'search.feed.empty': '检索范围内还没有文档',
-  'search.rank': '排名 {rank}',
-  'search.running': '正在检索',
-  'search.empty': '没有检索到相关内容',
-  'search.failed': '检索失败',
-  'search.summary': '相关度最高的 {documents} 篇原文',
-  'search.score': '相似度 {score}',
-  'search.passage.truncated': '（本段已截断）',
-  'search.discuss': '打开对话，基于这篇原文回答',
-  'search.discuss.failed': '无法打开讨论',
 } satisfies Record<string, string>
 
 /** The knowledgePanels namespace key union. */
@@ -68,7 +47,7 @@ export type Translate = (key: KnowledgePanelsKey, params?: Record<string, unknow
 
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
-  'bases.title': 'Knowledge',
+  'bases.title': 'Knowledge base search',
   'bases.subtitle': 'The knowledge bases you may use; open one to see its documents',
   'bases.loading': 'Reading knowledge bases',
   'bases.empty': 'You have access to no knowledge base right now',
@@ -97,22 +76,4 @@ export const en = {
   'preview.failed': 'The document could not be read',
   'preview.truncated': 'The document is long; only the beginning of its parsed text is shown',
   'preview.unsupported': 'This kind of file cannot be shown here yet; download it to read it',
-  'search.title': 'Knowledge search',
-  'search.hero': 'Find the source in your knowledge bases, then talk it through',
-  'search.scope.aria': 'Search in: {scope}',
-  'search.scope.all': 'All knowledge bases',
-  'search.placeholder': 'What do you want to know?',
-  'search.run': 'Search',
-  'search.feed.loading': 'Reading documents',
-  'search.feed.failed': 'The documents could not be read',
-  'search.feed.empty': 'No documents in this scope yet',
-  'search.rank': 'Rank {rank}',
-  'search.running': 'Searching',
-  'search.empty': 'Nothing matched',
-  'search.failed': 'Search failed',
-  'search.summary': 'The {documents} most relevant documents',
-  'search.score': 'Score {score}',
-  'search.passage.truncated': '(passage cut)',
-  'search.discuss': 'Open a conversation answered from this document',
-  'search.discuss.failed': 'The discussion could not be opened',
 } satisfies Record<KnowledgePanelsKey, string>

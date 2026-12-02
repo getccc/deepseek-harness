@@ -1,5 +1,5 @@
 ---
-description: "The Team-only knowledge Remote: the authorized directory a browser reads, the Session scope choice it records, and the retrieval a member runs for themselves."
+description: "Team Remote methods for authorized knowledge bases, document previews, ranked retrieval, and Session scope."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-api-knowledge-controller` is the Host half of every browser surface for private knowledge: what a member may search, what they chose for one Session, and the retrievals they run outside a conversation. The browser cannot reach `ctx.knowledge` itself — the service lives on the Host and its provider holds the device token — so the picker and the panels ask here. It is its own package because knowledge is Team-only: a composition without it does not mount this, where a controller tolerating an absent service would report an empty directory, which reads as "you have access to nothing".
+`dsh-api-knowledge-controller` exposes Team knowledge to clients. The document browser reads authorized knowledge bases and documents. The `/knowledge` picker reads and records the scope for one Session. Clients may also request ranked passages directly. The Host provider holds the device token and checks the member’s access.
 
 ## Table of Contents
 
@@ -29,7 +29,7 @@ Mount it in a composition that already mounts a knowledge provider; it registers
 
 ### Minimal configuration
 
-The controller needs no configuration. `searchDocuments` (default `10`) is how many distinct documents one panel retrieval ranks; a deployment that wants a longer ranking raises it here, and the provider's own document bound still applies.
+`searchDocuments` sets the number of distinct documents ranked by `search`. It defaults to `10`. The provider may impose a lower limit.
 
 ```yaml
 - name: '@deepseek-ai/dsh-knowledge-team'
@@ -81,7 +81,7 @@ Nothing here authorizes. The directory this controller offers is one the Control
 ## Further Exploration
 
 - [dsh-client-ui-knowledge](../../client/ui-knowledge/README.md) — the picker and chip this namespace answers.
-- [dsh-client-ui-knowledge-panels](../../client/ui-knowledge-panels/README.md) — the panels that read the directory and run retrievals.
+- [dsh-client-ui-knowledge-panels](../../client/ui-knowledge-panels/README.md) — the sidebar that browses the directory and previews documents.
 - [Knowledge subsystem](../../../docs/subsystems/knowledge.md) — the scope value this records.
 - [Team private knowledge Agent Note](../../../.agents/notes/proposed/feature/2026-09-01-team-private-knowledge-control-plane.md) — why the scope lives in the Session log.
 

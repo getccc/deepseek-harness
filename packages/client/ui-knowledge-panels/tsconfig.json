@@ -15,22 +15,10 @@
       "path": "../../api/remotes/tsconfig.client.json"
     },
     {
-      "path": "../../api/session-controller/tsconfig.client.json"
-    },
-    {
       "path": "../../../vendor/cordis"
     },
     {
-      "path": "../../core/session"
-    },
-    {
       "path": "../locale/tsconfig.client.json"
-    },
-    {
-      "path": "../store"
-    },
-    {
-      "path": "../ui-conversation/tsconfig.client.json"
     },
     {
       "path": "../ui-knowledge"
@@ -52,9 +40,6 @@
     },
     {
       "path": "../ui-sidebar-documentpreview/tsconfig.client.json"
-    },
-    {
-      "path": "../ui-workspace/tsconfig.client.json"
     },
     {
       "path": "../ui-slots"

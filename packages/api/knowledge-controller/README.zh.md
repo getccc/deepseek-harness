@@ -1,5 +1,5 @@
 ---
-description: "仅 Team 的知识 Remote：浏览器读取的已授权目录、它记录的会话范围选择，以及成员自行运行的检索。"
+description: "Team Remote 提供已授权知识库、文档预览、检索排名及会话范围的接口。"
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-api-knowledge-controller` 是私有知识每一个浏览器界面的 Host 那一半：成员可以检索什么、他们为某个会话选了什么，以及他们在会话之外运行的检索。浏览器自己够不到 `ctx.knowledge`——该服务位于 Host，而持有设备 Token 的是它的提供方——因此选择器和面板都来问这里。它是独立的包而不是 session controller 上的更多接口面，因为知识只属于 Team：没有知识的组合不挂载它；而一个容忍服务缺席的 controller 只能报告空目录，那读起来像「你什么权限都没有」。
+`dsh-api-knowledge-controller` 向客户端提供 Team 知识库接口。文档浏览页可读取已授权的知识库和文档，`/knowledge` 选择器可读取并记录会话的检索范围。客户端也可以直接请求按相关性排名的段落。Host 提供方持有设备 Token，并检查成员的访问权限。
 
 ## 目录
 
@@ -29,7 +29,7 @@ kind: "package-reference"
 
 ### 最小配置
 
-本 controller 不需要配置。`searchDocuments`（默认 `10`）是一次面板检索排名的不同文档数；需要更长排名的部署在这里调高它，提供方自己的文档上限仍然生效。
+`searchDocuments` 设置 `search` 返回的排名所包含的不同文档数，默认为 `10`。提供方可以设置更低的上限。
 
 ```yaml
 - name: '@deepseek-ai/dsh-knowledge-team'
@@ -81,7 +81,7 @@ kind: "package-reference"
 ## 延伸阅读
 
 - [dsh-client-ui-knowledge](../../client/ui-knowledge/README.zh.md) —— 本命名空间服务的选择器与 Chip。
-- [dsh-client-ui-knowledge-panels](../../client/ui-knowledge-panels/README.zh.md) —— 读取目录并运行检索的两个面板。
+- [dsh-client-ui-knowledge-panels](../../client/ui-knowledge-panels/README.zh.md) —— 侧边栏的知识库浏览与文档预览入口。
 - [知识子系统](../../../docs/subsystems/knowledge.zh.md) —— 本包记录的范围值。
 - [Team 私有知识 Agent Note](../../../.agents/notes/proposed/feature/2026-09-01-team-private-knowledge-control-plane.zh.md) —— 范围为何存在于会话日志中。
 

@@ -246,10 +246,7 @@
     - id: client-ui-knowledge
       name: '@deepseek-ai/dsh-client-ui-knowledge'
 
-    # The member-facing surfaces beside the conversation: the two left-navigation
-    # rows, the list of authorized knowledge bases, and the retrieval a member
-    # runs for themselves. It calls the same namespace the picker does, so it
-    # mounts after the plugin that mounts it.
+    # The sidebar document browser uses the knowledge Remote mounted by the picker.
     - id: client-ui-knowledge-panels
       name: '@deepseek-ai/dsh-client-ui-knowledge-panels'
 
@@ -300,4 +297,3 @@
     # reaching this Runner from a browser sees the sidebar unchanged.
     - id: team-desktop-update
       name: '@deepseek-ai/dsh-team-desktop-update'
-

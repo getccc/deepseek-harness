@@ -1,9 +1,4 @@
-// Keyless assembled-browser coverage for the two knowledge panels over the
-// real Host Typert Remote flow. The Control Plane is the one thing faked: a
-// fixture `ctx.knowledge` mounted in this process stands in for it, because no
-// keyless scenario can reach a real one. This is also the only tier that
-// exercises the generated Remote client, which counts declared arguments — a
-// panel call that omits a trailing optional fails here and nowhere else.
+// The assembled document browser uses the real Host Remote over an authorized fixture directory.
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
@@ -12,9 +7,7 @@ import {
   Knowledge, KnowledgeDocRef, KnowledgeRef,
   type KnowledgeBaseEntry, type KnowledgeDocumentContent, type KnowledgeDocumentPage,
   type KnowledgeDocumentRequest, type KnowledgeDocumentsRequest,
-  type KnowledgeSearchRequest, type KnowledgeSearchResult,
 } from '@deepseek-ai/dsh-knowledge'
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { pdfFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/pdf-fixture.ts'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
 import { saveFailureShot } from './support.ts'
@@ -24,20 +17,8 @@ const ANCHORS = [fileURLToPath(new URL('../../../packages/bundle/team/package.js
 
 const LINGANG = KnowledgeRef('weknora:prod:690c0727-1af5-4b7a-8465-ebd2845f2266')
 const NANCHANG = KnowledgeRef('weknora:prod:08f25606-8876-49cc-b509-70e84828db08')
-const MANUAL = KnowledgeDocRef(`${LINGANG}/doc-1`)
-const DRILL = KnowledgeDocRef(`${LINGANG}/doc-3`)
 
-/**
- * What a Control Plane would answer, as a Runner-side service.
- *
- * Fixed answers rather than a recorded transport: the snapshot harness records
- * model traffic alone, so the Control Plane is the one layer a keyless
- * scenario has to supply itself. Everything above it — the Remote, the panels,
- * the slots — is the shipped code.
- *
- * It mounts after boot, so the launch prints one best-effort warning for the
- * rows waiting on `knowledge`; they activate when this arrives.
- */
+/** Catalog, paged documents, and original files served by the test Control Plane. */
 class FixtureKnowledge extends Knowledge {
   catalog(): Promise<readonly KnowledgeBaseEntry[]> {
     return Promise.resolve([
@@ -99,38 +80,8 @@ class FixtureKnowledge extends Knowledge {
     })
   }
 
-  search(request: KnowledgeSearchRequest): Promise<KnowledgeSearchResult> {
-    return Promise.resolve({
-      query: request.query,
-      searched: [{ ref: LINGANG, displayName: '临港智慧园区知识库', description: '', kind: 'document' }],
-      passages: [
-        {
-          ref: LINGANG,
-          docRef: MANUAL,
-          title: '园区运维手册 v3',
-          text: '一级故障：接报后 30 分钟内到场，1 小时内形成处置方案。',
-          truncated: false,
-          score: 0.87,
-        },
-        {
-          ref: LINGANG,
-          docRef: MANUAL,
-          title: '园区运维手册 v3',
-          text: '值班经理需在每日 18:00 前完成交班记录。',
-          truncated: true,
-          score: 0.61,
-        },
-        {
-          ref: LINGANG,
-          docRef: DRILL,
-          title: '2026 年度应急演练实施方案',
-          text: '演练覆盖消防、电力中断、危化品泄漏三类场景。',
-          truncated: false,
-          score: 0.53,
-        },
-      ],
-      truncated: false,
-    })
+  search(): Promise<never> {
+    throw new Error('Document browsing requested a ranked search')
   }
 }
 
@@ -139,17 +90,10 @@ describe('web e2e: knowledge panels', () => {
   let browser: Browser
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
-  // Every scope any Session records, in order, with the Session that recorded
-  // it: the discussion opens a Session of its own, so the assertion cannot
-  // address one known in advance.
-  const scopes: { sessionId: string; data: unknown }[] = []
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, extraInstallAnchors: ANCHORS })
     await scaffold.ctx.plugin(FixtureKnowledge).await()
-    scaffold.ctx.on('session/event', (session, event: SessionEvent) => {
-      if (event.type === 'knowledge/scope') scopes.push({ sessionId: session.id, data: event.data })
-    })
     browser = await chromium.launch()
     page = await browser.newPage({
       viewport: { width: 1500, height: 940 },
@@ -169,10 +113,17 @@ describe('web e2e: knowledge panels', () => {
 
   it('lists the authorized knowledge bases, the documents in one, and one document', async () => {
     onTestFailed(async () => { await saveFailureShot(page, 'knowledge-panels-browse') })
-    const panels = page.getByRole('navigation', { name: '全局面板' }).getByRole('button').filter({ hasText: /\S/u })
-    await expect.poll(() => panels.allTextContents(), { timeout: 10_000 })
-      .toEqual(['定时任务', '知识库', '知识检索', '插件', '更多'])
-    await page.getByRole('button', { name: '知识库', exact: true }).click()
+    const panels = page.getByRole('navigation', { name: '全局面板' })
+    await panels.getByRole('button', { name: '知识库检索', exact: true }).click()
+    const region = page.getByRole('region', { name: '知识库检索', exact: true })
+    await region.getByRole('heading', { name: '知识库检索', level: 1 }).waitFor()
+    expect(await panels.getByRole('button', { name: '知识检索', exact: true }).count()).toBe(0)
+    await panels.getByRole('button', { name: '更多', exact: true }).click()
+    const more = page.getByRole('menu')
+    await more.waitFor()
+    expect(await more.getByRole('menuitem', { name: '知识检索', exact: true }).count()).toBe(0)
+    await page.keyboard.press('Escape')
+    await more.waitFor({ state: 'hidden' })
     await page.getByText('临港智慧园区知识库').waitFor({ timeout: 15_000 })
     await page.getByText('南昌制造基地知识库').waitFor()
     await page.getByText('你有权限的知识库，点击卡片查看其中的文档').waitFor()
@@ -226,58 +177,10 @@ describe('web e2e: knowledge panels', () => {
     await page.keyboard.press('Escape')
     await expect.poll(async () => await page.getByRole('dialog').count()).toBe(0)
 
-    // The breadcrumb is what takes a member back to the cards.
-    await page.getByRole('button', { name: '知识库', exact: true }).nth(1).click()
+    const breadcrumb = region.getByRole('navigation', { name: '当前位置' })
+    await breadcrumb.getByRole('button', { name: '知识库检索', exact: true }).click()
     await page.getByText('你有权限的知识库，点击卡片查看其中的文档').waitFor()
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
-  }, 120_000)
-
-  it('shows the documents, ranks a retrieval, and opens a result as a conversation over it', async () => {
-    onTestFailed(async () => { await saveFailureShot(page, 'knowledge-panels-search') })
-    await page.getByRole('button', { name: '知识检索', exact: true }).click()
-    // Before a search: every authorized knowledge base's documents, newest
-    // first, each with the source's own summary.
-    await page.getByText('南昌基地产线换班时的设备状态确认、异常记录与责任交接流程。').waitFor({ timeout: 15_000 })
-    const box = page.getByPlaceholder('你想知道什么？')
-    await box.fill('一级故障 响应')
-    await box.press('Enter')
-
-    // Three passages from two documents: the two sharing a document group
-    // under its better score, which is what the rank follows. The query's
-    // terms are marked inside the text.
-    await page.getByText('相关度最高的 2 篇原文').waitFor({ timeout: 15_000 })
-    await page.getByText('排名 1').waitFor()
-    await page.getByText('相似度 0.87').waitFor()
-    await page.getByText('（本段已截断）').waitFor()
-    await page.locator('mark', { hasText: '一级故障' }).first().waitFor()
-
-    await page.getByRole('button', { name: /园区运维手册 v3/u }).first().click()
-    // The retrieval panel gives way to the conversation it opened: the
-    // document sits above the composer the way an attached file does, and
-    // nothing is typed for the member.
-    await box.waitFor({ state: 'hidden', timeout: 20_000 })
-    const dock = page.getByRole('group', { name: '本次对话基于 临港智慧园区知识库 中的这些文档回答' })
-    await dock.getByText('园区运维手册 v3').waitFor({ timeout: 20_000 })
-    expect((await page.locator('[data-composer-input]').innerText()).trim()).toBe('')
-
-    // Narrowed to the result's document, recorded with the title it was chosen by.
-    const recorded = scopes.at(-1)
-    expect(recorded?.data).toEqual({
-      version: 1,
-      mode: 'selected',
-      bases: [{ ref: LINGANG, displayName: '临港智慧园区知识库', documents: [{ ref: MANUAL, title: '园区运维手册 v3' }] }],
-    })
-    // The conversation is a chat, and it can search that document: the chat
-    // composition lets knowledge search through where the deployment
-    // registers it, and the tool is offered once the scope is recorded.
-    const agent = scaffold.ctx.agents.get(recorded?.sessionId as never)
-    expect(agent === undefined ? [] : scaffold.ctx.tools.getAll(agent).map(schema => schema.name)).toContain('knowledge_search')
-
-    // Taking the document off leaves the conversation without knowledge.
-    await dock.getByRole('button', { name: '从本次对话中移除 园区运维手册 v3' }).click()
-    await expect.poll(() => scopes.at(-1)?.data).toEqual({ version: 1, mode: 'off' })
-    await dock.waitFor({ state: 'detached', timeout: 20_000 })
-    expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
 })

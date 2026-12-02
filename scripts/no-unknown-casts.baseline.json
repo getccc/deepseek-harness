@@ -559,13 +559,8 @@
   "packages/client/ui-input-trigger/tests/apply.client.spec.ts": {
     "fc590cb703f599e5bb15f23909cedddeb2a77cb2cad0d4b9b8e664a62c46f44e": 1
   },
-  "packages/client/ui-knowledge-panels/tests/browser-plugin.client.spec.ts": {
-    "eee35b4d8641824c6eaacfe03ed60d353d81d5257d1111132f34d46a7b13ef35": 1
-  },
   "packages/client/ui-knowledge-panels/tests/panels.client.spec.tsx": {
     "0228e4c57c1dc09d13c80de2e2280e231823aa2232e518d8c81885f442a8f246": 1,
-    "142408cd700ff1becbb005c2dbceed469f9de94c6b486dc960de16eaf8ce3326": 1,
-    "3dc098ff920bbfeb3f7fbfc1bf42cac623441802a57b1dd19e80818862f56c34": 1,
     "6b1e6b59c4814fb4c9011733ae4f7ae7dd9aa069f5f94c6686bb42976235d826": 1
   },
   "packages/client/ui-knowledge/tests/browser-plugin.client.spec.ts": {

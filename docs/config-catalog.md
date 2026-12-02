@@ -370,17 +370,12 @@ export interface Config {
 ## `@deepseek-ai/dsh-api-knowledge-controller`
 
 - `inject`: `agents` · `knowledge` · `typert`
-- `source`: [`packages/api/knowledge-controller/src/index.ts:121`](../packages/api/knowledge-controller/src/index.ts)
+- `source`: [`packages/api/knowledge-controller/src/index.ts:112`](../packages/api/knowledge-controller/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config for the browser-facing knowledge Remote. */
 export interface Config {
-  /**
-   * How many documents one panel retrieval ranks.
-   *
-   * A member choosing a document reads a document ranking, so the retrieval
-   * panel asks for this many distinct documents rather than for passages.
-   */
+  /** Maximum distinct documents returned by a direct search. */
   searchDocuments?: number
 }
 ```

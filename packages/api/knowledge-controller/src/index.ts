@@ -1,16 +1,7 @@
 /**
- * Host Remote owner for private knowledge: the authorized directory a browser
- * reads, the documents in one of its knowledge bases and what one of those
- * holds, the Session scope choice it records, and the retrieval a member runs
- * for themselves.
- *
- * The browser cannot reach `ctx.knowledge` directly — the knowledge service
- * lives on the Host, and its provider is what holds the device token — so the
- * `/knowledge` picker and the knowledge panels ask here instead. This is a
- * Team-only namespace: a composition without private knowledge does not mount
- * it, which is why it is its own package rather than more surface on the
- * session controller, where an absent service would have to read as an empty
- * directory.
+ * Team Remote for authorized knowledge bases, document previews, ranked retrieval,
+ * and the knowledge scope recorded for a Session. The Host provider owns the
+ * device token and checks access on each request.
  * @module @deepseek-ai/dsh-api-knowledge-controller
  */
 
@@ -119,16 +110,11 @@ function parseRequest<T>(method: string, schema: z.ZodType<T>, value: unknown): 
 
 /** Plugin config for the browser-facing knowledge Remote. */
 export interface Config {
-  /**
-   * How many documents one panel retrieval ranks.
-   *
-   * A member choosing a document reads a document ranking, so the retrieval
-   * panel asks for this many distinct documents rather than for passages.
-   */
+  /** Maximum distinct documents returned by a direct search. */
   searchDocuments?: number
 }
 
-/** How many documents a panel retrieval ranks when a deployment names no count. */
+/** Default number of distinct documents ranked by the search Remote. */
 const DEFAULT_SEARCH_DOCUMENTS = 10
 
 /** Host service backing the generated `ctx.remote.knowledge` namespace. */
@@ -139,7 +125,7 @@ export class KnowledgeController extends TypertRemoteService {
     searchDocuments: Schema.natural().min(1).default(DEFAULT_SEARCH_DOCUMENTS),
   })
 
-  /** The document count every panel retrieval asks for, as the schema resolved it. */
+  /** Configured limit on distinct documents in a search response. */
   private readonly searchDocuments: number
 
   /**
@@ -313,10 +299,8 @@ export class KnowledgeController extends TypertRemoteService {
   /**
    * Run one retrieval for the member, outside any Session.
    *
-   * The panel calling this starts no model turn and appends no Session event:
-   * nothing here reaches a model, so nothing here has to be reconstructable
-   * from a log. Authorization is untouched — the Control Plane evaluates every
-   * knowledge base this names, on this call, exactly as it does for the tool.
+   * A direct search makes no model request or Session event. The Control Plane
+   * checks the member’s access to each named knowledge base for this call.
    * @param query - the natural-language question.
    * @param mode - `all` for every currently authorized knowledge base, or `selected`.
    * @param knowledgeRefs - the chosen references, required and non-empty for `selected`.
@@ -331,9 +315,6 @@ export class KnowledgeController extends TypertRemoteService {
       : { mode: 'selected', refs: this.refsOf(request.knowledgeRefs ?? []) }
     let result
     try {
-      // A panel retrieval ranks documents, at a count the deployment sets
-      // rather than the browser: a knob nothing in the browser sets is a knob
-      // that only shows up as a wrong argument count at the generated client.
       result = await this.ctx.knowledge.search({ query: request.query, scope, maxDocuments: this.searchDocuments })
     } catch (error) {
       throw this.unavailable(error)
