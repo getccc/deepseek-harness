@@ -370,7 +370,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-api-knowledge-controller`
 
 - `inject`: `agents` · `knowledge` · `typert`
-- `source`: [`packages/api/knowledge-controller/src/index.ts:112`](../packages/api/knowledge-controller/src/index.ts)
+- `source`: [`packages/api/knowledge-controller/src/index.ts:122`](../packages/api/knowledge-controller/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config for the browser-facing knowledge Remote. */
@@ -3089,7 +3089,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-knowledge-gateway-http`
 
 - `inject`: `webServer` · `knowledgeGateway` · `deviceAuthorization`
-- `source`: [`packages/knowledge/knowledge-gateway-http/src/index.ts:73`](../packages/knowledge/knowledge-gateway-http/src/index.ts)
+- `source`: [`packages/knowledge/knowledge-gateway-http/src/index.ts:80`](../packages/knowledge/knowledge-gateway-http/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: how much of a request the endpoints read. */
@@ -3144,7 +3144,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-knowledge-team`
 
 - `inject`: `teamAccountClient`
-- `source`: [`packages/knowledge/knowledge-team/src/index.ts:61`](../packages/knowledge/knowledge-team/src/index.ts)
+- `source`: [`packages/knowledge/knowledge-team/src/index.ts:64`](../packages/knowledge/knowledge-team/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: which Control Plane this Runner belongs to. */

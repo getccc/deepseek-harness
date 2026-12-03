@@ -257,6 +257,7 @@ describe('the seam', () => {
       }])
     }
 
+    folders(): Promise<readonly string[]> { return Promise.resolve([]) }
     documents(request: KnowledgeDocumentsRequest): Promise<KnowledgeDocumentPage> {
       return Promise.resolve({
         ref: request.ref,

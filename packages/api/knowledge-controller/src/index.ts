@@ -15,6 +15,7 @@ import {
   KnowledgeError,
   parseKnowledgeDocRef,
   foldKnowledgeScope,
+  type KnowledgeDocumentsRequest,
   type KnowledgeScope,
   type KnowledgeScopeSelection,
 } from '@deepseek-ai/dsh-knowledge'
@@ -23,7 +24,7 @@ import { SessionId } from '@deepseek-ai/dsh-session'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { z } from 'zod'
 import type {
-  KnowledgeChoice, KnowledgeDocumentChoice, KnowledgeDocumentContentView, KnowledgeDocumentsView,
+  KnowledgeChoice, KnowledgeDocumentChoice, KnowledgeDocumentContentView, KnowledgeDocumentsView, KnowledgeDocumentTextView,
   KnowledgeScopeView, KnowledgeSearchView,
 } from './types.ts'
 
@@ -63,9 +64,18 @@ const chooseDocumentsRequestSchema = z.object({
   documents: z.array(z.object({ docRef: z.string().min(1), title: z.string() })).min(1),
 })
 
-const documentsRequestSchema = z.object({
-  knowledgeRef: z.string().min(1),
-  page: z.number().int().min(1).optional(),
+const baseRequestSchema = z.object({ knowledgeRef: z.string().min(1) })
+
+const pageNumber = z.number().int().min(1)
+
+const documentsRequestSchema = baseRequestSchema.extend({
+  page: pageNumber.optional(),
+})
+
+const folderDocumentsRequestSchema = baseRequestSchema.extend({
+  page: pageNumber,
+  path: z.string(),
+  keyword: z.string(),
 })
 
 // Every request names its subject and nothing else. How much may come back is
@@ -226,13 +236,46 @@ export class KnowledgeController extends TypertRemoteService {
   @Remote('documents')
   async documents(knowledgeRef: string, page?: number): Promise<KnowledgeDocumentsView> {
     const request = parseRequest('knowledge.documents', documentsRequestSchema, { knowledgeRef, page })
+    return this.listDocuments({ ref: this.refOf(request.knowledgeRef), ...(request.page === undefined ? {} : { page: request.page }) })
+  }
+
+  /**
+   * List the authorized space's folder paths, with each parent before its children.
+   * @param knowledgeRef - the knowledge base to browse.
+   * @returns slash-separated paths relative to that base.
+   */
+  @Remote('folders')
+  async folders(knowledgeRef: string): Promise<readonly string[]> {
+    const request = parseRequest('knowledge.folders', baseRequestSchema, { knowledgeRef })
     const ref = this.refOf(request.knowledgeRef)
+    try {
+      return await this.ctx.knowledge.folders(ref)
+    } catch (error) {
+      throw this.unavailable(error)
+    }
+  }
+
+  /**
+   * Read a page of the documents filed directly under a folder.
+   * @param knowledgeRef - the knowledge base containing the folder.
+   * @param path - the folder's full path within the knowledge base.
+   * @param page - the requested page, counting from one.
+   * @param keyword - a title or file name fragment, empty to list every direct document.
+   * @returns the matching documents and their pagination.
+   */
+  @Remote('folderDocuments')
+  async folderDocuments(knowledgeRef: string, path: string, page: number, keyword: string): Promise<KnowledgeDocumentsView> {
+    const request = parseRequest('knowledge.folderDocuments', folderDocumentsRequestSchema, { knowledgeRef, path, page, keyword })
+    return this.listDocuments({
+      ref: this.refOf(request.knowledgeRef), page: request.page,
+      folder: { path: request.path, ...(request.keyword === '' ? {} : { keyword: request.keyword }) },
+    })
+  }
+
+  private async listDocuments(request: KnowledgeDocumentsRequest): Promise<KnowledgeDocumentsView> {
     let result
     try {
-      result = await this.ctx.knowledge.documents({
-        ref,
-        ...(request.page === undefined ? {} : { page: request.page }),
-      })
+      result = await this.ctx.knowledge.documents(request)
     } catch (error) {
       throw this.unavailable(error)
     }
@@ -269,13 +312,10 @@ export class KnowledgeController extends TypertRemoteService {
    */
   @Remote('documentContent')
   async documentContent(docRef: string): Promise<KnowledgeDocumentContentView> {
-    const request = parseRequest('knowledge.documentContent', documentRequestSchema, { docRef })
-    if (!isKnowledgeDocRef(request.docRef)) {
-      throw new RemoteError('knowledge/not-available', 'that document is not available to this member', { knowledgeRef: request.docRef })
-    }
+    const ref = this.documentRef('knowledge.documentContent', docRef)
     let content
     try {
-      content = await this.ctx.knowledge.documentContent({ docRef: KnowledgeDocRef(request.docRef) })
+      content = await this.ctx.knowledge.documentContent({ docRef: ref })
     } catch (error) {
       throw this.unavailable(error)
     }
@@ -294,6 +334,32 @@ export class KnowledgeController extends TypertRemoteService {
         text: content.text,
         truncated: content.truncated,
       }
+  }
+
+  /**
+   * Read the source's parsed text for a document the browser cannot render from its original file.
+   * @param docRef - the governed document reference, reauthorized for this read.
+   * @returns bounded text, or null when the source has no preview text to serve.
+   */
+  @Remote('documentText')
+  async documentText(docRef: string): Promise<KnowledgeDocumentTextView | null> {
+    const ref = this.documentRef('knowledge.documentText', docRef)
+    try {
+      const answer = await this.ctx.knowledge.documentContent({ docRef: ref, maxBytes: 0 })
+      if (answer.kind !== 'text') throw new KnowledgeError('upstream-invalid', 'expected parsed document text')
+      return { text: answer.text, truncated: answer.truncated }
+    } catch (error) {
+      if (error instanceof KnowledgeError && error.reason === 'document-unavailable') return null
+      throw this.unavailable(error)
+    }
+  }
+
+  private documentRef(method: string, value: string): KnowledgeDocRef {
+    const { docRef } = parseRequest(method, documentRequestSchema, { docRef: value })
+    if (!isKnowledgeDocRef(docRef)) {
+      throw new RemoteError('knowledge/not-available', 'that document is not available to this member', { knowledgeRef: docRef })
+    }
+    return KnowledgeDocRef(docRef)
   }
 
   /**

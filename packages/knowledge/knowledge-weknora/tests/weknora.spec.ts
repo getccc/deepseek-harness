@@ -506,6 +506,41 @@ function okPage(data: readonly unknown[], total?: unknown): unknown {
   return { data, page: 1, page_size: 20, ...(total === undefined ? {} : { total }), success: true }
 }
 
+describe('folder browsing', () => {
+  it('reads nested folder paths even when the current document page has no rows', async () => {
+    const folders = [
+      { name: '设计', path: '设计', children: [{ name: '规范 & 版本', path: '设计/规范 & 版本' }] },
+      { name: '归档', path: '归档' },
+    ]
+    const mounted = await mount([{ success: true, data: { folders } }, { success: true, data: { folders: [] } }])
+    const source = mounted.ctx.knowledgeSource
+    await expect(source.listFolders(A)).resolves.toEqual(['设计', '设计/规范 & 版本', '归档'])
+    expect(mounted.calls[0]?.url).toBe(`http://127.0.0.1:8080/api/v1/knowledge-bases/${A}/knowledge/folders`)
+    await expect(source.listFolders(B)).resolves.toEqual([])
+  })
+
+  it.each([
+    undefined, [{ name: 'a', path: 'b' }], [{ name: 'a/b', path: 'a/b' }],
+    [{ name: 'a', path: 'a', children: [{ name: 'b', path: 'b' }] }],
+    [{ name: 'a', path: 'a' }, { name: 'a', path: 'a' }], [{ name: '', path: '' }], [{}],
+  ].map(folders => ({ folders })))('refuses an unreadable folder tree %#', async ({ folders }) => {
+    const mounted = await mount([{ success: true, data: { folders } }])
+    await expect(mounted.ctx.knowledgeSource.listFolders(A)).rejects.toMatchObject({ reason: 'upstream-invalid' })
+  })
+
+  it('sends a direct folder and keyword on every page, and refuses an unfiltered source answer', async () => {
+    const path = '设计/规范 & 版本'
+    const mounted = await mount([okPage([wireDocument({ folder_path: path })], 7), okPage([wireDocument()])])
+    const request = { upstreamId: A, page: 2, pageSize: 5, folder: { path, keyword: '版本+' } }
+    await expect(mounted.ctx.knowledgeSource.listDocuments(request)).resolves.toMatchObject({ total: 7 })
+    const params = new URL(mounted.calls[0]!.url).searchParams
+    expect(Object.fromEntries(params)).toEqual({ page: '2', page_size: '5', folder_path: path, keyword: '版本+' })
+    await expect(mounted.ctx.knowledgeSource.listDocuments({ ...request, folder: { path: '' } }))
+      .rejects.toMatchObject({ reason: 'upstream-invalid' })
+    expect(new URL(mounted.calls[1]!.url).searchParams.get('folder_path')).toBe('')
+  })
+})
+
 describe('listing one knowledge base’s documents', () => {
   it('asks the knowledge-base path with the page it was given, and reads the row', async () => {
     const mounted = await mount([okPage([wireDocument()], 3)])
@@ -722,6 +757,16 @@ describe('one document’s content', () => {
       text: '一级故障 30 分钟内响应。\n\n二级故障 2 小时内响应。',
       truncated: false,
     })
+  })
+
+  it('reads indexed chunks without fetching the original file for a text-only preview', async () => {
+    const mounted = await mountFile(okRecord({ file_size: 12 }), { bytes: new Uint8Array([1]) }, [{
+      data: [wireChunk(0, '设备清单')], success: true,
+    }])
+    await expect(mounted.ctx.knowledgeSource.fetchDocument({
+      upstreamDocId: 'doc-1', maxBytes: 0, maxTextChars: 1000,
+    })).resolves.toMatchObject({ kind: 'text', text: '设备清单', truncated: false })
+    expect(mounted.calls.some(call => call.url.endsWith('/preview'))).toBe(false)
   })
 
   it('falls back to text when the file arrives larger than it was declared', async () => {

@@ -24,6 +24,7 @@ import type {
   KnowledgeDocRef,
   KnowledgeDocumentContent,
   KnowledgeDocumentPage,
+  KnowledgeFolderFilter,
   KnowledgeKind,
   KnowledgeRef,
   KnowledgeScopeSelection,
@@ -150,6 +151,7 @@ export interface GovernedDocumentsRequest extends KnowledgePrincipal {
   readonly page?: number
   /** How many documents one page holds; the source's own maximum still applies. */
   readonly pageSize?: number
+  readonly folder?: KnowledgeFolderFilter
   readonly signal?: AbortSignal
 }
 
@@ -214,6 +216,15 @@ export abstract class KnowledgeGateway extends Service {
    * @returns the authorized directory, empty when the principal holds nothing.
    */
   abstract directory(principal: KnowledgePrincipal): Promise<readonly KnowledgeBaseEntry[]>
+
+  /**
+   * List folder paths under the same grant as document listings.
+   * @param principal - who is asking, from a verified token.
+   * @param ref - the knowledge base containing the folders.
+   * @param signal - aborts the source read.
+   * @returns canonical paths in parent-before-child order.
+   */
+  abstract folders(principal: KnowledgePrincipal, ref: KnowledgeRef, signal?: AbortSignal): Promise<readonly string[]>
 
   /**
    * Authorize one document listing and perform it.

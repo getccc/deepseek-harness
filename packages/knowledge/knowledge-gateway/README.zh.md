@@ -43,7 +43,7 @@ Control Plane 组合挂载一个提供方，由它注册本服务；面向 Runne
 
 ### 两类受众
 
-管理方法——`sync`、`catalogView`、`setEnabled`——接受一个组织，因为调用它们的路由已经对管理员做过授权。面向成员的方法——`directory`、`search`——接受一个从已验证 Access Token 恢复出的 `KnowledgePrincipal`，并在每次调用时逐知识库自行判定。能在请求体里指名自己主体的调用方，等于在给自己授权。
+管理方法——`sync`、`catalogView`、`setEnabled`——接受一个组织，因为调用它们的路由已经对管理员做过授权。面向成员的方法——`directory`、`folders`、`documents`、`documentContent` 和 `search`——接受一个从已验证 Access Token 恢复出的 `KnowledgePrincipal`，并在每次调用时逐知识库自行判定。能在请求体里指名自己主体的调用方，等于在给自己授权。
 
 授权绝不随 Token 缓存，因此撤销授权、停用知识库、停用成员和撤销设备都在下一次调用生效。
 

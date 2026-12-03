@@ -60,6 +60,7 @@
     "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*",
     "@deepseek-ai/dsh-client-ui-sidebar-documentpreview": "workspace:*",
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
+    "@deepseek-ai/dsh-util-text-search": "workspace:*",
     "clsx": "^2.0.0",
     "react": "^19.3.1"
   },

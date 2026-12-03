@@ -560,7 +560,6 @@
     "fc590cb703f599e5bb15f23909cedddeb2a77cb2cad0d4b9b8e664a62c46f44e": 1
   },
   "packages/client/ui-knowledge-panels/tests/panels.client.spec.tsx": {
-    "0228e4c57c1dc09d13c80de2e2280e231823aa2232e518d8c81885f442a8f246": 1,
     "6b1e6b59c4814fb4c9011733ae4f7ae7dd9aa069f5f94c6686bb42976235d826": 1
   },
   "packages/client/ui-knowledge/tests/browser-plugin.client.spec.ts": {

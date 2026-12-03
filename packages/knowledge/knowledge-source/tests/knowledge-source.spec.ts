@@ -37,6 +37,10 @@ class StubSource extends KnowledgeSource {
     }])
   }
 
+  listFolders(): Promise<readonly string[]> {
+    return Promise.resolve([])
+  }
+
   listDocuments(request: UpstreamDocumentsRequest): Promise<UpstreamDocumentPage> {
     return Promise.resolve({
       documents: [{

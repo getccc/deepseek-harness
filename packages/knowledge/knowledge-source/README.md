@@ -49,7 +49,11 @@ The seam has no configuration. A provider row supplies whatever a deployment var
 
 `search` receives an explicit, already-authorized set of upstream ids and must never widen it. An empty set is not a request for everything: a provider that treated it as one would search whatever its own configuration pointed at, which is the single way a request could reach a knowledge base nobody authorized.
 
+`listFolders(upstreamId)` returns slash-separated folder paths with parents before children. When `listDocuments` receives a folder filter, return only its direct documents and apply its optional title or file name keyword before pagination. The total counts the matching documents.
+
 `listDocuments` receives one authorized upstream id and a page, and owes the gateway one more promise: every `upstreamDocId` it answers fits the governed document reference — within `KNOWLEDGE_DOC_ID_MAX_LENGTH`, over the reference alphabet — and a row with anything else is refused as `upstream-invalid`. That is what lets the gateway mint a reference from one without a second guard. A total it cannot read is reported as absent rather than as zero, because a reader must not be told the list ends where it does not.
+
+With `maxBytes: 0`, `fetchDocument` reads only the source’s parsed text up to `maxTextChars`. It reports `document-unavailable` if no text is available.
 
 Failures are raised as `KnowledgeError` with `upstream-unavailable` or `upstream-invalid`. A provider never raises an authorization reason — it does not know who is asking, which is the point.
 

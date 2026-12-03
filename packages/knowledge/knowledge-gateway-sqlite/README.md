@@ -50,6 +50,8 @@ Concurrent callers join the reconciliation already in flight rather than racing 
 
 ### Authorization
 
+Folder paths and folder-filtered documents require the base’s current `knowledge.search` grant. Both reads record a `knowledge.document.list` audit with the resource, outcome and number of returned items.
+
 An application call that cannot read a knowledge base records the denied search, document list or document read under the application's service identity. The refusal occurs before the source receives the query or document reference.
 
 Every member-facing call evaluates `knowledge.search` per knowledge base, freshly. `all` expands to what the principal currently holds; `selected` authorizes each named reference and refuses the whole request on the first failure. An unknown reference and an unauthorized one produce the same refusal, so a member holding nothing cannot learn that a knowledge base exists.

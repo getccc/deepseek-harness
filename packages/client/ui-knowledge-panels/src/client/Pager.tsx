@@ -1,7 +1,7 @@
 /** The document list's pager: the total, the previous and next controls, and the pages between them. */
 
 import clsx from 'clsx'
-import { IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Translate } from './locales.ts'
 import { pageCount, pageItems, type PageItem } from './paging.ts'
 import css from './panels.module.css'
@@ -40,38 +40,44 @@ export function Pager({ page, pageSize, total, shown, go, t }: PagerProps) {
   return (
     <nav className={css.pager} aria-label={t('docs.pager')}>
       {total !== undefined && <span className={css.pagerTotal}>{t('docs.count', { total })}</span>}
-      <button
-        type="button"
-        className={css.pagerStep}
-        aria-label={t('docs.prev')}
-        disabled={page <= 1}
-        onClick={() => { go(page - 1) }}
-      >
-        <IconChevronLeftOutlineRegular size={14} />
-      </button>
-      {items.map(item => item.kind === 'gap'
-        ? <span key={item.key} className={css.pagerGap} aria-hidden="true">…</span>
-        : (
+      <div className={css.pagerControls}>
+        <Tooltip label={t('docs.prev')} side="top" portal>
           <button
-            key={item.page}
             type="button"
-            className={clsx(css.pagerPage, item.page === page && css.pagerPageOn)}
-            aria-label={t('docs.page', { page: item.page })}
-            aria-current={item.page === page ? 'page' : undefined}
-            onClick={() => { if (item.page !== page) go(item.page) }}
+            className={css.pagerStep}
+            aria-label={t('docs.prev')}
+            disabled={page <= 1}
+            onClick={() => { go(page - 1) }}
           >
-            {item.page}
+            <IconChevronLeftOutlineRegular size={14} />
           </button>
-        ))}
-      <button
-        type="button"
-        className={css.pagerStep}
-        aria-label={t('docs.next')}
-        disabled={!more}
-        onClick={() => { go(page + 1) }}
-      >
-        <IconChevronRightOutlineRegular size={14} />
-      </button>
+        </Tooltip>
+        {items.map(item => item.kind === 'gap'
+          ? <span key={item.key} className={css.pagerGap} aria-hidden="true">…</span>
+          : (
+            <button
+              key={item.page}
+              type="button"
+              className={clsx(css.pagerPage, item.page === page && css.pagerPageOn)}
+              aria-label={t('docs.page', { page: item.page })}
+              aria-current={item.page === page ? 'page' : undefined}
+              onClick={() => { if (item.page !== page) go(item.page) }}
+            >
+              {item.page}
+            </button>
+          ))}
+        <Tooltip label={t('docs.next')} side="top" portal>
+          <button
+            type="button"
+            className={css.pagerStep}
+            aria-label={t('docs.next')}
+            disabled={!more}
+            onClick={() => { go(page + 1) }}
+          >
+            <IconChevronRightOutlineRegular size={14} />
+          </button>
+        </Tooltip>
+      </div>
     </nav>
   )
 }

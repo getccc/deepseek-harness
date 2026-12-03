@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-knowledge`（`ctx.knowledge`）是 Team Runner 向其索取已登录成员可触达的私有公司知识的接缝。它定义四个操作——读取经授权的目录、列出某个知识库中的文档、读取某一份文档、搜索段落——外加两个受治理引用、`knowledge/scope` Session 事件与封闭的失败集合。它不发起任何网络调用：由挂载的提供方发起，而在 Team Edition 中该提供方转发给对每个操作进行授权的 Control Plane。没有任何操作命名源或传递上游 id，因此仅凭这个服务触达不了任何东西。
+使用 `ctx.knowledge` 可浏览已授权的知识库和文件夹、读取文档，或检索相关片段。调用方通过受治理的引用指定知识库或文档，也可在 `knowledge/scope` 事件中记录会话的选择。Team 提供方将每次操作转发给控制面进行授权，失败时通过 `KnowledgeError` 返回带类型的原因。
 
 ## 目录
 
@@ -83,7 +83,7 @@ kind: "package-reference"
 
 ### 数据模型
 
-`KnowledgeBaseEntry` 是主体可以检索的东西，以可读方式命名。`KnowledgeDocument` 是其中的一份文档，携带它的受治理引用、源对该文件所持有的信息，以及一个 `KnowledgeDocumentState`——`ready`、`processing` 或 `unavailable`——即把源自己的解析与启用用词，读成成员可以据此行动的三件事。`KnowledgeDocumentContent` 是一份文档所持有的内容，并说明它是两者中的哪一个：原始文件，或者在调用方无法接受该文件时代替它的源解析文本。字节从不是部分的——装不下的文档会改为以文本作答，因此半个文件永远不会到达一个会把它当作完整文件来绘制的渲染器。`KnowledgePassage` 携带产生它的引用，因此转录可以在不做第二次查找的情况下标注出处。`KnowledgeScope` 是版本化的可区分联合；其 `selected` 分支在每个引用旁记录一个显示名称，在选择的那一刻快照下来，因为模型可见的名字必须能从日志重建。命名单个知识库的范围还可以携带会话被收窄到的那些文档——这是一个可选字段而不是独立的 mode，因为联合类型变更会要求升 Session 格式版本，而新增可选属性属于 same-version（[记录](../../../docs/persistence-changes/2026-09-16-knowledge-scope-documents.zh.md)）。它的代价是早于该字段的构建：恢复这样的会话时，它会检索整个知识库——比成员所选更宽，绝不会更窄。
+`KnowledgeBaseEntry` 是主体可以检索的东西，以可读方式命名。`KnowledgeDocument` 是其中的一份文档，携带它的受治理引用、源对该文件所持有的信息，以及一个 `KnowledgeDocumentState`——`ready`、`processing` 或 `unavailable`——即把源自己的解析与启用用词，读成成员可以据此行动的三件事。`KnowledgeDocumentContent` 是一份文档所持有的内容，并说明它是两者中的哪一个：原始文件，或者在调用方无法接受该文件时代替它的源解析文本。将 `maxBytes` 设为零可只读取解析文本。字节从不是部分的——装不下的文档会改为以文本作答，因此半个文件永远不会到达一个会把它当作完整文件来绘制的渲染器。`KnowledgePassage` 携带产生它的引用，因此转录可以在不做第二次查找的情况下标注出处。`KnowledgeScope` 是版本化的可区分联合；其 `selected` 分支在每个引用旁记录一个显示名称，在选择的那一刻快照下来，因为模型可见的名字必须能从日志重建。命名单个知识库的范围还可以携带会话被收窄到的那些文档——这是一个可选字段而不是独立的 mode，因为联合类型变更会要求升 Session 格式版本，而新增可选属性属于 same-version（[记录](../../../docs/persistence-changes/2026-09-16-knowledge-scope-documents.zh.md)）。它的代价是早于该字段的构建：恢复这样的会话时，它会检索整个知识库——比成员所选更宽，绝不会更窄。
 
 <a id="further-exploration"></a>
 ## 延伸阅读

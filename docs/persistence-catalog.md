@@ -4418,7 +4418,7 @@ Array of [`JsonValue`](#persistence-type-sha256-c592ce75aab73fcab19c1d7845684c72
 
 SHA-256: `d9aa58ff3ab5a1549c1bfcd11c4983ef276bf983791e234b9fba6abb4a7436d8`
 
-Sources: [`packages/knowledge/knowledge/src/types.ts:205`](../packages/knowledge/knowledge/src/types.ts)
+Sources: [`packages/knowledge/knowledge/src/types.ts:215`](../packages/knowledge/knowledge/src/types.ts)
 
 One of:
 
@@ -4436,7 +4436,7 @@ One of:
 
 SHA-256: `736c9eedeafb1faf3dc222b6d69a832ec3a9ece71e2c4d9546646fc9c191de85`
 
-Sources: [`packages/knowledge/knowledge/src/types.ts:155`](../packages/knowledge/knowledge/src/types.ts)
+Sources: [`packages/knowledge/knowledge/src/types.ts:165`](../packages/knowledge/knowledge/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -4462,7 +4462,7 @@ Array of [`KnowledgeScopeBase`](#persistence-type-sha256-736c9eedeafb1faf3dc222b
 
 SHA-256: `567e79d4c5a8587823dafedd0a3adce55fabcb761636531c709c6370b15fc374`
 
-Sources: [`packages/knowledge/knowledge/src/types.ts:187`](../packages/knowledge/knowledge/src/types.ts)
+Sources: [`packages/knowledge/knowledge/src/types.ts:197`](../packages/knowledge/knowledge/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -6636,7 +6636,7 @@ Sources: [`packages/core/session/src/types.ts:381`](../packages/core/session/src
 
 SHA-256: `48371635db47164f63fd42a07e5d2e1c7bc3be156c03bf7289eac1150932f553`
 
-Sources: [`packages/knowledge/knowledge/src/types.ts:208`](../packages/knowledge/knowledge/src/types.ts)
+Sources: [`packages/knowledge/knowledge/src/types.ts:218`](../packages/knowledge/knowledge/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -9044,7 +9044,7 @@ Sources: [`packages/sandbox/sandbox-policy/src/session-mode.ts:33`](../packages/
 
 SHA-256: `911cb8dc287709be3e9be4d9e8bee3f62758eca0bdce19b9894c436f5fea7d5f`
 
-Sources: [`packages/knowledge/knowledge/src/types.ts:207`](../packages/knowledge/knowledge/src/types.ts)
+Sources: [`packages/knowledge/knowledge/src/types.ts:217`](../packages/knowledge/knowledge/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -9057,7 +9057,7 @@ Sources: [`packages/knowledge/knowledge/src/types.ts:207`](../packages/knowledge
 
 SHA-256: `ac44e4667f7f878b329a55172d9619994b18e891428860b8fd2e530fc2490a9c`
 
-Sources: [`packages/bi/bi/src/types.ts:181`](../packages/bi/bi/src/types.ts) · [`packages/gmo/gmo/src/types.ts:273`](../packages/gmo/gmo/src/types.ts) · [`packages/knowledge/knowledge/src/types.ts:206`](../packages/knowledge/knowledge/src/types.ts)
+Sources: [`packages/bi/bi/src/types.ts:181`](../packages/bi/bi/src/types.ts) · [`packages/gmo/gmo/src/types.ts:273`](../packages/gmo/gmo/src/types.ts) · [`packages/knowledge/knowledge/src/types.ts:216`](../packages/knowledge/knowledge/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|

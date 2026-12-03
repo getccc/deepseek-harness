@@ -1,8 +1,8 @@
-/** Titles and dates for knowledge-base document cards. */
+/** Document titles and dates for the knowledge browser. */
 import type { KnowledgeDocumentView } from '@deepseek-ai/dsh-api-knowledge-controller/types'
 
 /**
- * What a document card calls a document.
+ * Select the document's display title.
  * @param document - the document as the listing answered it.
  * @returns its title, or its file name when the source holds no title.
  */

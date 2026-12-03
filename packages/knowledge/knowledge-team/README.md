@@ -45,6 +45,8 @@ Mount it after `dsh-team-account-client`, which owns the device credential this 
 
 `controlPlaneUrl` has no default and the row fails to load without it. A Runner that guessed which company it belongs to would ask a stranger what its member may read. The desktop installer's generated profile patch writes it here and into every other row that needs it, from one deployment fact.
 
+Folder paths, folder-filtered pages and parsed-text-only reads (`maxBytes: 0`) use knowledge protocol version 4. Whole-base listings use version 2 and original-file reads use version 3.
+
 ### The token is read per call
 
 The account client refreshes the device access token, so a cached one would be the stale copy. That is the same reason no knowledge credential comes here at all: the only thing this process holds is a short-lived proof of who is signed in.

@@ -22,6 +22,7 @@ import {
   isKnowledgeRef,
   parseKnowledgeDocRef,
   type KnowledgeFailureReason,
+  type KnowledgeFolderFilter,
   type KnowledgeScopeSelection,
 } from '@deepseek-ai/dsh-knowledge'
 import type {} from '@deepseek-ai/dsh-knowledge-gateway'
@@ -34,8 +35,11 @@ import {
 } from '@deepseek-ai/dsh-team-governed-wire'
 import {
   KNOWLEDGE_CATALOG_PATH,
+  KNOWLEDGE_FOLDERS_PATH,
+  KNOWLEDGE_FOLDERS_VERSION,
   KNOWLEDGE_DOCUMENTS_PATH,
   KNOWLEDGE_DOCUMENT_PATH,
+  KNOWLEDGE_DOCUMENT_TEXT_VERSION,
   KNOWLEDGE_PROTOCOL_VERSION,
   KNOWLEDGE_SEARCH_PATH,
   MINIMUM_KNOWLEDGE_PROTOCOL_VERSION,
@@ -46,9 +50,12 @@ export {
   ACCESS_TOKEN_HEADER,
   KNOWLEDGE_CATALOG_PATH,
   KNOWLEDGE_CATALOG_VERSION,
+  KNOWLEDGE_FOLDERS_PATH,
+  KNOWLEDGE_FOLDERS_VERSION,
   KNOWLEDGE_DOCUMENTS_PATH,
   KNOWLEDGE_DOCUMENTS_VERSION,
   KNOWLEDGE_DOCUMENT_PATH,
+  KNOWLEDGE_DOCUMENT_TEXT_VERSION,
   KNOWLEDGE_DOCUMENT_VERSION,
   KNOWLEDGE_PROTOCOL_VERSION,
   KNOWLEDGE_SEARCH_DOCUMENTS_VERSION,
@@ -150,6 +157,14 @@ function readDocumentScope(record: Record<string, unknown>): KnowledgeScopeSelec
   return { mode: 'documents', ref: KnowledgeRef(ref), docRefs: parsed }
 }
 
+/** Decode an optional folder filter without widening an invalid one to a whole-base listing. */
+function readFolder(value: unknown): KnowledgeFolderFilter | 'invalid' | undefined {
+  if (value === undefined) return undefined
+  if (typeof value !== 'object' || value === null || !('path' in value) || typeof value.path !== 'string') return 'invalid'
+  if (!('keyword' in value)) return { path: value.path }
+  return typeof value.keyword === 'string' ? { path: value.path, keyword: value.keyword } : 'invalid'
+}
+
 /**
  * Register the Runner-facing knowledge endpoints.
  * @param ctx - Host plugin context carrying the web server, the gateway, and device authorization.
@@ -174,6 +189,17 @@ export function apply(ctx: Context, config: Config): void {
     handler: serve(opened => async () => ({ entries: await ctx.knowledgeGateway.directory(opened.principal) })),
   }
 
+  const folders: WebRoute = {
+    kind: 'exact',
+    path: KNOWLEDGE_FOLDERS_PATH,
+    auth: 'anonymous',
+    handler: serve((opened) => {
+      const ref = opened.body['ref']
+      if (typeof ref !== 'string' || !isKnowledgeRef(ref)) return undefined
+      return async () => ({ folders: await ctx.knowledgeGateway.folders(opened.principal, KnowledgeRef(ref)) })
+    }),
+  }
+
   const documents: WebRoute = {
     kind: 'exact',
     path: KNOWLEDGE_DOCUMENTS_PATH,
@@ -183,11 +209,14 @@ export function apply(ctx: Context, config: Config): void {
       const page = readCount(opened.body['page'])
       const pageSize = readCount(opened.body['pageSize'])
       if (typeof ref !== 'string' || !isKnowledgeRef(ref) || page === 'invalid' || pageSize === 'invalid') return undefined
+      const folder = readFolder(opened.body['folder'])
+      if (folder === 'invalid' || (folder && Number(opened.body['protocolVersion']) < KNOWLEDGE_FOLDERS_VERSION)) return undefined
       return () => ctx.knowledgeGateway.documents({
         ...opened.principal,
         ref: KnowledgeRef(ref),
         ...(page === undefined ? {} : { page }),
         ...(pageSize === undefined ? {} : { pageSize }),
+        ...(folder === undefined ? {} : { folder }),
       })
     }),
   }
@@ -198,7 +227,8 @@ export function apply(ctx: Context, config: Config): void {
     auth: 'anonymous',
     handler: serve((opened) => {
       const docRef = opened.body['docRef']
-      const maxBytes = readCount(opened.body['maxBytes'])
+      const limit = opened.body['maxBytes']
+      const maxBytes = limit === 0 && Number(opened.body['protocolVersion']) >= KNOWLEDGE_DOCUMENT_TEXT_VERSION ? 0 : readCount(limit)
       if (typeof docRef !== 'string' || !isKnowledgeDocRef(docRef) || maxBytes === 'invalid') return undefined
       return async () => {
         const content = await ctx.knowledgeGateway.documentContent({
@@ -242,6 +272,7 @@ export function apply(ctx: Context, config: Config): void {
   }
 
   ctx.effect(() => ctx.webServer.register(catalog), 'knowledge-gateway-http: catalog route')
+  ctx.effect(() => ctx.webServer.register(folders), 'knowledge-gateway-http: folders route')
   ctx.effect(() => ctx.webServer.register(documents), 'knowledge-gateway-http: documents route')
   ctx.effect(() => ctx.webServer.register(document), 'knowledge-gateway-http: document content route')
   ctx.effect(() => ctx.webServer.register(search), 'knowledge-gateway-http: search route')

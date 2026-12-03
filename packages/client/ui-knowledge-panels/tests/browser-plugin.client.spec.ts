@@ -13,8 +13,11 @@ const REF_A = 'weknora:prod:690c0727-1af5-4b7a-8465-ebd2845f2266'
 /** One knowledge call, as the Remote received it. */
 type Recorded =
   | { call: 'directory' }
+  | { call: 'folders'; knowledgeRef: string }
+  | { call: 'folderDocuments'; knowledgeRef: string; path: string; page: number; keyword: string }
   | { call: 'documents'; knowledgeRef: string; page?: number }
-  | { call: 'documentContent'; docRef: string }
+  | { call: 'documentContent' | 'documentText'; docRef: string }
+  | { call: 'search'; query: string; mode: string; refs: string[] }
 
 /** Boot the plugin over a scripted knowledge Remote. */
 async function bench(declareSeats = true) {
@@ -29,9 +32,25 @@ async function bench(declareSeats = true) {
       recorded.push({ call: 'directory' })
       return answer([{ knowledgeRef: REF_A, displayName: '临港知识库', description: '现场运维资料' }])
     },
+    folders: (knowledgeRef: string) => {
+      recorded.push({ call: 'folders', knowledgeRef })
+      return answer(['运维资料'])
+    },
+    folderDocuments: (knowledgeRef: string, path: string, page: number, keyword: string) => {
+      recorded.push({ call: 'folderDocuments', knowledgeRef, path, page, keyword })
+      return answer({ knowledgeRef, documents: [], page, pageSize: 20, total: 0 })
+    },
     documents: (knowledgeRef: string, page?: number) => {
       recorded.push({ call: 'documents', knowledgeRef, ...(page === undefined ? {} : { page }) })
       return answer({ knowledgeRef, documents: [], page: page ?? 1, pageSize: 20, total: 0 })
+    },
+    search: (query: string, mode: string, refs: string[]) => {
+      recorded.push({ call: 'search', query, mode, refs })
+      return answer({ query, searched: [], passages: [], truncated: false })
+    },
+    documentText: (docRef: string) => {
+      recorded.push({ call: 'documentText', docRef })
+      return answer({ text: '交接流程', truncated: false })
     },
     documentContent: (docRef: string) => {
       recorded.push({ call: 'documentContent', docRef })
@@ -114,6 +133,18 @@ describe('ui-knowledge-panels browser apply', () => {
     expect(b.slots.entries('document.view')).toHaveLength(0)
   })
 
+  it('reads a space’s folders and a page within a named folder through the Remote', async () => {
+    const b = await bench()
+    const face = faceOf(b)
+    await expect(face.folders(REF_A)).resolves.toEqual(['运维资料'])
+    await expect(face.folderDocuments(REF_A, '运维资料', 2, '手册')).resolves.toMatchObject({ page: 2 })
+    expect(b.recorded).toEqual([
+      { call: 'folders', knowledgeRef: REF_A },
+      { call: 'folderDocuments', knowledgeRef: REF_A, path: '运维资料', page: 2, keyword: '手册' },
+    ])
+    await b.fiber.dispose()
+  })
+
   it('reads the directory through the Remote and folds a refusal into a rejection', async () => {
     const b = await bench()
     const face = faceOf(b)
@@ -136,11 +167,24 @@ describe('ui-knowledge-panels browser apply', () => {
     await b.fiber.dispose()
   })
 
+  it('scopes each submitted search to the active base and reports refusals', async () => {
+    const b = await bench()
+    const face = faceOf(b)
+    await expect(face.search(REF_A, '消防')).resolves.toMatchObject({ query: '消防' })
+    expect(b.recorded).toEqual([{ call: 'search', query: '消防', mode: 'selected', refs: [REF_A] }])
+    b.refuseNext('access changed')
+    await expect(face.search(REF_A, '消防')).rejects.toThrow('access changed (knowledge/unavailable)')
+    await b.fiber.dispose()
+  })
+
   it('reads one document\u2019s content through the Remote', async () => {
     const b = await bench()
     const face = faceOf(b)
     await expect(face.content(`${REF_A}/doc-1`)).resolves.toMatchObject({ kind: 'text' })
-    expect(b.recorded).toEqual([{ call: 'documentContent', docRef: `${REF_A}/doc-1` }])
+    await expect(face.parsedText!(`${REF_A}/doc-1`)).resolves.toEqual({ text: '交接流程', truncated: false })
+    expect(b.recorded).toEqual([
+      { call: 'documentContent', docRef: `${REF_A}/doc-1` }, { call: 'documentText', docRef: `${REF_A}/doc-1` },
+    ])
     b.refuseNext('that document is not available')
     await expect(face.content(`${REF_A}/doc-1`))
       .rejects.toThrow('that document is not available (knowledge/unavailable)')

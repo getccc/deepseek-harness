@@ -1,0 +1,8 @@
+- dialog "产线交接规范":
+  - heading "产线交接规范" [level=2]
+  - button "复制内容"
+  - button "下载原文件"
+  - button "关闭"
+  - article:
+    - paragraph: 解析正文
+    - text: Office preview ready

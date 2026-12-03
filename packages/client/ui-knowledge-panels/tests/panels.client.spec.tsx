@@ -2,10 +2,10 @@
 /** Directory navigation, pagination, and document preview interactions. */
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import type {
-  KnowledgeChoice, KnowledgeDocumentContentView, KnowledgeDocumentView, KnowledgeDocumentsView,
+  KnowledgeChoice, KnowledgeDocumentContentView, KnowledgeDocumentView, KnowledgeDocumentsView, KnowledgeSearchView,
 } from '@deepseek-ai/dsh-api-knowledge-controller/types'
 import type { DocumentViewOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
 import { KnowledgeBasesGlyph } from '../src/client/Glyphs.tsx'
@@ -32,7 +32,7 @@ function document(patch: Partial<KnowledgeDocumentView> = {}): KnowledgeDocument
     docRef: `${REF_A}/doc-1`,
     knowledgeRef: REF_A,
     title: '运维手册',
-    description: '',
+    description: '园区设备的检修与保养',
     fileName: '运维手册.pdf',
     fileType: 'pdf',
     byteSize: 20480,
@@ -68,27 +68,29 @@ function renderBases(
   documents: (knowledgeRef: string, page: number) => Promise<KnowledgeDocumentsView> = () => Promise.resolve(documentPage()),
   content: (docRef: string) => Promise<KnowledgeDocumentContentView> = () => Promise.resolve(textContent()),
   renderSlotChain: KnowledgeBasesPanelProps['renderSlotChain'] = unclaimed,
+  search: KnowledgeBasesPanelProps['search'] = (_ref, query) => Promise.resolve({ query, searched: BASES, passages: [], truncated: false }),
+  folderReads: Pick<KnowledgeBasesPanelProps, 'folders' | 'folderDocuments'> = {
+    folders: () => Promise.resolve([]), folderDocuments: () => Promise.resolve(documentPage()),
+  },
+  parsedText?: KnowledgeBasesPanelProps['parsedText'],
 ) {
   const listed = vi.fn(documents)
   const read = vi.fn(content)
-  const props = { directory, documents: listed, content: read, renderSlotChain, t } as unknown as KnowledgeBasesPanelProps
+  const props = {
+    directory, ...folderReads, parsedText, documents: listed, content: read, search, renderSlotChain, t,
+  } as KnowledgeBasesPanelProps
   return { documents: listed, content: read, view: render(<KnowledgeBasesPanel {...props} />) }
 }
 
-/** Open the first knowledge base's card, which is what loads its documents. */
-async function choose(name = '临港知识库'): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: new RegExp(name, 'u') }))
+/** Switch knowledge bases in the directory. */
+async function choose(name: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name }))
 }
 
 /** The number on the page button the pager marks as open. */
 function currentPage(): string | null {
   // `window.document`: this file's `document` is the fixture builder above.
   return window.document.querySelector('[aria-current="page"]')?.textContent ?? null
-}
-
-/** Take the breadcrumb back up to the knowledge-base cards. */
-async function back(): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: '知识库检索' }))
 }
 
 /** The two ways a pending directory read finishes, held for a test to fire late. */
@@ -115,8 +117,8 @@ const settled = () => new Promise(resolve => setTimeout(resolve, 0))
 describe('the knowledge-base list', () => {
   it('says it is reading, then names every authorized knowledge base', async () => {
     renderBases(() => Promise.resolve(BASES))
-    expect(screen.getByText('正在读取知识库')).toBeTruthy()
-    expect(await screen.findByText('临港知识库')).toBeTruthy()
+    expect(screen.getByRole('status', { name: '正在读取知识库' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: '临港知识库' })).toBeTruthy()
     expect(screen.getByText('现场运维资料')).toBeTruthy()
     // A knowledge base whose upstream carries no description shows none.
     expect(screen.getByText('南昌知识库')).toBeTruthy()
@@ -124,13 +126,12 @@ describe('the knowledge-base list', () => {
     // count and the day the source created it.
     expect(screen.getByText('7 篇文档')).toBeTruthy()
     expect(screen.getByText('创建于 2025-09-03')).toBeTruthy()
-    // The card is the only control: opening the knowledge base is the gesture.
-    expect(screen.queryByRole('button', { name: '检索这个知识库' })).toBeNull()
+    expect(screen.getByRole('button', { name: '临港知识库' }).getAttribute('aria-current')).toBe('true')
   })
 
-  it('leaves the footer out for a knowledge base the Control Plane reports neither fact for', async () => {
+  it('omits unreported catalog counts and creation dates', async () => {
     renderBases(() => Promise.resolve([{ knowledgeRef: REF_B, displayName: '南昌知识库', description: '' }]))
-    expect(await screen.findByText('南昌知识库')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: '南昌知识库' })).toBeTruthy()
     expect(screen.queryByText(/篇文档/u)).toBeNull()
     expect(screen.queryByText(/创建于/u)).toBeNull()
   })
@@ -151,7 +152,7 @@ describe('the knowledge-base list', () => {
     })
     renderBases(directory)
     fireEvent.click(await screen.findByRole('button', { name: '重试' }))
-    expect(await screen.findByText('临港知识库')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: '临港知识库' })).toBeTruthy()
     expect(directory).toHaveBeenCalledTimes(2)
   })
 
@@ -180,56 +181,113 @@ describe('the navigation row', () => {
   })
 })
 
+describe('browsing folders in the selected space', () => {
+  it('uses the full path on every folder page and resets both filter and page on navigation', async () => {
+    const folders = vi.fn<KnowledgeBasesPanelProps['folders']>(ref => Promise.resolve(
+      ref === REF_A ? ['产品', '产品/规范', '研发', '研发/规范'] : ['产线'],
+    ))
+    const folderDocuments = vi.fn<KnowledgeBasesPanelProps['folderDocuments']>((_ref, path, page, keyword) =>
+      Promise.resolve(documentPage({
+        page, pageSize: 1, total: keyword === '' ? 4 : 0,
+        documents: keyword === '' ? [document({ title: `${path} 第${String(page)}册` })] : [],
+      })))
+    const panel = renderBases(() => Promise.resolve(BASES), undefined, undefined, undefined, undefined, { folders, folderDocuments })
+    await choose('产品/规范')
+    await choose('下一页')
+    expect(await screen.findByRole('button', { name: '产品/规范 第2册' })).toBeTruthy()
+    const query = screen.getByRole('searchbox', { name: '标题或文件名' })
+    fireEvent.change(query, { target: { value: '找不到' } })
+    await choose('搜索')
+    expect(await screen.findByText('没有找到匹配的内容')).toBeTruthy()
+    expect(folderDocuments).toHaveBeenLastCalledWith(REF_A, '产品/规范', 1, '找不到')
+    fireEvent.change(query, { target: { value: '' } })
+    expect(await screen.findByRole('button', { name: '产品/规范 第1册' })).toBeTruthy()
+    const filter = screen.getByRole('searchbox', { name: '搜索文件夹' })
+    fireEvent.change(filter, { target: { value: '规范' } })
+    const nav = within(screen.getByRole('navigation', { name: '文件夹' }))
+    expect(nav.getByText('研发/规范')).toBeTruthy()
+    expect(nav.queryByRole('button', { name: '产品' })).toBeNull()
+    await choose('研发/规范')
+    expect(await screen.findByRole('button', { name: '研发/规范 第1册' })).toBeTruthy()
+    fireEvent.change(filter, { target: { value: '其他' } })
+    expect(nav.getByText('没有匹配的文件夹')).toBeTruthy()
+    await choose('全部文档')
+    expect(await screen.findByRole('searchbox', { name: '标题或内容' })).toBeTruthy()
+    await choose('南昌知识库')
+    expect(await screen.findByRole('button', { name: '产线' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '研发/规范' })).toBeNull()
+    expect(folders.mock.calls).toEqual([[REF_A], [REF_B]])
+    expect(panel.documents).toHaveBeenLastCalledWith(REF_B, 1)
+  })
+
+  it('keeps all documents available while retrying a failed tree and while a folder is empty', async () => {
+    const folders = vi.fn<KnowledgeBasesPanelProps['folders']>()
+      .mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue(['归档'])
+    const folderDocuments = vi.fn<KnowledgeBasesPanelProps['folderDocuments']>()
+      .mockResolvedValue(documentPage({ documents: [], total: 0 }))
+    renderBases(() => Promise.resolve(BASES), undefined, undefined, undefined, undefined, { folders, folderDocuments })
+    expect(await screen.findByText('文件夹读取失败')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '运维手册' })).toBeTruthy()
+    await choose('重试')
+    await choose('归档')
+    expect(await screen.findByText('这个文件夹里没有文档')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '运维手册' })).toBeNull()
+  })
+
+  it('ignores a late folder directory and a late page after switching spaces', async () => {
+    const tree = Promise.withResolvers<readonly string[]>()
+    const page = Promise.withResolvers<KnowledgeDocumentsView>()
+    const folders = vi.fn<KnowledgeBasesPanelProps['folders']>().mockResolvedValueOnce(['档案'])
+      .mockReturnValueOnce(tree.promise).mockResolvedValueOnce(['新目录'])
+    renderBases(() => Promise.resolve(BASES), undefined, undefined, undefined, undefined, {
+      folders, folderDocuments: () => page.promise,
+    })
+    await choose('档案')
+    await choose('南昌知识库')
+    await choose('临港知识库')
+    tree.resolve(['旧空间目录'])
+    page.resolve(documentPage({ documents: [document({ title: '旧目录文档' })] }))
+    await screen.findByRole('button', { name: '新目录' })
+    expect(screen.queryByRole('button', { name: '旧空间目录' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '旧目录文档' })).toBeNull()
+  })
+})
+
 describe('the documents in one knowledge base', () => {
-  it('asks for nothing until a knowledge base is opened, then lists its first page', async () => {
+  it('opens the first authorized base and shows its document metadata together', async () => {
     const bases = renderBases(() => Promise.resolve(BASES))
-    expect(await screen.findByText('你有权限的知识库，点击卡片查看其中的文档')).toBeTruthy()
-    expect(bases.documents).not.toHaveBeenCalled()
-    await choose()
-    await waitFor(() => { expect(bases.documents).toHaveBeenCalledWith(REF_A, 1) })
-    expect(await screen.findByText('运维手册')).toBeTruthy()
-    // A searchable document is the ordinary case, so its state is not a tag;
-    // its type, size, and day are.
-    expect(screen.queryByText('可检索')).toBeNull()
-    expect(screen.getByText('pdf')).toBeTruthy()
-    expect(screen.getByText('20KB')).toBeTruthy()
+    const table = await screen.findByRole('table', { name: '文档列表' })
+    expect(bases.documents).toHaveBeenCalledExactlyOnceWith(REF_A, 1)
+    const row = within(table).getByRole('row', { name: /运维手册/u })
+    for (const value of ['运维手册', '可检索', '园区设备的检修与保养', 'pdf', '20KB', '2025-09-03']) {
+      expect(within(row).getByText(value)).toBeTruthy()
+    }
     expect(screen.getByText('共 1 篇')).toBeTruthy()
     expect(currentPage()).toBe('1')
-    // The day comes from the timestamp the source reported, read as this
-    // computer's calendar reads it.
-    expect(screen.getByText('2025-09-03')).toBeTruthy()
   })
 
-  it('takes the breadcrumb back to the cards, and keeps the heading on the way in', async () => {
-    renderBases(() => Promise.resolve(BASES))
-    await choose()
-    // The level a member is on is the heading; the level above it is a control.
-    expect((await screen.findByRole('heading')).textContent).toBe('临港知识库')
-    expect(screen.getByText('点击一份文档，在右侧查看它的内容')).toBeTruthy()
-    // The path ends at the knowledge base: nothing after its name.
-    expect(screen.queryByText('文档')).toBeNull()
-    await back()
-    expect((await screen.findByRole('heading')).textContent).toBe('知识库检索')
-    expect(screen.getByText('南昌知识库')).toBeTruthy()
+  it('filters the directory by name or description without changing the active base', async () => {
+    const bases = renderBases(() => Promise.resolve(BASES))
+    const filter = await screen.findByRole('searchbox', { name: '搜索知识库' })
+    const directory = within(screen.getByRole('navigation', { name: '团队知识空间' }))
+    fireEvent.change(filter, { target: { value: '现场运维' } })
+    expect(directory.getByRole('button', { name: '临港知识库' })).toBeTruthy()
+    expect(directory.queryByRole('button', { name: '南昌知识库' })).toBeNull()
+    fireEvent.change(filter, { target: { value: '北岸' } })
+    expect(directory.getByText('没有匹配的知识库')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '临港知识库' })).toBeTruthy()
+    expect(bases.documents).toHaveBeenCalledTimes(1)
+    fireEvent.change(filter, { target: { value: '南昌' } })
+    await choose('南昌知识库')
+    expect(await screen.findByRole('heading', { name: '南昌知识库' })).toBeTruthy()
+    expect(bases.documents).toHaveBeenLastCalledWith(REF_B, 1)
   })
 
-  it('says a knowledge base carries no description rather than leaving the card blank', async () => {
-    renderBases(() => Promise.resolve(BASES))
-    expect(await screen.findByText('无描述')).toBeTruthy()
-    expect(screen.getByText('现场运维资料')).toBeTruthy()
-  })
-
-  it('draws no footer for a searchable document the source reports nothing else about', async () => {
-    renderBases(
-      () => Promise.resolve(BASES),
-      // No update time: an optional field that is absent, not set to undefined.
-      () => Promise.resolve(documentPage({
-        documents: [(({ updatedAt: _dropped, ...rest }) => rest)(document({ fileType: '', byteSize: 0 }))],
-      })),
-    )
-    await choose()
-    const card = (await screen.findByText('运维手册')).closest('button')
-    expect(card?.children).toHaveLength(1)
+  it('leaves missing attachment and date fields empty and names a document without a title or file', async () => {
+    const { updatedAt: _omitted, ...row } = document({ title: '', description: '', fileName: '', fileType: '', byteSize: 0 })
+    renderBases(() => Promise.resolve(BASES), () => Promise.resolve(documentPage({ documents: [row] })))
+    expect(await screen.findByRole('button', { name: '未命名文档' })).toBeTruthy()
+    expect(screen.getAllByText('—')).toHaveLength(3)
   })
 
   it('names a document by its file name when the source holds no title', async () => {
@@ -237,8 +295,7 @@ describe('the documents in one knowledge base', () => {
       () => Promise.resolve(BASES),
       () => Promise.resolve(documentPage({ documents: [document({ title: '', fileType: '', byteSize: 0 })] })),
     )
-    await choose()
-    expect(await screen.findByText('运维手册.pdf')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: '运维手册.pdf' })).toBeTruthy()
     expect(bases.documents).toHaveBeenCalledTimes(1)
   })
 
@@ -250,7 +307,6 @@ describe('the documents in one knowledge base', () => {
       () => Promise.resolve(BASES),
       () => Promise.resolve(documentPage({ documents: [document({ state: state as KnowledgeDocumentView['state'] })] })),
     )
-    await choose()
     expect(await screen.findByText(label)).toBeTruthy()
   })
 
@@ -259,11 +315,9 @@ describe('the documents in one knowledge base', () => {
       () => Promise.resolve(BASES),
       () => Promise.resolve(documentPage({ documents: [], total: 0 })),
     )
-    await choose()
     expect(await screen.findByText('这个知识库里还没有文档')).toBeTruthy()
     empty.view.unmount()
     renderBases(() => Promise.resolve(BASES), () => Promise.reject(new Error('refused')))
-    await choose()
     expect(await screen.findByText('文档列表读取失败')).toBeTruthy()
   })
 
@@ -272,7 +326,6 @@ describe('the documents in one knowledge base', () => {
       () => Promise.resolve(BASES),
       (_ref, page) => Promise.resolve(documentPage({ page, pageSize: 1, total: 3 })),
     )
-    await choose()
     await screen.findByRole('button', { name: '第 1 页' })
     expect(screen.getByRole('button', { name: '上一页' }).hasAttribute('disabled')).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: '下一页' }))
@@ -296,7 +349,6 @@ describe('the documents in one knowledge base', () => {
       () => Promise.resolve(BASES),
       (_ref, page) => Promise.resolve(documentPage({ page, pageSize: 2, total: 2 })),
     )
-    await choose()
     await screen.findByRole('button', { name: '第 1 页' })
     expect(screen.getByRole('button', { name: '下一页' }).hasAttribute('disabled')).toBe(true)
   })
@@ -311,7 +363,6 @@ describe('the documents in one knowledge base', () => {
         pageSize: 2,
       }),
     )
-    await choose()
     await screen.findByRole('button', { name: '第 1 页' })
     // A full page with no total is the one case where "there may be more" is
     // the honest answer; neither the count nor any page past this one is named.
@@ -320,16 +371,25 @@ describe('the documents in one knowledge base', () => {
     expect(screen.getByRole('button', { name: '下一页' }).hasAttribute('disabled')).toBe(false)
   })
 
+  it('can return from an empty final page when the source supplies no total', async () => {
+    renderBases(() => Promise.resolve(BASES), (knowledgeRef, page) => Promise.resolve({
+      knowledgeRef, page, pageSize: 1, documents: page === 1 ? [document()] : [],
+    }))
+    fireEvent.click(await screen.findByRole('button', { name: '下一页' }))
+    expect(await screen.findByText('这一页没有文档')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '下一页' }).hasAttribute('disabled')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: '上一页' }))
+    expect(await screen.findByRole('button', { name: '运维手册' })).toBeTruthy()
+  })
+
   it('starts the new knowledge base at its first page', async () => {
     const bases = renderBases(
       () => Promise.resolve(BASES),
       (_ref, page) => Promise.resolve(documentPage({ page, pageSize: 1, total: 9 })),
     )
-    await choose()
     await screen.findByRole('button', { name: '第 1 页' })
     fireEvent.click(screen.getByRole('button', { name: '下一页' }))
     await waitFor(() => { expect(bases.documents).toHaveBeenLastCalledWith(REF_A, 2) })
-    await back()
     await choose('南昌知识库')
     await waitFor(() => { expect(bases.documents).toHaveBeenLastCalledWith(REF_B, 1) })
   })
@@ -346,7 +406,7 @@ describe('the documents in one knowledge base', () => {
         settle.reject = reject
       }),
     )
-    await choose()
+    await screen.findByRole('status', { name: '正在读取文档' })
     bases.view.unmount()
     finish(settle)
     await settled()
@@ -355,10 +415,73 @@ describe('the documents in one knowledge base', () => {
   })
 })
 
+describe('searching the selected knowledge base', () => {
+  async function submit(query: string): Promise<void> {
+    const field = await screen.findByRole('searchbox', { name: '标题或内容' })
+    fireEvent.change(field, { target: { value: query } })
+    fireEvent.click(screen.getByRole('button', { name: '搜索' }))
+  }
+
+  it('groups ranked passages by document and opens the result even when it is outside the listed page', async () => {
+    const source = { knowledgeRef: REF_A, knowledgeName: '临港知识库', title: '应急预案', truncated: false, score: 1 }
+    const hit = { ...source, docRef: `${REF_A}/other`, text: '消防演练' }
+    const search = vi.fn((_ref: string, query: string) => Promise.resolve({
+      query, searched: BASES, truncated: true, passages: [
+        hit, { ...hit, text: '演练要求', truncated: true }, { ...source, title: '', text: '外部资料' },
+      ],
+    }))
+    const bases = renderBases(() => Promise.resolve(BASES), undefined, undefined, undefined, search)
+    await submit('  演练  ')
+    expect(search).toHaveBeenCalledExactlyOnceWith(REF_A, '演练')
+    const matches = within(await screen.findByRole('table', { name: '匹配片段' }))
+    expect(matches.getAllByRole('row')).toHaveLength(3)
+    expect(matches.getByText('演练要求…')).toBeTruthy()
+    expect(matches.getByText('未命名文档')).toBeTruthy()
+    expect(matches.queryByRole('button', { name: '未命名文档' })).toBeNull()
+    expect(screen.getByText('仅显示排名靠前的匹配片段')).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: '文档分页' })).toBeNull()
+    fireEvent.click(matches.getByRole('button', { name: '应急预案' }))
+    expect(await screen.findByRole('dialog', { name: '应急预案' })).toBeTruthy()
+    expect(bases.content).toHaveBeenCalledExactlyOnceWith(hit.docRef)
+  })
+
+  it('retries a failed query, distinguishes no matches, and returns to the previous page', async () => {
+    const search = vi.fn<KnowledgeBasesPanelProps['search']>()
+      .mockRejectedValueOnce(new Error('unreachable')).mockResolvedValue({ query: '演练', passages: [], searched: BASES, truncated: false })
+    renderBases(() => Promise.resolve(BASES), (_ref, page) => Promise.resolve(documentPage({ page, pageSize: 1, total: 3 })),
+      undefined, undefined, search)
+    fireEvent.click(await screen.findByRole('button', { name: '下一页' }))
+    await waitFor(() => { expect(currentPage()).toBe('2') })
+    await submit('演练')
+    expect((await screen.findByRole('alert')).textContent).toBe('文档检索失败')
+    fireEvent.click(screen.getByRole('button', { name: '重试' }))
+    expect(await screen.findByText('没有找到匹配的内容')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '返回文档列表' }))
+    await waitFor(() => { expect(currentPage()).toBe('2') })
+  })
+
+  it('discards pending searches on a cleared field or a change of base', async () => {
+    const first = Promise.withResolvers<KnowledgeSearchView>()
+    const second = Promise.withResolvers<KnowledgeSearchView>()
+    const search = vi.fn<KnowledgeBasesPanelProps['search']>().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    renderBases(() => Promise.resolve(BASES), undefined, undefined, undefined, search)
+    await submit('应急')
+    expect(screen.getByRole('status', { name: '正在检索文档' })).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox', { name: '标题或内容' }), { target: { value: '' } })
+    expect(await screen.findByRole('table', { name: '文档列表' })).toBeTruthy()
+    first.resolve({ query: '应急', searched: [], passages: [], truncated: false })
+    await submit('应急')
+    await choose('南昌知识库')
+    second.resolve({ query: '应急', searched: [], passages: [], truncated: false })
+    expect(await screen.findByRole('heading', { name: '南昌知识库' })).toBeTruthy()
+    expect(screen.queryByText('没有找到匹配的内容')).toBeNull()
+    expect(screen.getByRole('searchbox', { name: '标题或内容' })).toHaveProperty('value', '')
+  })
+})
+
 describe('one document in the drawer', () => {
-  /** Choose the knowledge base, then open its first document. */
+  /** Open the first document. */
   async function open(): Promise<void> {
-    await choose()
     fireEvent.click(await screen.findByRole('button', { name: /运维手册/u }))
   }
 
@@ -409,7 +532,6 @@ describe('one document in the drawer', () => {
 
   it('asks for nothing until a document is opened', async () => {
     const bases = renderBases(() => Promise.resolve(BASES))
-    await choose()
     expect(await screen.findByText('运维手册')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(bases.content).not.toHaveBeenCalled()
@@ -418,7 +540,7 @@ describe('one document in the drawer', () => {
   it.each([
     ['the close control', () => { fireEvent.click(screen.getByRole('button', { name: '关闭' })) }],
     ['a click beside it', () => { fireEvent.click(screen.getByTestId('knowledge-drawer-scrim')) }],
-    ['the Escape key', () => { fireEvent.keyDown(window, { key: 'Escape' }) }],
+    ['the Escape key', () => { fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }) }],
   ])('plays its exit on %s, and is gone only when the exit ends', async (_label, act) => {
     renderBases(() => Promise.resolve(BASES))
     await open()
@@ -440,7 +562,7 @@ describe('one document in the drawer', () => {
     renderBases(() => Promise.resolve(BASES))
     await open()
     await screen.findByText('一级故障 30 分钟内响应。')
-    fireEvent.keyDown(window, { key: 'a' })
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'a' })
     endAnimation(screen.getByRole('dialog'))
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
@@ -531,6 +653,38 @@ describe('one document in the drawer', () => {
     expect(screen.getByRole('button', { name: '下载原文件' })).toBeTruthy()
   })
 
+  it('shows and copies the extracted text of an unclaimed file while keeping its original download', async () => {
+    objectUrls()
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    onTestFinished(() => { Reflect.deleteProperty(navigator, 'clipboard') })
+    const parsed = vi.fn(async () => ({ text: '设备清单与交接流程', truncated: true }))
+    renderBases(() => Promise.resolve(BASES), undefined,
+      () => Promise.resolve(bytesContent('报告.docx', 'application/octet-stream')), chain, undefined, undefined, parsed)
+    await open()
+    expect(await screen.findByText('设备清单与交接流程')).toBeTruthy()
+    expect(screen.getByText('文档较长，这里只显示解析出的前一部分文本')).toBeTruthy()
+    expect(parsed).toHaveBeenCalledExactlyOnceWith(`${REF_A}/doc-1`)
+    fireEvent.click(await screen.findByRole('button', { name: '复制内容' }))
+    await waitFor(() => { expect(writeText).toHaveBeenCalledWith('设备清单与交接流程') })
+    expect(screen.getByRole('button', { name: '下载原文件' })).toBeTruthy()
+  })
+
+  it('can retry extracted text and keep the download when the source has no text', async () => {
+    objectUrls()
+    const parsed = vi.fn<NonNullable<KnowledgeBasesPanelProps['parsedText']>>()
+      .mockRejectedValueOnce(new Error('temporary')).mockResolvedValueOnce(null)
+    renderBases(() => Promise.resolve(BASES), undefined,
+      () => Promise.resolve(bytesContent('报告.docx', 'application/octet-stream')), chain, undefined, undefined, parsed)
+    await open()
+    await screen.findByText('解析正文读取失败，可重试或下载原文件')
+    fireEvent.click(screen.getByRole('button', { name: '重试' }))
+    expect(await screen.findByText('这份文档暂无解析正文，可下载原文件查看')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '复制内容' })).toBeNull()
+    expect(screen.getByRole('button', { name: '下载原文件' })).toBeTruthy()
+    expect(parsed).toHaveBeenCalledTimes(2)
+  })
+
   it('saves the served file under its own name', async () => {
     const urls = objectUrls()
     const saved: { href: string; download: string }[] = []
@@ -589,7 +743,6 @@ describe('one document in the drawer', () => {
     renderBases(() => Promise.resolve(BASES))
     await open()
     await screen.findByText('一级故障 30 分钟内响应。')
-    await back()
     await choose('南昌知识库')
     await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
   })

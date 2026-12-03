@@ -69,9 +69,11 @@ export const documents: KnowledgeScope = {
 
 `catalog()` 回答当前主体此刻可以检索的知识库——引用、显示名称、描述和类型。它是一个按权限成形的视图，而不是存在物的清单：主体零权限的知识库是缺席，而不是被标记。
 
+`folders(ref)` 返回已授权知识库中的文件夹路径，父目录排在子目录前。将路径传给 `documents({ ref, folder: { path } })` 即可分页浏览该目录的直属文档。可选的 `folder.keyword` 用于在分页前按标题或文件名筛选。
+
 `documents()` 回答某个知识库中文档的一页，每份都携带它的受治理引用、源对该文件所持有的信息，以及一个 `KnowledgeDocumentState`——`ready`、`processing` 或 `unavailable`。该状态是把源自己的解析与启用用词，读成成员可以据此行动的三件事：用它、等待，或者去问管理员。本次构建不认识的状态读作 `unavailable`，即承诺最少的那个。这一页只在源给出 `total` 时报告它；缺失意味着「源没有说」，不能被读成零。
 
-`documentContent()` 以一个 `KnowledgeDocumentContent` 回答一份文档，并说明它是两者中的哪一个。`bytes` 是原始文件，媒体类型由其文件名推出，并且从不是部分的。`text` 是源的解析文本，在文件超过调用方或部署的上界、源不持有文件，以及文本必须被截断时提供。源两者都不会提供的文档是 `document-unavailable`——它存在，而没有任何可读的内容。
+`documentContent()` 以一个 `KnowledgeDocumentContent` 回答一份文档，并说明它是两者中的哪一个。`bytes` 是原始文件，媒体类型由其文件名推出，并且从不是部分的。`text` 是源的解析文本，在文件超过调用方或部署的上界、源不持有文件，以及文本必须被截断时提供。源两者都不会提供的文档是 `document-unavailable`——它存在，而没有任何可读的内容。传入 `maxBytes: 0` 可只读取源的解析正文，正文长度受部署的文本上限约束。
 
 `search()` 接受查询、从会话解析出的范围，以及调用方的上界。`KnowledgeScopeSelection` 把 `all` 保留为一个模式而不是展开后的列表，因为展开是只有 Control Plane 能执行的授权行为；展开它的 Runner 等于在断言它算不出来的授权。
 
@@ -110,7 +112,7 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 
 Private knowledge, as a Runner sees it. A provider mounts this service; consumers inject `knowledge`.
 
-Both methods fail with KnowledgeError carrying a closed reason. Neither returns a partial answer: a directory that could not be authorized and a search whose scope was refused both raise, because a quietly narrowed result is indistinguishable from a correct one to the model that reads it.
+These operations fail with KnowledgeError carrying a closed reason. Reads require current authorization: a directory that could not be authorized and a search whose scope was refused both raise, because a quietly narrowed result is indistinguishable from a correct one to the model that reads it.
 
 ```ts cordis-catalog
 /**
@@ -120,6 +122,14 @@ Both methods fail with KnowledgeError carrying a closed reason. Neither returns 
  * @throws {KnowledgeError} when the principal cannot be established or the directory cannot be read.
  */
 abstract catalog(signal?: AbortSignal): Promise<readonly KnowledgeBaseEntry[]>
+
+/**
+ * Read the folder paths in an authorized knowledge base, with parents before children.
+ * @param ref - the knowledge base to browse.
+ * @param signal - aborts the operation.
+ * @returns canonical slash-separated paths relative to the knowledge base.
+ */
+abstract folders(ref: KnowledgeRef, signal?: AbortSignal): Promise<readonly string[]>
 
 /**
  * One page of the documents in one authorized knowledge base.
@@ -208,6 +218,15 @@ abstract setEnabled(orgId: OrgId, ref: KnowledgeRef, enabled: boolean): Promise<
 abstract directory(principal: KnowledgePrincipal): Promise<readonly KnowledgeBaseEntry[]>
 
 /**
+ * List folder paths under the same grant as document listings.
+ * @param principal - who is asking, from a verified token.
+ * @param ref - the knowledge base containing the folders.
+ * @param signal - aborts the source read.
+ * @returns canonical paths in parent-before-child order.
+ */
+abstract folders(principal: KnowledgePrincipal, ref: KnowledgeRef, signal?: AbortSignal): Promise<readonly string[]>
+
+/**
  * Authorize one document listing and perform it.
  *
  * The knowledge base is evaluated on this call, as a search's is. A member
@@ -267,6 +286,14 @@ Failures are raised as `KnowledgeError` with `upstream-unavailable` or `upstream
  * @throws {KnowledgeError} `upstream-unavailable` or `upstream-invalid`.
  */
 abstract list(signal?: AbortSignal): Promise<readonly UpstreamKnowledgeBase[]>
+
+/**
+ * List canonical folder paths in source order, with parents before children.
+ * @param upstreamId - the already-authorized knowledge base.
+ * @param signal - aborts the operation.
+ * @returns slash-separated folder paths relative to the knowledge base.
+ */
+abstract listFolders(upstreamId: string, signal?: AbortSignal): Promise<readonly string[]>
 
 /**
  * One page of the documents in one already-authorized knowledge base.

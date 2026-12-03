@@ -3619,7 +3619,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'knowledge',
     summary: 'Private knowledge, as a Runner sees it.',
-    description: 'Private knowledge, as a Runner sees it. A provider mounts this service; consumers inject `knowledge`.\n\nBoth methods fail with KnowledgeError carrying a closed reason. Neither returns a partial answer: a directory that could not be authorized and a search whose scope was refused both raise, because a quietly narrowed result is indistinguishable from a correct one to the model that reads it.',
+    description: 'Private knowledge, as a Runner sees it. A provider mounts this service; consumers inject `knowledge`.\n\nThese operations fail with KnowledgeError carrying a closed reason. Reads require current authorization: a directory that could not be authorized and a search whose scope was refused both raise, because a quietly narrowed result is indistinguishable from a correct one to the model that reads it.',
     methods: [
       {
         signature: 'abstract catalog(signal?: AbortSignal): Promise<readonly KnowledgeBaseEntry[]>',
@@ -3627,6 +3627,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'signal', description: 'aborts the operation.' }],
         returns: 'the authorized directory, empty when the principal holds nothing.',
         throws: ['{KnowledgeError} when the principal cannot be established or the directory cannot be read.'],
+      },
+      {
+        signature: 'abstract folders(ref: KnowledgeRef, signal?: AbortSignal): Promise<readonly string[]>',
+        description: 'Read the folder paths in an authorized knowledge base, with parents before children.',
+        parameters: [{ name: 'ref', description: 'the knowledge base to browse.' }, { name: 'signal', description: 'aborts the operation.' }],
+        returns: 'canonical slash-separated paths relative to the knowledge base.',
       },
       {
         signature: 'abstract documents(request: KnowledgeDocumentsRequest): Promise<KnowledgeDocumentPage>',
@@ -3681,6 +3687,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the authorized directory, empty when the principal holds nothing.',
       },
       {
+        signature: 'abstract folders(principal: KnowledgePrincipal, ref: KnowledgeRef, signal?: AbortSignal): Promise<readonly string[]>',
+        description: 'List folder paths under the same grant as document listings.',
+        parameters: [{ name: 'principal', description: 'who is asking, from a verified token.' }, { name: 'ref', description: 'the knowledge base containing the folders.' }, { name: 'signal', description: 'aborts the source read.' }],
+        returns: 'canonical paths in parent-before-child order.',
+      },
+      {
         signature: 'abstract documents(request: GovernedDocumentsRequest): Promise<KnowledgeDocumentPage>',
         description: 'Authorize one document listing and perform it.\n\nThe knowledge base is evaluated on this call, as a search\'s is. A member who may retrieve from a knowledge base may list what is in it: the decision is the same permission, asked separately so it can be tightened without a new authorization path.',
         parameters: [{ name: 'request', description: 'who is asking, which knowledge base, and which page.' }],
@@ -3724,6 +3736,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'signal', description: 'aborts the operation.' }],
         returns: 'every knowledge base, in whatever order the source lists them.',
         throws: ['{KnowledgeError} `upstream-unavailable` or `upstream-invalid`.'],
+      },
+      {
+        signature: 'abstract listFolders(upstreamId: string, signal?: AbortSignal): Promise<readonly string[]>',
+        description: 'List canonical folder paths in source order, with parents before children.',
+        parameters: [{ name: 'upstreamId', description: 'the already-authorized knowledge base.' }, { name: 'signal', description: 'aborts the operation.' }],
+        returns: 'slash-separated folder paths relative to the knowledge base.',
       },
       {
         signature: 'abstract listDocuments(request: UpstreamDocumentsRequest): Promise<UpstreamDocumentPage>',
@@ -10470,7 +10488,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'GovernedDocumentsRequest',
-    declaration: 'export interface GovernedDocumentsRequest extends KnowledgePrincipal {\n    readonly ref: KnowledgeRef;\n    readonly page?: number;\n    readonly pageSize?: number;\n    readonly signal?: AbortSignal;\n}',
+    declaration: 'export interface GovernedDocumentsRequest extends KnowledgePrincipal {\n    readonly ref: KnowledgeRef;\n    readonly page?: number;\n    readonly pageSize?: number;\n    readonly folder?: KnowledgeFolderFilter;\n    readonly signal?: AbortSignal;\n}',
   },
   {
     name: 'GovernedQueryRequest',
@@ -11014,11 +11032,15 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'KnowledgeDocumentsRequest',
-    declaration: 'export interface KnowledgeDocumentsRequest {\n    readonly ref: KnowledgeRef;\n    readonly page?: number;\n    readonly pageSize?: number;\n    readonly signal?: AbortSignal;\n}',
+    declaration: 'export interface KnowledgeDocumentsRequest {\n    readonly ref: KnowledgeRef;\n    readonly page?: number;\n    readonly pageSize?: number;\n    readonly folder?: KnowledgeFolderFilter;\n    readonly signal?: AbortSignal;\n}',
   },
   {
     name: 'KnowledgeDocumentState',
     declaration: 'export type KnowledgeDocumentState = \'ready\' | \'processing\' | \'unavailable\';',
+  },
+  {
+    name: 'KnowledgeFolderFilter',
+    declaration: 'export interface KnowledgeFolderFilter {\n    readonly path: string;\n    readonly keyword?: string;\n}',
   },
   {
     name: 'KnowledgeKind',
@@ -14778,7 +14800,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'UpstreamDocumentsRequest',
-    declaration: 'export interface UpstreamDocumentsRequest {\n    readonly upstreamId: string;\n    readonly page: number;\n    readonly pageSize: number;\n    readonly signal?: AbortSignal;\n}',
+    declaration: 'export interface UpstreamDocumentsRequest {\n    readonly upstreamId: string;\n    readonly page: number;\n    readonly pageSize: number;\n    readonly folder?: KnowledgeFolderFilter;\n    readonly signal?: AbortSignal;\n}',
   },
   {
     name: 'UpstreamKnowledgeBase',

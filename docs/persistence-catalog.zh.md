@@ -4420,7 +4420,7 @@ SHA-256: `72ec79127a9c0d0241b1106a74cc2b24c81ce467170f1c3c93f7b71a9496d227`
 
 SHA-256: `d9aa58ff3ab5a1549c1bfcd11c4983ef276bf983791e234b9fba6abb4a7436d8`
 
-来源：[`packages/knowledge/knowledge/src/types.ts:205`](../packages/knowledge/knowledge/src/types.ts)
+来源：[`packages/knowledge/knowledge/src/types.ts:215`](../packages/knowledge/knowledge/src/types.ts)
 
 以下类型之一：
 
@@ -4438,7 +4438,7 @@ SHA-256: `d9aa58ff3ab5a1549c1bfcd11c4983ef276bf983791e234b9fba6abb4a7436d8`
 
 SHA-256: `736c9eedeafb1faf3dc222b6d69a832ec3a9ece71e2c4d9546646fc9c191de85`
 
-来源：[`packages/knowledge/knowledge/src/types.ts:155`](../packages/knowledge/knowledge/src/types.ts)
+来源：[`packages/knowledge/knowledge/src/types.ts:165`](../packages/knowledge/knowledge/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -4464,7 +4464,7 @@ SHA-256: `bdd617f7c4444d0910e772cc837d37d2921d9d7ed688b778162e7e4cb53c8676`
 
 SHA-256: `567e79d4c5a8587823dafedd0a3adce55fabcb761636531c709c6370b15fc374`
 
-来源：[`packages/knowledge/knowledge/src/types.ts:187`](../packages/knowledge/knowledge/src/types.ts)
+来源：[`packages/knowledge/knowledge/src/types.ts:197`](../packages/knowledge/knowledge/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -6638,7 +6638,7 @@ SHA-256: `e4c18e294232c3ba6c9f1999f168263cc55956147cfe4121720899be8e52edd1`
 
 SHA-256: `48371635db47164f63fd42a07e5d2e1c7bc3be156c03bf7289eac1150932f553`
 
-来源：[`packages/knowledge/knowledge/src/types.ts:208`](../packages/knowledge/knowledge/src/types.ts)
+来源：[`packages/knowledge/knowledge/src/types.ts:218`](../packages/knowledge/knowledge/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -9046,7 +9046,7 @@ SHA-256: `9890113e97dd3541787bfe6704f2b223d3a890b5325ca0acae2b0398909b413e`
 
 SHA-256: `911cb8dc287709be3e9be4d9e8bee3f62758eca0bdce19b9894c436f5fea7d5f`
 
-来源：[`packages/knowledge/knowledge/src/types.ts:207`](../packages/knowledge/knowledge/src/types.ts)
+来源：[`packages/knowledge/knowledge/src/types.ts:217`](../packages/knowledge/knowledge/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
@@ -9059,7 +9059,7 @@ SHA-256: `911cb8dc287709be3e9be4d9e8bee3f62758eca0bdce19b9894c436f5fea7d5f`
 
 SHA-256: `ac44e4667f7f878b329a55172d9619994b18e891428860b8fd2e530fc2490a9c`
 
-来源：[`packages/bi/bi/src/types.ts:181`](../packages/bi/bi/src/types.ts) · [`packages/gmo/gmo/src/types.ts:273`](../packages/gmo/gmo/src/types.ts) · [`packages/knowledge/knowledge/src/types.ts:206`](../packages/knowledge/knowledge/src/types.ts)
+来源：[`packages/bi/bi/src/types.ts:181`](../packages/bi/bi/src/types.ts) · [`packages/gmo/gmo/src/types.ts:273`](../packages/gmo/gmo/src/types.ts) · [`packages/knowledge/knowledge/src/types.ts:216`](../packages/knowledge/knowledge/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|

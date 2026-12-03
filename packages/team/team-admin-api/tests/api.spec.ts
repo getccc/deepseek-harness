@@ -122,6 +122,10 @@ class ScriptedKnowledgeSource extends KnowledgeSource {
     return this.failure === undefined ? Promise.resolve(this.listing) : Promise.reject(this.failure)
   }
 
+  listFolders(): Promise<readonly string[]> {
+    return Promise.resolve([])
+  }
+
   listDocuments(): Promise<UpstreamDocumentPage> {
     return Promise.resolve({ documents: [], pageSize: 20, total: 0 })
   }

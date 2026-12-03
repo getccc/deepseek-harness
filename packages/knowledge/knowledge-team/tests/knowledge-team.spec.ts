@@ -14,9 +14,12 @@ import { KnowledgeDocRef, KnowledgeError, KnowledgeRef } from '@deepseek-ai/dsh-
 import {
   KNOWLEDGE_CATALOG_PATH,
   KNOWLEDGE_DOCUMENTS_PATH,
+  KNOWLEDGE_FOLDERS_PATH,
+  KNOWLEDGE_FOLDERS_VERSION,
   KNOWLEDGE_CATALOG_VERSION,
   KNOWLEDGE_DOCUMENTS_VERSION,
   KNOWLEDGE_DOCUMENT_VERSION,
+  KNOWLEDGE_DOCUMENT_TEXT_VERSION,
   KNOWLEDGE_SEARCH_DOCUMENTS_VERSION,
   KNOWLEDGE_SEARCH_VERSION,
 } from '@deepseek-ai/dsh-knowledge-gateway-http'
@@ -366,6 +369,33 @@ function documentPage(patch: Record<string, unknown> = {}): unknown {
 }
 
 describe('listing one knowledge base’s documents', () => {
+  it('reads the folder tree independently and requests filtered pages at the folder protocol version', async () => {
+    controlPlane(200, { folders: ['手册', '手册/新版'] })
+    const ctx = await mount()
+    await expect(ctx.knowledge.folders(KnowledgeRef(REF))).resolves.toEqual(['手册', '手册/新版'])
+    expect(calls[0]).toMatchObject({ url: ORIGIN + KNOWLEDGE_FOLDERS_PATH, body: { ref: REF, protocolVersion: KNOWLEDGE_FOLDERS_VERSION } })
+    controlPlane(200, documentPage())
+    const folder = { path: '手册/新版', keyword: '版本' }
+    await ctx.knowledge.documents({ ref: KnowledgeRef(REF), page: 2, folder })
+    expect(calls[0]?.body).toEqual({ ref: REF, page: 2, folder, protocolVersion: KNOWLEDGE_FOLDERS_VERSION })
+    oldDeployment()
+    await expect(ctx.knowledge.documents({ ref: KnowledgeRef(REF), folder })).rejects.toMatchObject({ reason: 'update-required' })
+  })
+
+  it('surfaces a revoked device when opening a folder without retrying the whole space', async () => {
+    controlPlane(401, { error: 'knowledge', reason: 'unauthenticated' })
+    const ctx = await mount()
+    await expect(ctx.knowledge.documents({ ref: KnowledgeRef(REF), folder: { path: '手册' } }))
+      .rejects.toMatchObject({ reason: 'unauthenticated' })
+    expect(calls.map(call => call.body['folder'])).toEqual([{ path: '手册' }])
+  })
+
+  it.each([{ folders: {} }, { folders: [0] }, { folders: [''] }])('refuses a malformed folder directory %#', async (body) => {
+    controlPlane(200, body)
+    const ctx = await mount()
+    await expect(ctx.knowledge.folders(KnowledgeRef(REF))).rejects.toMatchObject({ reason: 'upstream-invalid' })
+  })
+
   it('names the knowledge base and the page, and nothing else', async () => {
     controlPlane(200, documentPage())
     const ctx = await mount()
@@ -461,6 +491,21 @@ describe('reading one document', () => {
       contentType: 'application/pdf',
       bytes: new Uint8Array([1, 2, 3]),
     })
+  })
+
+  it('uses the text-capable protocol to request a preview without file bytes', async () => {
+    const docRef = KnowledgeDocRef(`${REF}/doc-1`)
+    controlPlane(200, { kind: 'text', docRef, fileName: '报告.docx', text: '正文', truncated: false })
+    const ctx = await mount()
+    await expect(ctx.knowledge.documentContent({ docRef, maxBytes: 0 })).resolves.toMatchObject({ text: '正文' })
+    expect(calls[0]?.body).toEqual({ protocolVersion: KNOWLEDGE_DOCUMENT_TEXT_VERSION, docRef, maxBytes: 0 })
+  })
+
+  it('rejects file bytes returned for a parsed-text request', async () => {
+    const docRef = KnowledgeDocRef(`${REF}/doc-1`)
+    controlPlane(200, { kind: 'bytes', docRef, fileName: '报告.docx', contentType: 'application/octet-stream', base64: 'AQID' })
+    const ctx = await mount()
+    await expect(ctx.knowledge.documentContent({ docRef, maxBytes: 0 })).rejects.toMatchObject({ reason: 'upstream-invalid' })
   })
 
   it('reads parsed text as text, and a missing file name as empty', async () => {

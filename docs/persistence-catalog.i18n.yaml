@@ -1248,17 +1248,17 @@
   en: 9156680e2881b0d6
   zh: e4faee9a167b3323
 /session-persistence-event-catalog/resolved-persistence-types/knowledgescope:
-  en: d8e1bfee5fd5db35
-  zh: 91b50e6ae00881bb
+  en: 875e6d1f8af9a42d
+  zh: 0e4d51d40e523c84
 /session-persistence-event-catalog/resolved-persistence-types/knowledgescopebase:
-  en: 7ea8984a749eac5d
-  zh: 964202e810ab7921
+  en: 9463560184307979
+  zh: 7219b783005a4e19
 /session-persistence-event-catalog/resolved-persistence-types/knowledgescopebase~2:
   en: afb5866a3d918021
   zh: e7fdc4d9152957ec
 /session-persistence-event-catalog/resolved-persistence-types/knowledgescopedocument:
-  en: 0392182e6ba93380
-  zh: dec1c6b733f5d5f2
+  en: 5978c448b911210f
+  zh: db9519e81aaa2815
 /session-persistence-event-catalog/resolved-persistence-types/knowledgescopedocument~2:
   en: 9f37a4d4176c8842
   zh: 1f8fa20c978b0aeb
@@ -1611,8 +1611,8 @@
   en: d4e98313603425fc
   zh: c26b0b8e242cbf4b
 /session-persistence-event-catalog/resolved-persistence-types/bases-mode-version:
-  en: 83a77970d2ef3a3d
-  zh: 943d7097c1df4bf4
+  en: b91aedfb4dca7803
+  zh: 22a7c04334b98c9e
 /session-persistence-event-catalog/resolved-persistence-types/callid-files-turn:
   en: 5f4d3f66ed86a14d
   zh: 7c729360fa1279e6
@@ -2196,11 +2196,11 @@
   en: 19fb3da10acbb1f3
   zh: 3b45511d8e2478c8
 /session-persistence-event-catalog/resolved-persistence-types/mode-version:
-  en: e1564910c163d6e9
-  zh: d93b9f84eb91f461
+  en: d7c26aaed9fc0373
+  zh: 677a3b1b1d18b09a
 /session-persistence-event-catalog/resolved-persistence-types/mode-version~2:
-  en: 049317936471016d
-  zh: 318b176e7822f130
+  en: 62c9b32f0413139f
+  zh: 9b40e6e39983eb9e
 /session-persistence-event-catalog/resolved-persistence-types/name-noticeindex-state:
   en: 2313554c481b68ff
   zh: d54480a39b4ddf10

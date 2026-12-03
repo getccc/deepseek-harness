@@ -3,7 +3,7 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type {
-  KnowledgeChoice, KnowledgeDocumentContentView, KnowledgeDocumentsView,
+  KnowledgeChoice, KnowledgeDocumentContentView, KnowledgeDocumentsView, KnowledgeDocumentTextView, KnowledgeSearchView,
 } from '@deepseek-ai/dsh-api-knowledge-controller/types'
 // Type-only: the assembled Client Remote face the document browser calls.
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
@@ -66,11 +66,23 @@ export function apply(ctx: ClientContext): void {
   const directory = async (): Promise<readonly KnowledgeChoice[]> =>
     unwrap(await ctx.remote.knowledge.directory())
 
+  const folders: KnowledgeBasesInjected['folders'] = async knowledgeRef =>
+    unwrap(await ctx.remote.knowledge.folders(knowledgeRef))
+
+  const folderDocuments: KnowledgeBasesInjected['folderDocuments'] = async (knowledgeRef, path, page, keyword) =>
+    unwrap(await ctx.remote.knowledge.folderDocuments(knowledgeRef, path, page, keyword))
+
   const documents = async (knowledgeRef: string, page: number): Promise<KnowledgeDocumentsView> =>
     unwrap(await ctx.remote.knowledge.documents(knowledgeRef, page))
 
+  const search = async (knowledgeRef: string, query: string): Promise<KnowledgeSearchView> =>
+    unwrap(await ctx.remote.knowledge.search(query, 'selected', [knowledgeRef]))
+
   const content = async (docRef: string): Promise<KnowledgeDocumentContentView> =>
     unwrap(await ctx.remote.knowledge.documentContent(docRef))
+
+  const parsedText = async (docRef: string): Promise<KnowledgeDocumentTextView | null> =>
+    unwrap(await ctx.remote.knowledge.documentText(docRef))
 
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
     name: 'sidebar.panellist',
@@ -84,6 +96,6 @@ export function apply(ctx: ClientContext): void {
     key: BASES_PANEL,
     locale: NS,
     children: { 'document.view': { kind: 'chain', scope: 'root' } },
-    inject: (): KnowledgeBasesInjected => ({ directory, documents, content }),
+    inject: (): KnowledgeBasesInjected => ({ directory, folders, folderDocuments, documents, search, content, parsedText }),
   }, KnowledgeBasesPanel))
 }

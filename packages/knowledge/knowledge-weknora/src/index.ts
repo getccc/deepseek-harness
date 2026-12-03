@@ -249,12 +249,36 @@ export default class WeknoraKnowledgeSource extends KnowledgeSource {
     return bases
   }
 
+  async listFolders(upstreamId: string, signal?: AbortSignal): Promise<readonly string[]> {
+    const record = await this.record(`${documentsPath(upstreamId)}/folders`, signal)
+    const paths: string[] = []
+    const seen = new Set<string>()
+    function visit(nodes: unknown, parent: string): void {
+      if (!Array.isArray(nodes)) throw new KnowledgeError('upstream-invalid', 'expected a folder list')
+      for (const node of nodes) {
+        const { path, name, children } = asRecord(node)
+        if (typeof name !== 'string' || !name || name.includes('/') || path !== parent + name || seen.has(path)) {
+          throw new KnowledgeError('upstream-invalid', 'invalid folder path in tree')
+        }
+        seen.add(path)
+        paths.push(path)
+        if (children !== undefined) visit(children, `${path}/`)
+      }
+    }
+    visit(record['folders'], '')
+    return paths
+  }
+
   async listDocuments(request: UpstreamDocumentsRequest): Promise<UpstreamDocumentPage> {
     const pageSize = Math.min(request.pageSize, this.resolved.maxDocumentsPerPage)
     const query = new URLSearchParams({ page: String(request.page), page_size: String(pageSize) })
+    if (request.folder !== undefined) {
+      query.set('folder_path', request.folder.path)
+      if (request.folder.keyword !== undefined) query.set('keyword', request.folder.keyword)
+    }
     const page = await this.page(`${documentsPath(request.upstreamId)}?${query.toString()}`, request.signal)
     return {
-      documents: page.data.map(entry => toDocument(entry)),
+      documents: page.data.map(entry => toDocument(entry, request.folder?.path)),
       pageSize,
       total: page.total,
     }
@@ -412,13 +436,7 @@ export default class WeknoraKnowledgeSource extends KnowledgeSource {
     return { kind: 'text', fileName, text: cut ? joined.slice(0, bound) : joined, truncated: cut || rest }
   }
 
-  /**
-   * One document record, which every content operation starts from.
-   *
-   * The record endpoint answers a single object under `data` rather than an
-   * array, so it is read with its own envelope reader instead of the one the
-   * listings share.
-   */
+  /** Read an object-valued data envelope for a document record or a folder directory. */
   private async record(path: string, signal: AbortSignal | undefined): Promise<Record<string, unknown>> {
     return this.request(path, undefined, signal, (decoded) => {
       if (typeof decoded !== 'object' || decoded === null) return undefined
@@ -633,16 +651,12 @@ function hybridSearchBody(request: UpstreamSearchRequest, matchCount: number): R
   }
 }
 
-/**
- * Validate one document row, refusing one this build could not address.
- *
- * The id is the only required field, and it has to be one a governed reference
- * can carry: a row without such an id is a document no later operation could
- * name, while a missing title or file name is a document the source simply
- * holds less about.
- */
-function toDocument(entry: unknown): UpstreamDocument {
+/** Read an addressable document and verify its source path for folder-scoped listings. */
+function toDocument(entry: unknown, folderPath?: string): UpstreamDocument {
   const row = asRecord(entry)
+  if (folderPath !== undefined && row['folder_path'] !== folderPath) {
+    throw new KnowledgeError('upstream-invalid', 'document does not belong to the requested folder')
+  }
   const id = row['id']
   if (typeof id !== 'string' || id === '') {
     throw new KnowledgeError('upstream-invalid', 'a document is missing its id')

@@ -71,6 +71,14 @@ export interface KnowledgeDocument {
   readonly updatedAt: number | undefined
 }
 
+/** Select documents directly in a source folder, optionally matching the title or file name. */
+export interface KnowledgeFolderFilter {
+  /** Canonical slash-separated path within the knowledge base. An empty path selects unfiled documents. */
+  readonly path: string
+  /** Case-insensitive substring of the title or file name. */
+  readonly keyword?: string
+}
+
 /** What a consumer asks for one page of a knowledge base's documents. */
 export interface KnowledgeDocumentsRequest {
   /** The knowledge base to list; authorized on every call. */
@@ -79,6 +87,8 @@ export interface KnowledgeDocumentsRequest {
   readonly page?: number
   /** How many documents one page holds; the provider's own maximum still applies. */
   readonly pageSize?: number
+  /** Absent for the whole base. A folder lists only its immediate documents. */
+  readonly folder?: KnowledgeFolderFilter
   readonly signal?: AbortSignal
 }
 
@@ -92,7 +102,7 @@ export interface KnowledgeDocumentPage {
   /** The page size actually applied, after the provider's bounds. */
   readonly pageSize: number
   /**
-   * How many documents the knowledge base holds in total, or undefined when
+   * How many documents match the listing, or undefined when
    * the source does not say. Absent rather than guessed: a total inferred from
    * one page would tell a member the list ends where it does not.
    */
@@ -133,10 +143,10 @@ export type KnowledgeDocumentContent =
 export interface KnowledgeDocumentRequest {
   readonly docRef: KnowledgeDocRef
   /**
-   * The most bytes the caller can accept. A document over it is answered as
-   * parsed text rather than refused, because a member asked to read something
-   * and the text is the part of it that still fits. The provider's own maximum
-   * still applies.
+   * Maximum original file bytes the caller accepts. Zero requests parsed text only.
+   * A file exceeding the caller's limit or the provider's limit is served as
+   * parsed text. The provider bounds the length of that text and reports when
+   * it was truncated.
    */
   readonly maxBytes?: number
   readonly signal?: AbortSignal

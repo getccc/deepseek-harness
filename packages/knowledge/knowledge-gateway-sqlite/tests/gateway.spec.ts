@@ -91,6 +91,10 @@ class ScriptedSource extends KnowledgeSource {
   content: UpstreamDocumentContent | Error =
     { kind: 'text', fileName: '运维手册.pdf', text: '一级故障 30 分钟内响应。', truncated: false }
 
+  listFolders(): Promise<readonly string[]> {
+    return Promise.resolve([])
+  }
+
   listDocuments(request: UpstreamDocumentsRequest): Promise<UpstreamDocumentPage> {
     this.listed.push(request)
     return this.documents instanceof Error

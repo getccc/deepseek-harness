@@ -69,9 +69,11 @@ Source: [`packages/knowledge/knowledge/src/scope.ts`](../../packages/knowledge/k
 
 `catalog()` answers the knowledge bases the current principal may search right now — reference, display name, description, and kind. It is a permission-shaped view, not a listing of what exists: a knowledge base the principal holds nothing on is absent rather than marked.
 
+`folders(ref)` returns the paths in one authorized knowledge base, with parents before children. Pass a folder’s path to `documents({ ref, folder: { path } })` to page through its direct documents. An optional `folder.keyword` filters the title and file name before pagination.
+
 `documents()` answers one page of one knowledge base's documents, each carrying its governed reference, what the source holds about the file, and a `KnowledgeDocumentState` — `ready`, `processing`, or `unavailable`. The state is the source's own parse and enablement words read as the three things a member can act on: use it, wait, or ask an administrator. A state this build does not know reads as `unavailable`, which promises least. The page reports the source's `total` only when the source gives one; absent means "the source did not say" and must not be read as zero.
 
-`documentContent()` answers one document as a `KnowledgeDocumentContent`, which says which of two things it is. `bytes` is the original file with the media type its name implies, and is never partial. `text` is the source's parsed text, which is what is served when the file is over the caller's or the deployment's bound, when the source holds no file, and when the text had to be cut. A document the source will serve neither from is `document-unavailable` — it exists, and there is nothing to read.
+`documentContent()` answers one document as a `KnowledgeDocumentContent`, which says which of two things it is. `bytes` is the original file with the media type its name implies, and is never partial. `text` is the source's parsed text, which is what is served when the file is over the caller's or the deployment's bound, when the source holds no file, and when the text had to be cut. A document the source will serve neither from is `document-unavailable` — it exists, and there is nothing to read. With `maxBytes: 0` the caller requests only the source’s parsed text, within the deployment’s text limit.
 
 `search()` takes the query, the scope resolved from the Session, and the caller's bounds. `KnowledgeScopeSelection` keeps `all` as a mode rather than an expanded list, because expanding it is an authorization act only the Control Plane can perform; a Runner that expanded it would be asserting authorization it cannot compute.
 
@@ -110,7 +112,7 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 
 Private knowledge, as a Runner sees it. A provider mounts this service; consumers inject `knowledge`.
 
-Both methods fail with KnowledgeError carrying a closed reason. Neither returns a partial answer: a directory that could not be authorized and a search whose scope was refused both raise, because a quietly narrowed result is indistinguishable from a correct one to the model that reads it.
+These operations fail with KnowledgeError carrying a closed reason. Reads require current authorization: a directory that could not be authorized and a search whose scope was refused both raise, because a quietly narrowed result is indistinguishable from a correct one to the model that reads it.
 
 ```ts cordis-catalog
 /**
@@ -120,6 +122,14 @@ Both methods fail with KnowledgeError carrying a closed reason. Neither returns 
  * @throws {KnowledgeError} when the principal cannot be established or the directory cannot be read.
  */
 abstract catalog(signal?: AbortSignal): Promise<readonly KnowledgeBaseEntry[]>
+
+/**
+ * Read the folder paths in an authorized knowledge base, with parents before children.
+ * @param ref - the knowledge base to browse.
+ * @param signal - aborts the operation.
+ * @returns canonical slash-separated paths relative to the knowledge base.
+ */
+abstract folders(ref: KnowledgeRef, signal?: AbortSignal): Promise<readonly string[]>
 
 /**
  * One page of the documents in one authorized knowledge base.
@@ -208,6 +218,15 @@ abstract setEnabled(orgId: OrgId, ref: KnowledgeRef, enabled: boolean): Promise<
 abstract directory(principal: KnowledgePrincipal): Promise<readonly KnowledgeBaseEntry[]>
 
 /**
+ * List folder paths under the same grant as document listings.
+ * @param principal - who is asking, from a verified token.
+ * @param ref - the knowledge base containing the folders.
+ * @param signal - aborts the source read.
+ * @returns canonical paths in parent-before-child order.
+ */
+abstract folders(principal: KnowledgePrincipal, ref: KnowledgeRef, signal?: AbortSignal): Promise<readonly string[]>
+
+/**
  * Authorize one document listing and perform it.
  *
  * The knowledge base is evaluated on this call, as a search's is. A member
@@ -267,6 +286,14 @@ Failures are raised as `KnowledgeError` with `upstream-unavailable` or `upstream
  * @throws {KnowledgeError} `upstream-unavailable` or `upstream-invalid`.
  */
 abstract list(signal?: AbortSignal): Promise<readonly UpstreamKnowledgeBase[]>
+
+/**
+ * List canonical folder paths in source order, with parents before children.
+ * @param upstreamId - the already-authorized knowledge base.
+ * @param signal - aborts the operation.
+ * @returns slash-separated folder paths relative to the knowledge base.
+ */
+abstract listFolders(upstreamId: string, signal?: AbortSignal): Promise<readonly string[]>
 
 /**
  * One page of the documents in one already-authorized knowledge base.

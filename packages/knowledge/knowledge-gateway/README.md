@@ -43,7 +43,7 @@ The seam has no configuration. A provider row supplies whatever a deployment var
 
 ### The two audiences
 
-Administration methods — `sync`, `catalogView`, `setEnabled` — take an organization, because the route that called them has already authorized an administrator. Member-facing methods — `directory`, `search` — take a `KnowledgePrincipal` recovered from a verified access token, and authorize it themselves, per knowledge base, on every call. A caller that could name its own principal in a request body would be authorizing itself.
+Administration methods — `sync`, `catalogView`, `setEnabled` — take an organization, because the route that called them has already authorized an administrator. Member-facing methods — `directory`, `folders`, `documents`, `documentContent`, and `search` — take a `KnowledgePrincipal` recovered from a verified access token, and authorize it themselves, per knowledge base, on every call. A caller that could name its own principal in a request body would be authorizing itself.
 
 Authorization is never cached with a token, so revoking a grant, disabling a knowledge base, suspending a member, or revoking a device all take effect on the next call.
 

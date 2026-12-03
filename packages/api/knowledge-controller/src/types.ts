@@ -69,11 +69,18 @@ export interface KnowledgeDocumentsView {
   /** The page size actually applied, after the deployment's bounds. */
   readonly pageSize: number
   /**
-   * How many documents the knowledge base holds; absent when the source does
+   * How many documents match the listing. Absent when the source does
    * not say. Absent rather than zero: a total a reader cannot trust must not
    * tell them the list ends where it does not.
    */
   readonly total?: number
+}
+
+/** Source-parsed text for the document preview. */
+export interface KnowledgeDocumentTextView {
+  readonly text: string
+  /** The provider reached its text limit before the end of the document. */
+  readonly truncated: boolean
 }
 
 /**

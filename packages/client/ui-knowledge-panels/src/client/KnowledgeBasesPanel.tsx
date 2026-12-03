@@ -1,279 +1,116 @@
-/** The main panel listing the knowledge bases this member may search, the documents in one, and one document in a drawer. */
-
-import { useEffect, useState } from 'react'
-import clsx from 'clsx'
-import { Button, IconDataOutlineRegular, fileSizeText } from '@deepseek-ai/dsh-client-ui-primitives/client'
+/** Searchable directory of the Team member's authorized knowledge bases. */
+import { useMemo, useState } from 'react'
+import {
+  IconDatabaseOutlineRegular, IconDataOutlineRegular, IconSearchOutlineRegular, Input,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
-  KnowledgeChoice, KnowledgeDocumentContentView, KnowledgeDocumentsView, KnowledgeDocumentView,
+  KnowledgeChoice, KnowledgeDocumentContentView, KnowledgeDocumentsView, KnowledgeSearchView,
 } from '@deepseek-ai/dsh-api-knowledge-controller/types'
-// Type-only: pulls the layout SlotMap merge (the keyed `main` panel seat).
+import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
-// Type-only: pulls the document preview SlotMap merge (the `document.view` chain).
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
-import { DocumentDrawer } from './DocumentDrawer.tsx'
-import { dayText, titleOf } from './documents.ts'
+import type { DocumentDrawerProps } from './DocumentDrawer.tsx'
+import { SpaceBrowser } from './SpaceBrowser.tsx'
+import { ListRead } from './ListRead.tsx'
 import type { Translate } from './locales.ts'
-import { Pager } from './Pager.tsx'
 import css from './panels.module.css'
 
-/** What this panel needs from the plugin that registered it. */
-export interface KnowledgeBasesInjected {
+/** Reads authorized knowledge for the member browsing the panel. */
+export interface KnowledgeBasesInjected extends Pick<DocumentDrawerProps, 'parsedText'> {
   /** The knowledge bases this member may search right now. */
   directory: () => Promise<readonly KnowledgeChoice[]>
+  /** Folder paths in one authorized knowledge space, ordered with parents first. */
+  folders: (knowledgeRef: string) => Promise<readonly string[]>
+  /** One page filed directly in the given folder, optionally filtered by title or file name. */
+  folderDocuments: (knowledgeRef: string, path: string, page: number, keyword: string) => Promise<KnowledgeDocumentsView>
   /** One page of one knowledge base's documents. */
   documents: (knowledgeRef: string, page: number) => Promise<KnowledgeDocumentsView>
-  /** One document's content: the original file, or the parsed text standing in for it. */
+  /** Ranked passages from the selected knowledge base. */
+  search: (knowledgeRef: string, query: string) => Promise<KnowledgeSearchView>
+  /** One document's original file or parsed text. */
   content: (docRef: string) => Promise<KnowledgeDocumentContentView>
 }
 
-/** Full panel props: the main slot's runtime share, the plugin's face, the document view chain, and the locale seat. */
+/** Main panel with the document preview chain and localized controls. */
 export type KnowledgeBasesPanelProps =
   PropsRuntime<'main'>
   & InjectFace<KnowledgeBasesInjected>
   & PropsRenderSlots<'document.view'>
   & PropsLocale<'knowledgePanels'>
 
-/** What either level is showing right now. */
-type Phase = 'loading' | 'ready' | 'failed'
-
 /**
- * A document card's footer: its type, size, and day, and its state only when
- * that state is one a member has to know.
- *
- * A searchable document is the ordinary case and says nothing; one still
- * parsing, or one the source will not search, says so, because otherwise a
- * member has no way to tell why a retrieval never reaches it. A document the
- * source reports none of these for leaves the footer out.
- * @param props - the document and the locale seat.
- * @returns the footer, or nothing.
+ * Browse the first authorized knowledge base on arrival and switch bases from the directory.
+ * @param props - Authorized reads, the document preview chain and panel labels.
+ * @returns The knowledge directory and selected document list.
  */
-function DocumentFacts({ document, t }: { readonly document: KnowledgeDocumentView; readonly t: Translate }) {
-  const tags: string[] = []
-  if (document.state === 'processing') tags.push(t('docs.state.processing'))
-  if (document.state === 'unavailable') tags.push(t('docs.state.unavailable'))
-  if (document.fileType !== '') tags.push(document.fileType)
-  if (document.byteSize > 0) tags.push(fileSizeText(document.byteSize))
-  if (document.updatedAt !== undefined) tags.push(dayText(document.updatedAt))
-  if (tags.length === 0) return null
+export function KnowledgeBasesPanel({
+  directory, folders, folderDocuments, documents, search, content, parsedText, renderSlotChain, t,
+}: KnowledgeBasesPanelProps) {
+  const [selected, setSelected] = useState<string>()
   return (
-    <span className={css.cardFoot}>
-      {tags.map((tag, index) => <span key={`${String(index)}:${tag}`} className={css.cardTag}>{tag}</span>)}
-    </span>
+    <section className={css.panel} aria-label={t('bases.title')}>
+      <div className={css.workspace}>
+        <header className={css.pageHead}>
+          <IconDataOutlineRegular size={18} />
+          <h1 className={css.title}>{t('bases.title')}</h1>
+        </header>
+        <ListRead load={directory} loading={t('bases.loading')} failed={t('bases.failed')} retry={t('bases.retry')}>
+          {(entries) => {
+            const base = entries.find(entry => entry.knowledgeRef === selected) ?? entries[0]
+            if (!base) return <p className={css.empty}>{t('bases.empty')}</p>
+            return (
+              <>
+                <Directory entries={entries} selected={base.knowledgeRef} choose={setSelected} t={t} />
+                <SpaceBrowser key={base.knowledgeRef} base={base} folders={folders} folderDocuments={folderDocuments}
+                  documents={documents} search={search} content={content} parsedText={parsedText} renderSlotChain={renderSlotChain} t={t} />
+              </>
+            )
+          }}
+        </ListRead>
+      </div>
+    </section>
   )
 }
 
-/**
- * List the authorized knowledge bases, then the documents in the one a member
- * opened, then one document beside them.
- *
- * Two levels rather than side-by-side columns: a member arrives wanting to
- * know what there is, and the breadcrumb is what takes them back up. The
- * directory is read on every mount rather than kept — a grant revoked since
- * the last look should narrow this list, and an empty answer is shown as
- * "nothing is authorized" while a refusal is shown as a failure, because a
- * member who cannot tell those apart learns the wrong thing. The document list
- * is read the same way, per knowledge base and per page, and a document's
- * content per document opened.
- * @param props - the main slot's runtime share, the plugin's face, the document view chain, and the locale seat.
- * @returns the panel element tree.
- */
-export function KnowledgeBasesPanel({ directory, documents, content, renderSlotChain, t }: KnowledgeBasesPanelProps) {
-  const [phase, setPhase] = useState<Phase>('loading')
-  const [entries, setEntries] = useState<readonly KnowledgeChoice[]>([])
-  const [attempt, setAttempt] = useState(0)
-  const [chosen, setChosen] = useState<string | undefined>(undefined)
-  const [page, setPage] = useState(1)
-  const [docsPhase, setDocsPhase] = useState<Phase>('loading')
-  const [docs, setDocs] = useState<KnowledgeDocumentsView | undefined>(undefined)
-  const [opened, setOpened] = useState<KnowledgeDocumentView | undefined>(undefined)
-  const [closing, setClosing] = useState(false)
-
-  useEffect(() => {
-    let live = true
-    setPhase('loading')
-    directory().then((rows) => {
-      if (!live) return
-      setEntries(rows)
-      setPhase('ready')
-    }, () => {
-      if (live) setPhase('failed')
-    })
-    return () => { live = false }
-  }, [directory, attempt])
-
-  useEffect(() => {
-    if (chosen === undefined) return
-    let live = true
-    setDocsPhase('loading')
-    documents(chosen, page).then((answer) => {
-      if (!live) return
-      setDocs(answer)
-      setDocsPhase('ready')
-    }, () => {
-      if (live) setDocsPhase('failed')
-    })
-    return () => { live = false }
-  }, [documents, chosen, page])
-
-  // Escape closes the drawer, which is the gesture a drawer over a list is
-  // expected to answer; the listener lives only while one is open.
-  useEffect(() => {
-    if (opened === undefined) return
-    const close = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setClosing(true)
-    }
-    window.addEventListener('keydown', close)
-    return () => { window.removeEventListener('keydown', close) }
-  }, [opened])
-
-  // The drawer is gone once its exit has played, or at once when the list it
-  // was opened over is replaced.
-  const dismiss = (): void => {
-    setOpened(undefined)
-    setClosing(false)
-  }
-
-  const open = (knowledgeRef: string): void => {
-    setChosen(knowledgeRef)
-    setPage(1)
-    setDocs(undefined)
-    dismiss()
-  }
-
-  const back = (): void => {
-    setChosen(undefined)
-    setDocs(undefined)
-    dismiss()
-  }
-
-  const rows = docs?.documents ?? []
-  const chosenName = entries.find(entry => entry.knowledgeRef === chosen)?.displayName ?? ''
-
+/** Filtering the directory keeps the active document list open. */
+function Directory({ entries, selected, choose, t }: {
+  readonly entries: readonly KnowledgeChoice[]
+  readonly selected: string
+  readonly choose: (ref: string) => void
+  readonly t: Translate
+}) {
+  const [filter, setFilter] = useState('')
+  const index = useMemo(() => new TextSearchIndex(entries, entry => ({
+    fuzzy: [entry.displayName], substring: [entry.description, entry.knowledgeRef],
+  })), [entries])
+  const visible = index.search(filter)
   return (
-    <section className={css.panel} aria-label={t('bases.title')}>
-      <nav className={css.crumbs} aria-label={t('crumbs.label')}>
-        <IconDataOutlineRegular size={16} />
-        {chosen === undefined
-          ? <h1 className={css.title}>{t('bases.title')}</h1>
-          : (
-            <>
-              <button type="button" className={css.crumbLink} onClick={back}>{t('bases.title')}</button>
-              <span className={css.crumbMark} aria-hidden="true">/</span>
-              <h1 className={css.title}>{chosenName}</h1>
-            </>
-          )}
-      </nav>
-      <p className={css.subtitle}>{chosen === undefined ? t('bases.subtitle') : t('docs.subtitle')}</p>
-
-      <div className={css.body}>
-        {chosen === undefined && (
-          <>
-            {phase === 'loading' && <p className={css.notice}>{t('bases.loading')}</p>}
-            {phase === 'failed' && (
-              <p className={css.notice}>
-                <span className={css.failed}>{t('bases.failed')}</span>
-                <Button variant="outline" onClick={() => { setAttempt(attempt + 1) }}>{t('bases.retry')}</Button>
-              </p>
-            )}
-            {phase === 'ready' && entries.length === 0 && <p className={css.notice}>{t('bases.empty')}</p>}
-            {phase === 'ready' && entries.length > 0 && (
-              <ul className={css.grid}>
-                {entries.map(entry => (
-                  <li key={entry.knowledgeRef} className={clsx(css.card, css.cardFlush)}>
-                    <button type="button" className={css.cardSelect} onClick={() => { open(entry.knowledgeRef) }}>
-                      <span className={css.cardHead}>
-                        <span className={css.cardName}>{entry.displayName}</span>
-                        <span className={clsx(css.cardText, entry.description === '' && css.cardMeta)}>
-                          {entry.description === '' ? t('bases.description.empty') : entry.description}
-                        </span>
-                      </span>
-                      {/* What the Control Plane recorded about the knowledge
-                          base itself. A deployment that reports neither leaves
-                          the footer out rather than showing a zero. */}
-                      {(entry.documentCount !== undefined || entry.createdAt !== undefined) && (
-                        <span className={css.cardFoot}>
-                          {entry.documentCount !== undefined && (
-                            <span className={css.cardTag}>{t('bases.documents', { count: entry.documentCount })}</span>
-                          )}
-                          {entry.createdAt !== undefined && (
-                            <span className={css.cardTag}>{t('bases.created', { day: dayText(entry.createdAt) })}</span>
-                          )}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-
-        {chosen !== undefined && (
-          <>
-            {docsPhase === 'loading' && <p className={css.notice}>{t('docs.loading')}</p>}
-            {docsPhase === 'failed' && (
-              <p className={css.notice}><span className={css.failed}>{t('docs.failed')}</span></p>
-            )}
-            {docsPhase === 'ready' && docs !== undefined && rows.length === 0 && (
-              <p className={css.notice}>{t('docs.empty')}</p>
-            )}
-            {docsPhase === 'ready' && docs !== undefined && rows.length > 0 && (
-              <>
-                <ul className={css.grid}>
-                  {rows.map(document => (
-                    <li
-                      key={document.docRef}
-                      className={clsx(css.card, css.cardFlush, document.docRef === opened?.docRef && css.cardOn)}
-                    >
-                      <button
-                        type="button"
-                        className={css.cardSelect}
-                        aria-pressed={document.docRef === opened?.docRef}
-                        onClick={() => { setOpened(document) }}
-                      >
-                        <span className={css.cardHead}>
-                          <span className={css.cardName}>{titleOf(document)}</span>
-                        </span>
-                        <DocumentFacts document={document} t={t} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </>
-        )}
+    <nav className={css.directory} aria-label={t('bases.space')}>
+      <Input className={css.directorySearch as string} type="search" icon={<IconSearchOutlineRegular size={15} />}
+        aria-label={t('bases.filter')} placeholder={t('bases.filter')} value={filter}
+        onChange={(event) => { setFilter(event.currentTarget.value) }} />
+      <div className={css.directoryGroup}>
+        <IconDataOutlineRegular size={15} />
+        {t('bases.space')}
       </div>
-
-      {/* Outside the scrolling body, so the pager holds the panel's bottom
-          right however long or short the page is. */}
-      {chosen !== undefined && docsPhase === 'ready' && docs !== undefined && rows.length > 0 && (
-        <Pager
-          page={docs.page}
-          pageSize={docs.pageSize}
-          total={docs.total}
-          shown={rows.length}
-          go={setPage}
-          t={t}
-        />
-      )}
-
-      {opened !== undefined && (
-        <DocumentDrawer
-          key={opened.docRef}
-          title={titleOf(opened)}
-          docRef={opened.docRef}
-          content={content}
-          closing={closing}
-          close={() => { setClosing(true) }}
-          closed={dismiss}
-          renderSlotChain={renderSlotChain}
-          t={t}
-        />
-      )}
-    </section>
+      <ul className={css.baseList}>
+        {visible.map((entry) => {
+          const active = entry.knowledgeRef === selected
+          return (
+            <li key={entry.knowledgeRef}>
+              <button type="button" className={css.baseRow} aria-current={active ? 'true' : undefined}
+                onClick={() => { choose(entry.knowledgeRef) }}>
+                <IconDatabaseOutlineRegular size={16} />
+                <span>{entry.displayName}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {visible.length === 0 && <p className={css.noBases} role="status">{t('bases.noMatch')}</p>}
+    </nav>
   )
 }

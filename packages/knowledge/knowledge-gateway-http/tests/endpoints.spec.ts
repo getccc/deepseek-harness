@@ -35,6 +35,7 @@ import {
 import * as knowledgeHttp from '@deepseek-ai/dsh-knowledge-gateway-http'
 import {
   KNOWLEDGE_CATALOG_PATH,
+  KNOWLEDGE_FOLDERS_PATH,
   KNOWLEDGE_DOCUMENTS_PATH,
   KNOWLEDGE_DOCUMENT_PATH,
   KNOWLEDGE_PROTOCOL_VERSION,
@@ -84,6 +85,13 @@ class ScriptedSource extends KnowledgeSource {
   /** What the next content read answers, or the failure it raises. */
   content: UpstreamDocumentContent | Error =
     { kind: 'text', fileName: '运维手册.pdf', text: '一级故障 30 分钟内响应。', truncated: false }
+
+  readonly folderReads: string[] = []
+
+  listFolders(upstreamId: string): Promise<readonly string[]> {
+    this.folderReads.push(upstreamId)
+    return Promise.resolve(['手册', '手册/新版'])
+  }
 
   listDocuments(request: UpstreamDocumentsRequest): Promise<UpstreamDocumentPage> {
     this.listed.push(request)
@@ -462,6 +470,21 @@ describe('failures map onto closed reasons', () => {
 })
 
 describe('one knowledge base’s documents', () => {
+  it('authorizes folder paths before reading the source and forwards direct-folder pagination', async () => {
+    const body = { protocolVersion: KNOWLEDGE_PROTOCOL_VERSION, ref: REF_A }
+    expect((await post(KNOWLEDGE_FOLDERS_PATH, { ...body, ref: 'invalid' })).status).toBe(400)
+    expect((await post(KNOWLEDGE_FOLDERS_PATH, body)).status).toBe(403)
+    expect(source.folderReads).toEqual([])
+    await grantAll()
+    const tree = await post(KNOWLEDGE_FOLDERS_PATH, body)
+    expect(await tree.json()).toEqual({ folders: ['手册', '手册/新版'] })
+    expect(source.folderReads).toEqual([A])
+    for (const folder of [{ path: '手册/新版' }, { path: '手册/新版', keyword: 'v3' }]) {
+      expect((await post(KNOWLEDGE_DOCUMENTS_PATH, { ...body, folder, page: 2, pageSize: 5 })).status).toBe(200)
+      expect(source.listed.at(-1)).toEqual({ upstreamId: A, page: 2, pageSize: 5, folder })
+    }
+  })
+
   it('lists an authorized knowledge base, naming documents by governed reference', async () => {
     await grantAll()
     source.documents = [{
@@ -502,6 +525,11 @@ describe('one knowledge base’s documents', () => {
     ['a page that is not a whole number', { ref: REF_A, page: 1.5 }],
     ['a page below one', { ref: REF_A, page: 0 }],
     ['a page size that is not a number', { ref: REF_A, pageSize: 'ten' }],
+    ['a folder with an older listing version', { ref: REF_A, folder: { path: '手册' }, protocolVersion: 3 }],
+    ['a null folder', { ref: REF_A, folder: null }],
+    ['a folder without a path', { ref: REF_A, folder: {} }],
+    ['a numeric folder path', { ref: REF_A, folder: { path: 1 } }],
+    ['a non-string folder keyword', { ref: REF_A, folder: { path: '手册', keyword: 1 } }],
   ])('refuses %s as malformed', async (_label, patch) => {
     await grantAll()
     const response = await post(KNOWLEDGE_DOCUMENTS_PATH, {
@@ -550,6 +578,17 @@ describe('one document’s content', () => {
     expect(await response.json()).toMatchObject({ kind: 'text', truncated: true })
   })
 
+  it('requests only parsed text when the file byte limit is zero', async () => {
+    await grantAll()
+    source.placement = A
+    const response = await post(KNOWLEDGE_DOCUMENT_PATH, {
+      protocolVersion: 4, docRef: `${REF_A}/doc-1`, maxBytes: 0,
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ kind: 'text', text: '一级故障 30 分钟内响应。' })
+    expect(source.fetched.at(-1)?.maxBytes).toBe(0)
+  })
+
   it('answers a document the source will serve nothing from with its own reason', async () => {
     await grantAll()
     source.placement = A
@@ -564,6 +603,7 @@ describe('one document’s content', () => {
   it.each([
     ['no reference', {}],
     ['a knowledge reference where a document belongs', { docRef: REF_A }],
+    ['a parsed-text request from an older protocol', { docRef: `${REF_A}/doc-1`, protocolVersion: 3, maxBytes: 0 }],
     ['a byte bound that is not a whole number', { docRef: `${REF_A}/doc-1`, maxBytes: 0.5 }],
   ])('refuses %s as malformed', async (_label, patch) => {
     await grantAll()

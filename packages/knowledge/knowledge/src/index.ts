@@ -2,7 +2,7 @@
  * The knowledge seam: one service a Runner asks for the private knowledge its
  * signed-in member may reach, and for passages out of it.
  *
- * The seam is deliberately small — a directory, its documents, one document's
+ * The seam is deliberately small — a directory of bases and folders, paged documents, one document's
  * content, and a search — because every operation it names has to be one the
  * Control Plane can authorize against a current account, a current device, and
  * current grants. There is no operation
@@ -13,6 +13,7 @@
  */
 
 import { Service, type Context } from '@deepseek-ai/cordis'
+import type { KnowledgeRef } from './brand.ts'
 import type {
   KnowledgeBaseEntry, KnowledgeDocumentContent, KnowledgeDocumentPage,
   KnowledgeDocumentRequest, KnowledgeDocumentsRequest,
@@ -53,6 +54,7 @@ export {
   type KnowledgeDocumentState,
   type KnowledgeDocumentsRequest,
   type KnowledgeFailureReason,
+  type KnowledgeFolderFilter,
   type KnowledgeKind,
   type KnowledgePassage,
   type KnowledgeScope,
@@ -74,8 +76,8 @@ declare module '@deepseek-ai/cordis' {
  * Private knowledge, as a Runner sees it. A provider mounts this service;
  * consumers inject `knowledge`.
  *
- * Both methods fail with {@link KnowledgeError} carrying a closed reason.
- * Neither returns a partial answer: a directory that could not be authorized
+ * These operations fail with {@link KnowledgeError} carrying a closed reason.
+ * Reads require current authorization: a directory that could not be authorized
  * and a search whose scope was refused both raise, because a quietly narrowed
  * result is indistinguishable from a correct one to the model that reads it.
  */
@@ -91,6 +93,14 @@ export abstract class Knowledge extends Service {
    * @throws {KnowledgeError} when the principal cannot be established or the directory cannot be read.
    */
   abstract catalog(signal?: AbortSignal): Promise<readonly KnowledgeBaseEntry[]>
+
+  /**
+   * Read the folder paths in an authorized knowledge base, with parents before children.
+   * @param ref - the knowledge base to browse.
+   * @param signal - aborts the operation.
+   * @returns canonical slash-separated paths relative to the knowledge base.
+   */
+  abstract folders(ref: KnowledgeRef, signal?: AbortSignal): Promise<readonly string[]>
 
   /**
    * One page of the documents in one authorized knowledge base.

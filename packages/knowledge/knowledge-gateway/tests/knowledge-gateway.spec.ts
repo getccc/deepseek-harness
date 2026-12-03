@@ -71,6 +71,7 @@ class StubGateway extends KnowledgeGateway {
     })
   }
 
+  folders(): Promise<readonly string[]> { return Promise.resolve([]) }
   documents(): Promise<KnowledgeDocumentPage> {
     return Promise.resolve({
       ref: REF,

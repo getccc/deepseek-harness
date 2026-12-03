@@ -11,6 +11,9 @@
 /** Path the Control Plane serves the current principal's authorized directory under. */
 export const KNOWLEDGE_CATALOG_PATH = '/team/knowledge/catalog'
 
+/** The authorized folder paths of one knowledge base. */
+export const KNOWLEDGE_FOLDERS_PATH = '/team/knowledge/folders'
+
 /** Path the Control Plane serves one knowledge base's document listing under. */
 export const KNOWLEDGE_DOCUMENTS_PATH = '/team/knowledge/documents'
 
@@ -31,7 +34,7 @@ export { ACCESS_TOKEN_HEADER } from '@deepseek-ai/dsh-team-governed-wire'
  * lock an old Runner out of binding, which is the one operation it would need
  * in order to recover.
  */
-export const KNOWLEDGE_PROTOCOL_VERSION = 3
+export const KNOWLEDGE_PROTOCOL_VERSION = 4
 
 /**
  * The version a directory request declares. It is the first version, and the
@@ -52,10 +55,16 @@ export const KNOWLEDGE_SEARCH_VERSION = 1
  */
 export const KNOWLEDGE_SEARCH_DOCUMENTS_VERSION = 3
 
-/** The version a document-listing request declares. */
+/** The protocol version for folder paths and direct document listings within a folder. */
+export const KNOWLEDGE_FOLDERS_VERSION = 4
+
+/** The version a whole-base document listing declares. */
 export const KNOWLEDGE_DOCUMENTS_VERSION = 2
 
-/** The version a document-content request declares. */
+/** The version that accepts a zero-byte document request for parsed text only. */
+export const KNOWLEDGE_DOCUMENT_TEXT_VERSION = 4
+
+/** The version a document-content request declares when original bytes are accepted. */
 export const KNOWLEDGE_DOCUMENT_VERSION = 3
 
 /**
@@ -100,6 +109,8 @@ export interface DocumentsBody {
   readonly page?: number
   /** How many documents one page holds; the deployment's own maximum still applies. */
   readonly pageSize?: number
+  /** Only direct documents in this path. The optional keyword matches the title or file name. */
+  readonly folder?: { readonly path: string; readonly keyword?: string }
 }
 
 /**
@@ -114,7 +125,7 @@ export interface DocumentBody {
   readonly protocolVersion: number
   /** The governed document reference to read. */
   readonly docRef: string
-  /** The most bytes this Runner accepts; the deployment's own maximum applies first. */
+  /** Maximum original file bytes. Zero accepts only parsed text in version 4 and later. */
   readonly maxBytes?: number
 }
 

@@ -229,37 +229,19 @@ export default class SqliteKnowledgeGateway extends KnowledgeGateway {
     }))
   }
 
+  async folders(principal: KnowledgePrincipal, ref: KnowledgeRef, signal?: AbortSignal): Promise<readonly string[]> {
+    return this.list(principal, ref, id => this.ctx.knowledgeSource.listFolders(id, signal), paths => paths.length)
+  }
+
   async documents(request: GovernedDocumentsRequest): Promise<KnowledgeDocumentPage> {
-    const row = await this.admit(request, request.ref, DOCUMENT_LIST_ACTION)
-    if (row === undefined) {
-      // An unknown, disabled, and unauthorized knowledge base are one refusal,
-      // so a member holding nothing cannot learn that one exists.
-      await this.record(
-        { ...request, resourceRef: request.ref }, 'denied', undefined, 'no-grant',
-        undefined, 'knowledge.document.list',
-      )
-      throw new KnowledgeError('not-allowed', 'that knowledge base is not available')
-    }
     const page = request.page ?? 1
-    let upstream
-    try {
-      upstream = await this.ctx.knowledgeSource.listDocuments({
-        upstreamId: row.upstream_id,
-        page,
-        pageSize: request.pageSize ?? this.resolved.defaultDocumentPageSize,
-        ...(request.signal === undefined ? {} : { signal: request.signal }),
-      })
-    } catch (error) {
-      await this.record(
-        { ...request, resourceRef: request.ref }, 'error', undefined, undefined,
-        upstreamLabel(error), 'knowledge.document.list',
-      )
-      throw error
-    }
-    await this.record(
-      { ...request, resourceRef: request.ref }, 'allowed', upstream.documents.length,
-      undefined, undefined, 'knowledge.document.list',
-    )
+    const upstream = await this.list(request, request.ref, upstreamId => this.ctx.knowledgeSource.listDocuments({
+      upstreamId,
+      page,
+      pageSize: request.pageSize ?? this.resolved.defaultDocumentPageSize,
+      ...(request.folder === undefined ? {} : { folder: request.folder }),
+      ...(request.signal === undefined ? {} : { signal: request.signal }),
+    }), result => result.documents.length)
     return {
       ref: request.ref,
       // The provider answers only ids a governed reference can carry, so
@@ -497,6 +479,27 @@ export default class SqliteKnowledgeGateway extends KnowledgeGateway {
       await Promise.allSettled(calls)
       throw error
     }
+  }
+
+  /** Folder and document listings share a fresh base-level grant and one listing audit per read. */
+  private async list<T>(
+    principal: KnowledgePrincipal, ref: KnowledgeRef, read: (upstreamId: string) => Promise<T>, count: (result: T) => number,
+  ): Promise<T> {
+    const subject = { ...principal, resourceRef: ref }
+    const row = await this.admit(principal, ref, DOCUMENT_LIST_ACTION)
+    if (row === undefined) {
+      await this.record(subject, 'denied', undefined, 'no-grant', undefined, 'knowledge.document.list')
+      throw new KnowledgeError('not-allowed', 'that knowledge base is not available')
+    }
+    let result
+    try {
+      result = await read(row.upstream_id)
+    } catch (error) {
+      await this.record(subject, 'error', undefined, undefined, upstreamLabel(error), 'knowledge.document.list')
+      throw error
+    }
+    await this.record(subject, 'allowed', count(result), undefined, undefined, 'knowledge.document.list')
+    return result
   }
 
   /** Record one member-facing outcome against one governed knowledge resource. */

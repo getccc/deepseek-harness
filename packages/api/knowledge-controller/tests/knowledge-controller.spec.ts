@@ -40,6 +40,7 @@ interface Mounted {
   /** What the next document listing answers, or the failure it raises. */
   page: KnowledgeDocumentPage | Error
   /** Every document listing the controller asked for, in order. */
+  folderPaths: readonly string[] | Error
   listed: KnowledgeDocumentsRequest[]
   /** What the next content read answers, or the failure it raises. */
   content: KnowledgeDocumentContent | Error
@@ -83,6 +84,7 @@ async function mount(open = true, config: Parameters<typeof KnowledgeController.
       pageSize: 20,
       total: 7,
     },
+    folderPaths: ['手册', '手册/新版'],
     listed: [],
     content: {
       kind: 'text',
@@ -102,6 +104,7 @@ async function mount(open = true, config: Parameters<typeof KnowledgeController.
       state.read.push(request)
       return state.content instanceof Error ? Promise.reject(state.content) : Promise.resolve(state.content)
     },
+    folders: () => state.folderPaths instanceof Error ? Promise.reject(state.folderPaths) : Promise.resolve(state.folderPaths),
     documents: (request: KnowledgeDocumentsRequest) => {
       state.listed.push(request)
       return state.page instanceof Error ? Promise.reject(state.page) : Promise.resolve(state.page)
@@ -368,6 +371,20 @@ describe('what a panel reads before it retrieves', () => {
 })
 
 describe('what a member browses', () => {
+  it('lists authorized folder paths and pages direct documents with an optional title filter', async () => {
+    const mounted = await mount()
+    await expect(mounted.controller.folders(REF_A)).resolves.toEqual(['手册', '手册/新版'])
+    await mounted.controller.folderDocuments(REF_A, '手册/新版', 2, 'v3')
+    await mounted.controller.folderDocuments(REF_A, '手册', 1, '')
+    expect(mounted.listed).toEqual([
+      { ref: REF_A, page: 2, folder: { path: '手册/新版', keyword: 'v3' } },
+      { ref: REF_A, page: 1, folder: { path: '手册' } },
+    ])
+    await expect(mounted.controller.folderDocuments(REF_A, '', 0, '')).rejects.toMatchObject({ code: 'gateway/bad-request' })
+    mounted.folderPaths = new KnowledgeError('not-allowed')
+    await expect(mounted.controller.folders(REF_A)).rejects.toMatchObject({ code: 'knowledge/unavailable' })
+  })
+
   it('lists one knowledge base without a Session, naming each document by reference', async () => {
     const mounted = await mount(false)
     const view = await mounted.controller.documents(REF_A, 2)
@@ -470,6 +487,25 @@ describe('what a member opens', () => {
     })
   })
 
+  it('reads bounded parsed text for the same governed document', async () => {
+    const mounted = await mount()
+    const docRef = KnowledgeDocRef(`${REF_A}/doc-1`)
+    mounted.content = { kind: 'text', docRef, fileName: '报告.docx', text: '交接流程', truncated: true }
+    await expect(mounted.controller.documentText(docRef)).resolves.toEqual({ text: '交接流程', truncated: true })
+    expect(mounted.read).toEqual([{ docRef, maxBytes: 0 }])
+  })
+
+  it('distinguishes missing parsed text from refused access and an unexpected file', async () => {
+    const mounted = await mount()
+    const docRef = KnowledgeDocRef(`${REF_A}/doc-1`)
+    mounted.content = new KnowledgeError('document-unavailable')
+    await expect(mounted.controller.documentText(docRef)).resolves.toBeNull()
+    mounted.content = new KnowledgeError('not-allowed')
+    await expect(mounted.controller.documentText(docRef)).rejects.toMatchObject({ details: { reason: 'not-allowed' } })
+    mounted.content = { kind: 'bytes', docRef, fileName: '报告.docx', contentType: 'application/octet-stream', bytes: new Uint8Array([1]) }
+    await expect(mounted.controller.documentText(docRef)).rejects.toMatchObject({ details: { reason: 'upstream-invalid' } })
+  })
+
   it('carries parsed text as text', async () => {
     const mounted = await mount()
     const view = await mounted.controller.documentContent(`${REF_A}/doc-1`)
@@ -483,6 +519,7 @@ describe('what a member opens', () => {
   ])('refuses %s', async (_label, docRef, code) => {
     const mounted = await mount()
     await expect(mounted.controller.documentContent(docRef)).rejects.toMatchObject({ code })
+    await expect(mounted.controller.documentText(docRef)).rejects.toMatchObject({ code })
     expect(mounted.read).toEqual([])
   })
 

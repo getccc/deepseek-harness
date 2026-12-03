@@ -49,7 +49,11 @@ Control Plane 组合挂载一个提供方，由它注册本服务；受治理网
 
 `search` 收到一个显式的、已授权的上游 id 集合，绝不能扩大它。空集合不是「检索全部」的请求：把它当作全部的提供方会去检索自己配置所指向的任何东西，而这正是请求能够触及无人授权的知识库的唯一途径。
 
+`listFolders(upstreamId)` 返回用斜杠分隔的文件夹路径，父目录排在子目录前。`listDocuments` 收到文件夹条件时，仅返回直属文档，并在分页前按可选的关键词筛选标题或文件名。总数为符合条件的文档数。
+
 `listDocuments` 收到一个已授权的上游 id 和一个页码，并且还欠 gateway 一个承诺：它回答的每个 `upstreamDocId` 都装得进受治理的文档引用——不超过 `KNOWLEDGE_DOC_ID_MAX_LENGTH`、落在引用字符表内——任何其他情况的行都以 `upstream-invalid` 拒绝。正因如此，gateway 才能不加第二道判断就用它铸出引用。读不懂的总数报告为缺失而不是零，因为读者不能被告知列表在它并未结束的地方结束。
+
+`fetchDocument` 收到 `maxBytes: 0` 时只读取源的解析文本，长度上限为 `maxTextChars`。源没有解析文本时返回 `document-unavailable` 错误。
 
 失败以 `KnowledgeError` 抛出，理由为 `upstream-unavailable` 或 `upstream-invalid`。提供方绝不抛出授权类理由——它不知道是谁在问，这正是要点。
 

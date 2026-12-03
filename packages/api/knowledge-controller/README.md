@@ -38,7 +38,7 @@ Mount it in a composition that already mounts a knowledge provider; it registers
 - name: '@deepseek-ai/dsh-api-knowledge-controller'
 ```
 
-### The seven methods
+### Remote methods
 
 | Method | Answers | Needs a Session |
 |---|---|---|
@@ -46,13 +46,16 @@ Mount it in a composition that already mounts a knowledge provider; it registers
 | `choose(sessionId, mode, knowledgeRefs?)` | Records `off`, `all`, or the knowledge bases selected, and answers the same view | Yes |
 | `chooseDocuments(sessionId, documents)` | Narrows the Session to documents inside one authorized knowledge base, each recorded with the title it was chosen by, and answers the same view | Yes |
 | `directory()` | The knowledge bases this member may search right now, each with the document count and creation time the Control Plane reports for it | No |
+| `folders(knowledgeRef)` | The space’s folder paths, with each parent before its children | No |
+| `folderDocuments(knowledgeRef, path, page, keyword)` | Direct documents in the folder matching the title or file name. An empty keyword lists all direct documents. | No |
 | `documents(knowledgeRef, page?)` | One page of one knowledge base's documents, each named by a governed reference | No |
 | `documentContent(docRef)` | One document's original file as base64, or the parsed text standing in for it | No |
+| `documentText(docRef)` | The source’s parsed text and truncation flag, or `null` when it has no preview text | No |
 | `search(query, mode, knowledgeRefs?)` | The best passages of the `searchDocuments` most relevant documents, grouped by document, and the knowledge bases actually searched | No |
 
 The directory is read on every call rather than cached: a grant revoked since the last look should narrow the picker, and a knowledge base an administrator switched off should leave it.
 
-`directory`, `documents`, `documentContent`, and `search` touch no Session: they append no event, start no model turn, and need no conversation to be open. That is what makes them safe for a panel a member opens on their own — and it is why authorization is unchanged rather than relaxed, because the Control Plane evaluates every knowledge base the call names, on that call. A well-formed reference is passed through rather than checked against a directory read here: the answer that matters is the Control Plane's, and anticipating it would cost a directory read per query and could still disagree.
+Browsing folders, listing or opening documents, and searching all work without an open Session. These calls append no Session events and start no model turn. The Control Plane authorizes each request against the member’s current grants.
 
 ### Why a document carries the title it was chosen by
 

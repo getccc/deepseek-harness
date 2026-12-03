@@ -1,14 +1,16 @@
 /** The knowledge panel's document drawer: one document, drawn from what the Control Plane served. */
 
-import { useEffect, useMemo, useState, type AnimationEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type AnimationEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
 import {
-  IconCheckOutlineRegular, IconCloseOutlineRegular, IconCopyOutlineRegular, IconDownloadOutlineRegular, Tooltip, writeClipboard,
+  IconCheckOutlineRegular, IconCloseOutlineRegular, IconCopyOutlineRegular, IconDownloadOutlineRegular,
+  Tooltip, useModalLayer, writeClipboard,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { KnowledgeDocumentContentView } from '@deepseek-ai/dsh-api-knowledge-controller/types'
+import type { KnowledgeDocumentContentView, KnowledgeDocumentTextView } from '@deepseek-ai/dsh-api-knowledge-controller/types'
 import type { DocumentViewContent } from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
 import type { Translate } from './locales.ts'
+import { ListRead } from './ListRead.tsx'
 import css from './panels.module.css'
 
 /** What the drawer is showing right now. */
@@ -22,6 +24,8 @@ export interface DocumentDrawerProps extends Pick<PropsRenderSlots<'document.vie
   readonly docRef: string
   /** Read one document's content. */
   readonly content: (docRef: string) => Promise<KnowledgeDocumentContentView>
+  /** Read source-parsed text when no viewer claims the original file. */
+  readonly parsedText?: ((docRef: string) => Promise<KnowledgeDocumentTextView | null>) | undefined
   /** Whether the drawer is leaving: it plays its exit and then reports {@link DocumentDrawerProps.closed}. */
   readonly closing: boolean
   /** Ask the owner to close the drawer. */
@@ -103,14 +107,18 @@ export function prepareDocument(answer: KnowledgeDocumentContentView): PreparedD
  * only the end of the drawer's own animation — not one inside its content —
  * reports `closed`. A renderer registered for the document draws it through
  * the `document.view` chain; with none, the drawer draws an image or text
- * itself and says any other file cannot be shown here.
+ * itself. For other files it can request the source's parsed text.
  * @param props - the document, the read, the exit state and its callbacks, the view chain, and the locale seat.
  * @returns the scrim and the drawer.
  */
-export function DocumentDrawer({ title, docRef, content, closing, close, closed, renderSlotChain, t }: DocumentDrawerProps) {
+export function DocumentDrawer({ title, docRef, content, parsedText, closing, close, closed, renderSlotChain, t }: DocumentDrawerProps) {
   const [phase, setPhase] = useState<Phase>('loading')
   const [prepared, setPrepared] = useState<PreparedDocument | undefined>(undefined)
   const [copied, setCopied] = useState(false)
+  const [parsedCopy, setParsedCopy] = useState<string>()
+  const loadText = useMemo(() => parsedText && (() => parsedText(docRef)), [docRef, parsedText])
+  const dialog = useRef<HTMLElement>(null)
+  useModalLayer(dialog, true, close)
 
   useEffect(() => {
     let live = true
@@ -157,7 +165,7 @@ export function DocumentDrawer({ title, docRef, content, closing, close, closed,
     if (closing && event.target === event.currentTarget) closed()
   }
 
-  const copyText = prepared?.text
+  const copyText = prepared?.text ?? parsedCopy
   const copyLabel = copied ? t('drawer.copied') : t('drawer.copy')
 
   return (
@@ -173,8 +181,10 @@ export function DocumentDrawer({ title, docRef, content, closing, close, closed,
         onClick={close}
       />
       <aside
+        ref={dialog}
         className={clsx(css.drawer, closing && css.drawerClosing)}
         role="dialog"
+        aria-modal="true"
         aria-label={title}
         onAnimationEnd={ended}
       >
@@ -215,7 +225,7 @@ export function DocumentDrawer({ title, docRef, content, closing, close, closed,
               <>
                 {prepared.truncated && <p className={css.sheetNote}>{t('preview.truncated')}</p>}
                 {renderSlotChain('document.view', { fileName: prepared.fileName, content: prepared.view }, {
-                  fallback: <OwnDrawing prepared={prepared} fileUrl={fileUrl} t={t} />,
+                  fallback: <OwnDrawing prepared={prepared} fileUrl={fileUrl} loadText={loadText} onText={setParsedCopy} t={t} />,
                 })}
               </>
             )}
@@ -228,18 +238,45 @@ export function DocumentDrawer({ title, docRef, content, closing, close, closed,
 
 /**
  * Draw a document no registered renderer claimed: text as it is, an image
- * from its object URL, anything else as a notice.
+ * from its object URL, or another file from its parsed text.
  * @param props - the prepared document, its object URL when it has one, and the locale seat.
  * @returns the drawing.
  */
-function OwnDrawing({ prepared, fileUrl, t }: {
+function OwnDrawing({ prepared, fileUrl, loadText, onText, t }: {
   readonly prepared: PreparedDocument
   readonly fileUrl: string | undefined
+  readonly loadText: (() => Promise<KnowledgeDocumentTextView | null>) | undefined
+  readonly onText: (text: string | undefined) => void
   readonly t: Translate
 }): ReactNode {
   if (prepared.view.kind === 'text') return <pre className={css.previewText}>{prepared.view.text}</pre>
   if (IMAGE_TYPES.test(prepared.contentType)) {
     return <img className={css.previewImage} src={fileUrl} alt={prepared.fileName} />
   }
-  return <p className={css.notice}>{t('preview.unsupported')}</p>
+  if (!loadText) return <p className={css.notice}>{t('preview.unsupported')}</p>
+  return (
+    <ListRead load={loadText} loading={t('preview.loading')} failed={t('preview.textFailed')} retry={t('bases.retry')}>
+      {answer => <ParsedText answer={answer} onText={onText} t={t} />}
+    </ListRead>
+  )
+}
+
+/** Keep the copy action tied to the parsed text currently visible in the drawer. */
+function ParsedText({ answer, onText, t }: {
+  readonly answer: KnowledgeDocumentTextView | null
+  readonly onText: (text: string | undefined) => void
+  readonly t: Translate
+}) {
+  useEffect(() => {
+    onText(answer?.text)
+    return () => { onText(undefined) }
+  }, [answer, onText])
+  if (answer === null) return <p className={css.notice}>{t('preview.noText')}</p>
+  return (
+    <>
+      <p className={css.parsedLabel}>{t('preview.parsed')}</p>
+      {answer.truncated && <p className={css.sheetNote}>{t('preview.truncated')}</p>}
+      <pre className={css.previewText}>{answer.text}</pre>
+    </>
+  )
 }

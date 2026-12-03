@@ -42,6 +42,10 @@ class KnowledgeFixture extends KnowledgeSource {
       kind: 'document' as const, description: '', documentCount: 1, processingCount: 0, embeddingModelId: 'embed',
       updatedAt: undefined, createdAt: undefined }))
   }
+  listFolders(): Promise<readonly string[]> {
+    return Promise.resolve([])
+  }
+
   async listDocuments(request: UpstreamDocumentsRequest) { return { documents: [], pageSize: request.pageSize, total: 0 } }
   async describeDocument(_id: string): Promise<never> { throw new Error('Fixture document unavailable.') }
   async fetchDocument(_request: UpstreamDocumentRequest): Promise<never> { throw new Error('Fixture document unavailable.') }

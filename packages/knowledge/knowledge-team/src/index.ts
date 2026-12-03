@@ -35,9 +35,12 @@ import {
 import {
   KNOWLEDGE_CATALOG_PATH,
   KNOWLEDGE_CATALOG_VERSION,
+  KNOWLEDGE_FOLDERS_PATH,
+  KNOWLEDGE_FOLDERS_VERSION,
   KNOWLEDGE_DOCUMENTS_PATH,
   KNOWLEDGE_DOCUMENTS_VERSION,
   KNOWLEDGE_DOCUMENT_PATH,
+  KNOWLEDGE_DOCUMENT_TEXT_VERSION,
   KNOWLEDGE_DOCUMENT_VERSION,
   KNOWLEDGE_SEARCH_DOCUMENTS_VERSION,
   KNOWLEDGE_SEARCH_PATH,
@@ -118,8 +121,19 @@ export default class TeamKnowledge extends Knowledge {
     return entries.map(entry => readEntry(entry))
   }
 
+  async folders(ref: KnowledgeRef, signal?: AbortSignal): Promise<readonly string[]> {
+    const body = await this.call(KNOWLEDGE_FOLDERS_PATH, KNOWLEDGE_FOLDERS_VERSION, { ref }, signal)
+    const paths = body['folders']
+    if (!Array.isArray(paths) || !paths.every((path): path is string => typeof path === 'string' && path.length > 0)) {
+      throw new KnowledgeError('upstream-invalid', 'folder directory is not a list of paths')
+    }
+    return paths
+  }
+
   async documents(request: KnowledgeDocumentsRequest): Promise<KnowledgeDocumentPage> {
-    const body = await this.call(KNOWLEDGE_DOCUMENTS_PATH, KNOWLEDGE_DOCUMENTS_VERSION, {
+    const version = request.folder === undefined ? KNOWLEDGE_DOCUMENTS_VERSION : KNOWLEDGE_FOLDERS_VERSION
+    const body = await this.call(KNOWLEDGE_DOCUMENTS_PATH, version, {
+      ...(request.folder === undefined ? {} : { folder: request.folder }),
       ref: request.ref,
       ...(request.page === undefined ? {} : { page: request.page }),
       ...(request.pageSize === undefined ? {} : { pageSize: request.pageSize }),
@@ -143,7 +157,8 @@ export default class TeamKnowledge extends Knowledge {
   }
 
   async documentContent(request: KnowledgeDocumentRequest): Promise<KnowledgeDocumentContent> {
-    const body = await this.call(KNOWLEDGE_DOCUMENT_PATH, KNOWLEDGE_DOCUMENT_VERSION, {
+    const version = request.maxBytes === 0 ? KNOWLEDGE_DOCUMENT_TEXT_VERSION : KNOWLEDGE_DOCUMENT_VERSION
+    const body = await this.call(KNOWLEDGE_DOCUMENT_PATH, version, {
       docRef: request.docRef,
       ...(request.maxBytes === undefined ? {} : { maxBytes: request.maxBytes }),
     }, request.signal)
@@ -155,6 +170,7 @@ export default class TeamKnowledge extends Knowledge {
       }
       return { kind: 'text', docRef: request.docRef, fileName, text, truncated: body['truncated'] === true }
     }
+    if (request.maxBytes === 0) throw new KnowledgeError('upstream-invalid', 'expected parsed document text')
     const base64 = body['base64']
     const contentType = body['contentType']
     if (body['kind'] !== 'bytes' || typeof base64 !== 'string' || typeof contentType !== 'string') {

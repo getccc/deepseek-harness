@@ -1,0 +1,70 @@
+- region "知识库检索":
+  - heading "知识库检索" [level=1]
+  - navigation "团队知识空间":
+    - searchbox "搜索知识库"
+    - text: 团队知识空间
+    - list:
+      - listitem:
+        - button "临港智慧园区知识库"
+      - listitem:
+        - button "南昌制造基地知识库"
+  - heading "临港智慧园区知识库" [level=2]
+  - text: 园区运维、安防与应急预案 190 篇文档 创建于 2026-09-01
+  - navigation "文件夹":
+    - searchbox "搜索文件夹"
+    - button "全部文档"
+    - list:
+      - listitem:
+        - button "运维资料"
+      - listitem:
+        - button "运维资料/应急预案": 应急预案
+      - listitem:
+        - button "设备管理"
+      - listitem:
+        - button "归档"
+  - heading "全部文档" [level=3]
+  - search "搜索":
+    - searchbox "标题或内容"
+    - button "搜索" [disabled]
+  - table "文档列表":
+    - rowgroup:
+      - row "标题 状态 知识简介 附件 更新日期":
+        - columnheader "标题"
+        - columnheader "状态"
+        - columnheader "知识简介"
+        - columnheader "附件"
+        - columnheader "更新日期"
+    - rowgroup:
+      - row "园区运维手册 v3 可检索 园区运维手册v3.pdf pdf 2.2MB 2026-09-12":
+        - cell "园区运维手册 v3":
+          - button "园区运维手册 v3"
+        - cell "可检索"
+        - cell:
+          - group: 园区一级、二级故障的响应时限、处置流程与值班交接要求，覆盖供配电、暖通与安防三类系统。
+        - cell "园区运维手册v3.pdf pdf 2.2MB"
+        - cell "2026-09-12"
+      - row "2026 年度应急演练实施方案 可检索 应急演练实施方案.md md 12KB 2026-09-10":
+        - cell "2026 年度应急演练实施方案":
+          - button "2026 年度应急演练实施方案"
+        - cell "可检索"
+        - cell:
+          - group: 年度应急演练的组织分工、场景设计与评估标准，包含消防、电力中断、危化品泄漏三类场景。
+        - cell "应急演练实施方案.md md 12KB"
+        - cell "2026-09-10"
+      - row "门禁设备台账 解析中 — 门禁设备台账.xlsx xlsx 234KB 2026-09-08":
+        - cell "门禁设备台账":
+          - button "门禁设备台账"
+        - cell "解析中"
+        - cell "—"
+        - cell "门禁设备台账.xlsx xlsx 234KB"
+        - cell "2026-09-08"
+  - navigation "文档分页":
+    - text: 共 190 篇
+    - button "上一页" [disabled]
+    - button "第 1 页": "1"
+    - button "第 2 页": "2"
+    - button "第 3 页": "3"
+    - button "第 4 页": "4"
+    - button "第 5 页": "5"
+    - button "第 10 页": "10"
+    - button "下一页"

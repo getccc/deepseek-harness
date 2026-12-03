@@ -1,91 +1,459 @@
-/* The knowledge-base directory, document list and preview drawer. */
-
+/* Knowledge directory, document table and preview drawer. */
 .panel {
+  container: knowledge / inline-size;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   height: 100%;
+  min-height: 0;
   min-width: 0;
-  /* Its own container, so the column query below is against the panel's width
-     rather than whatever the frame happens to declare above it. */
-  container-type: inline-size;
-  /* The drawer is positioned against the panel, and the scrolling happens in
-     `.body` below it, so the breadcrumb and the drawer stay put while a long
-     list moves. */
-  position: relative;
-  padding: 24px 24px 32px;
-  overflow: hidden;
+  padding: 12px;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
 }
 
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-/* The path a member is on: every ancestor is a control, the current level is
-   the panel's heading, and the separators are decoration a reader's screen
-   reader never announces. */
-.crumbs {
+.pageHead {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
-  color: var(--dsw-alias-label-secondary);
+  grid-area: title;
+  padding: 12px 14px;
+  border-inline-end: 0.5px solid var(--dsw-alias-border-l2);
 }
 
-.crumbLink {
-  padding: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
+.title,
+.collectionTitle {
+  margin: 0;
   font-size: 16px;
   line-height: 24px;
-  cursor: pointer;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
-.crumbLink:hover {
+.workspace {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(164px, 17%, 236px) clamp(156px, 16%, 224px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'title space space' 'directory folders documents';
+  flex: 1;
+  min-height: 0;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  overflow: hidden;
+}
+
+.workspace > :is(.empty, .skeleton) {
+  grid-area: 2 / 1 / -1 / -1;
+}
+
+.spaceHead {
+  grid-area: space;
+  padding: 12px 16px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.directory { grid-area: directory; }
+.folders { grid-area: folders; }
+
+.directory,
+.folders {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 8px;
+  border-inline-end: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.folders > .baseRow {
+  flex: none;
+  margin-block: 8px 2px;
+  padding-inline-start: 10px;
+}
+
+.directory .baseRow svg {
   color: var(--dsw-alias-state-business-primary);
 }
 
-.crumbLink:focus-visible {
-  box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+.directorySearch {
+  flex: none;
+  margin-inline: 2px;
 }
 
-.crumbMark {
-  color: var(--dsw-alias-label-tertiary);
+.directoryGroup,
+.baseRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
 }
 
-.subtitle {
+.directoryGroup {
+  margin-top: 8px;
+  padding-inline: 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-weight: 500;
+}
+
+.baseList {
+  min-height: 0;
   margin: 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-/* Knowledge bases and documents as cards: the width decides how many fit, so
-   one narrow frame and one wide one need no separate rule. */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-  /* Cards in one row share a height, so a longer description does not leave
-     its neighbours looking unfinished. */
-  align-items: stretch;
-  margin: 0;
-  padding: 0;
+  padding: 2px;
+  overflow: auto;
   list-style: none;
+}
+
+.baseRow {
+  width: 100%;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  padding: 6px 10px 6px 18px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.baseRow:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+
+.baseRow svg,
+.documentTitle svg {
+  flex: none;
+}
+
+.baseRow[aria-current='true'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-secondary) 14%, var(--dsw-alias-bg-base));
+  font-weight: 500;
+}
+
+.noBases,
+.resultNote {
+  margin: 8px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.collection {
+  grid-area: documents;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 12px;
+}
+
+.collectionHead {
+  flex: none;
+  padding: 14px 0 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.collectionBar,
+.resultsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.collectionTitle {
+  flex: 1 1 160px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.searchForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.searchForm button {
+  height: 32px;
+}
+
+.queryField {
+  box-sizing: border-box;
+  width: 188px;
+  min-width: 0;
+}
+
+.baseFacts,
+.fileFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.baseFacts:not(:empty) {
+  margin-top: 6px;
+}
+
+.fileFacts {
+  gap: 6px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.fileFacts span:first-child {
+  text-transform: uppercase;
+}
+
+.tableArea {
+  container: knowledge-table / inline-size;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.documents,
+.matches {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  text-align: start;
+  font: inherit;
+}
+
+.tableArea th,
+.tableArea td {
+  padding: 9px 8px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.tableArea th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding-block: 14px 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.tableArea td {
+  vertical-align: top;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.documents th:nth-child(1) { width: 25%; }
+.documents th:nth-child(2) { width: 11%; }
+.documents th:nth-child(3) { width: 32%; }
+.documents th:nth-child(4) { width: 19%; }
+.documents th:nth-child(5) { width: 13%; }
+.matches th:first-child { width: 28%; }
+
+.summary summary {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.summary summary::-webkit-details-marker { display: none; }
+.summary svg { flex: none; }
+.summary[open] svg { transform: rotate(90deg); }
+
+.summary:not([open]) span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.documentTitle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.documentTitle svg {
+  align-self: flex-start;
+  margin-block-start: 2px;
+  color: var(--dsw-alias-state-business-primary);
+}
+
+button.documentTitle {
+  cursor: pointer;
+}
+
+.resultsHead {
+  padding-block: 10px;
+}
+
+.resultsHead h3 {
+  margin: 0;
+  font: inherit;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.excerpt {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.excerpt + .excerpt {
+  margin-block-start: 8px;
+}
+
+.mobileLabel {
+  display: none;
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  margin: 0;
+  text-align: center;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.empty [role='alert'] {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.skeleton {
+  flex: 1;
+  padding: 16px 8px;
+}
+
+.skeleton i {
+  display: block;
+  height: 14px;
+  width: 62%;
+  margin: 8px 0 18px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-skeleton);
+}
+
+.skeleton i:nth-child(2) { width: 80%; }
+.skeleton i:nth-child(3) { width: 45%; }
+
+@media (hover: hover) {
+  .baseRow:hover:not([aria-current='true']),
+  .tableArea tbody tr:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  button.documentTitle:hover {
+    text-decoration: underline;
+  }
+}
+
+@container knowledge (max-width: 820px) {
+  .workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(200px, 1fr);
+    grid-template-areas: 'title space' 'directory folders' 'documents documents';
+    overflow-y: auto;
+  }
+
+  .directory,
+  .folders {
+    max-height: 172px;
+    padding: 8px;
+    border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  }
+
+  .folders { border-inline-end: 0; }
+  .spaceHead { border-bottom: 0; }
+  .directoryGroup { margin: 2px 0; }
+  .searchForm { flex: 1 1 220px; }
+  .queryField { flex: 1; }
+}
+
+@container knowledge (max-width: 480px) {
+  .pageHead,
+  .spaceHead { padding: 8px; }
+
+  .spaceHead .baseFacts { display: none; }
+  .directory .baseRow { padding-inline-start: 4px; }
+  .collection { padding-inline: 8px; }
+  .collectionTitle { flex-basis: 100%; }
+}
+
+/* In a narrow results pane each document keeps its status beside its title and its metadata below. */
+@container knowledge-table (max-width: 600px) {
+  .tableArea thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tableArea tbody,
+  .tableArea table {
+    display: block;
+  }
+
+  .tableArea tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 10px 4px;
+    border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  }
+
+  .tableArea td {
+    padding: 0;
+    border: 0;
+  }
+
+  .documents td:nth-child(n + 3),
+  .matches td {
+    grid-column: 1 / -1;
+  }
+
+  .emptySummary { display: none; }
+
+  .mobileLabel {
+    display: inline;
+    margin-inline-end: 8px;
+    color: var(--dsw-alias-label-secondary);
+  }
+
+  .fileFacts {
+    display: inline-flex;
+    margin-inline-start: 8px;
+  }
 }
 
 /* The document list's pager: the total, then the steps and pages, at the
    panel's bottom right. */
 .pager {
+  flex: none;
+  padding: 8px 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -93,8 +461,15 @@
   gap: 4px;
 }
 
+.pagerControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .pagerTotal {
-  margin-inline-end: 8px;
+  margin-inline-end: 4px;
   font-size: 13px;
   line-height: 20px;
   color: var(--dsw-alias-label-secondary);
@@ -109,7 +484,7 @@
   height: 28px;
   padding: 0 6px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--dsw-radius-sm);
   outline: none;
   background: transparent;
   color: var(--dsw-alias-label-primary);
@@ -118,9 +493,11 @@
   cursor: pointer;
 }
 
-.pagerStep:hover:not(:disabled),
-.pagerPage:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+@media (hover: hover) {
+  .pagerStep:hover:not(:disabled),
+  .pagerPage:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
 }
 
 .pagerStep:focus-visible,
@@ -148,6 +525,7 @@
    edge over a scrim that fades in, and both play in reverse on the way out.
    The closing variants hold their last frame until the drawer is removed. */
 .scrim {
+  z-index: 2;
   position: absolute;
   inset: 0;
   border: none;
@@ -161,6 +539,7 @@
 }
 
 .drawer {
+  z-index: 3;
   display: flex;
   flex-direction: column;
   position: absolute;
@@ -248,16 +627,18 @@
   height: 32px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--dsw-radius-sm);
   outline: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
 }
 
-.drawerAction:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+@media (hover: hover) {
+  .drawerAction:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-primary);
+  }
 }
 
 .drawerAction:focus-visible {
@@ -301,19 +682,18 @@
   flex: 1 1 0;
 }
 
+.parsedLabel {
+  margin: 0 0 12px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .sheetNote {
   margin: 0 0 12px;
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-state-warn-label);
-}
-
-.title {
-  margin: 0;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
 }
 
 .notice {
@@ -328,106 +708,6 @@
 
 .failed {
   color: var(--dsw-alias-state-error-primary);
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
-  background: var(--dsw-alias-bg-layer-2);
-  transition: border-color 120ms ease, box-shadow 120ms ease;
-}
-
-.card:hover {
-  border-color: var(--dsw-alias-border-l4);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
-}
-
-.cardName {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 500;
-}
-
-.cardText {
-  font-size: 13px;
-  line-height: 21px;
-  color: var(--dsw-alias-label-secondary);
-  white-space: pre-wrap;
-}
-
-.cardMeta {
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 400;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-/* The selectable part of a knowledge-base card: the row itself, with its
-   actions kept outside so one control never nests inside another. */
-.cardSelect {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1 1 auto;
-  width: 100%;
-  padding: 12px 14px;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.cardSelect:focus-visible {
-  box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-}
-
-.cardOn {
-  border-color: var(--dsw-alias-state-business-primary);
-}
-
-/* A knowledge-base card is one control end to end, so its padding sits on the
-   control and its rule can reach both edges. */
-.cardFlush {
-  padding: 0;
-}
-
-/* A knowledge-base card: name and description, a rule, then what the Control
-   Plane recorded about the knowledge base itself. */
-.cardHead {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-bottom: 10px;
-}
-
-.cardFoot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  /* Pinned to the bottom of a stretched card. */
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
-}
-
-.cardTag {
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-module-platform);
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
 }
 
 /* A document no renderer claimed: its text as served, or its image. */

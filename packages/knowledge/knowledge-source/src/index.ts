@@ -17,7 +17,7 @@
  */
 
 import { Service, type Context } from '@deepseek-ai/cordis'
-import type { KnowledgeDocumentState, KnowledgeKind } from '@deepseek-ai/dsh-knowledge'
+import type { KnowledgeDocumentState, KnowledgeFolderFilter, KnowledgeKind } from '@deepseek-ai/dsh-knowledge'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -59,6 +59,7 @@ export interface UpstreamDocumentsRequest {
   readonly page: number
   /** How many documents to return, before the provider's own maximum applies. */
   readonly pageSize: number
+  readonly folder?: KnowledgeFolderFilter
   readonly signal?: AbortSignal
 }
 
@@ -117,9 +118,9 @@ export interface UpstreamDocumentRequest {
   /** The document to read; its knowledge base is already authorized. */
   readonly upstreamDocId: string
   /**
-   * The most bytes to return. A file over it is answered as parsed text
-   * instead of refused, because the text is the part of the document that
-   * still fits; the provider's own maximum applies first.
+   * Maximum original file bytes the caller accepts. Zero requests parsed text only.
+   * A file exceeding this limit or the provider's limit is served as parsed text,
+   * up to `maxTextChars`.
    */
   readonly maxBytes: number
   /** The most characters of parsed text to return when text is answered. */
@@ -219,6 +220,14 @@ export abstract class KnowledgeSource extends Service {
    * @throws {KnowledgeError} `upstream-unavailable` or `upstream-invalid`.
    */
   abstract list(signal?: AbortSignal): Promise<readonly UpstreamKnowledgeBase[]>
+
+  /**
+   * List canonical folder paths in source order, with parents before children.
+   * @param upstreamId - the already-authorized knowledge base.
+   * @param signal - aborts the operation.
+   * @returns slash-separated folder paths relative to the knowledge base.
+   */
+  abstract listFolders(upstreamId: string, signal?: AbortSignal): Promise<readonly string[]>
 
   /**
    * One page of the documents in one already-authorized knowledge base.

@@ -1,4 +1,5 @@
 // The assembled document browser uses the real Host Remote over an authorized fixture directory.
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
@@ -6,13 +7,14 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
   Knowledge, KnowledgeDocRef, KnowledgeRef,
   type KnowledgeBaseEntry, type KnowledgeDocumentContent, type KnowledgeDocumentPage,
-  type KnowledgeDocumentRequest, type KnowledgeDocumentsRequest,
+  type KnowledgeDocumentRequest, type KnowledgeDocumentsRequest, type KnowledgeSearchRequest, type KnowledgeSearchResult,
 } from '@deepseek-ai/dsh-knowledge'
 import { pdfFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/pdf-fixture.ts'
-import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
+import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { saveFailureShot } from './support.ts'
 
 const OVERLAY = fileURLToPath(new URL('./knowledge-panels.overlay.yml', import.meta.url))
+const EXPECTED = new URL('./expected/knowledge-panels/documents.expected.md', import.meta.url)
 const ANCHORS = [fileURLToPath(new URL('../../../packages/bundle/team/package.json', import.meta.url))]
 
 const LINGANG = KnowledgeRef('weknora:prod:690c0727-1af5-4b7a-8465-ebd2845f2266')
@@ -24,29 +26,35 @@ class FixtureKnowledge extends Knowledge {
     return Promise.resolve([
       {
         ref: LINGANG, displayName: '临港智慧园区知识库', description: '园区运维、安防与应急预案', kind: 'document',
-        documentCount: 3, createdAt: Date.parse('2026-09-01T06:59:39Z'),
+        documentCount: 190, createdAt: Date.parse('2026-09-01T06:59:39Z'),
       },
-      // No count and no creation time: what a Control Plane older than those
-      // fields answers, and the card has to leave its footer out.
+      // Older Control Planes omit the catalog count and creation time.
       { ref: NANCHANG, displayName: '南昌制造基地知识库', description: '', kind: 'document' },
     ])
   }
 
+  folders(ref: KnowledgeRef): Promise<readonly string[]> {
+    return Promise.resolve(ref === LINGANG ? ['运维资料', '运维资料/应急预案', '设备管理', '归档'] : ['生产规范'])
+  }
+
   documents(request: KnowledgeDocumentsRequest): Promise<KnowledgeDocumentPage> {
     const first = [
-      { id: 'doc-1', title: '园区运维手册 v3', description: '园区一级、二级故障的响应时限、处置流程与值班交接要求，覆盖供配电、暖通与安防三类系统。', fileName: '园区运维手册v3.pdf', fileType: 'pdf', byteSize: 2_340_000, state: 'ready' as const, day: '2026-09-12T02:00:00Z' },
-      { id: 'doc-3', title: '2026 年度应急演练实施方案', description: '年度应急演练的组织分工、场景设计与评估标准，包含消防、电力中断、危化品泄漏三类场景。', fileName: '应急演练实施方案.md', fileType: 'md', byteSize: 12_400, state: 'ready' as const, day: '2026-09-10T02:00:00Z' },
-      { id: 'doc-4', title: '门禁设备台账', description: '', fileName: '门禁设备台账.xlsx', fileType: 'xlsx', byteSize: 240_000, state: 'processing' as const, day: '2026-09-08T02:00:00Z' },
+      { id: 'doc-1', path: '运维资料', title: '园区运维手册 v3', description: '园区一级、二级故障的响应时限、处置流程与值班交接要求，覆盖供配电、暖通与安防三类系统。', fileName: '园区运维手册v3.pdf', fileType: 'pdf', byteSize: 2_340_000, state: 'ready' as const, day: '2026-09-12T02:00:00Z' },
+      { id: 'doc-3', path: '运维资料/应急预案', title: '2026 年度应急演练实施方案', description: '年度应急演练的组织分工、场景设计与评估标准，包含消防、电力中断、危化品泄漏三类场景。', fileName: '应急演练实施方案.md', fileType: 'md', byteSize: 12_400, state: 'ready' as const, day: '2026-09-10T02:00:00Z' },
+      { id: 'doc-4', path: '设备管理', title: '门禁设备台账', description: '', fileName: '门禁设备台账.xlsx', fileType: 'xlsx', byteSize: 240_000, state: 'processing' as const, day: '2026-09-08T02:00:00Z' },
     ]
     // The Lingang base reports 190 documents at 20 a page, so the pager has
     // ten pages and folds a run of them; each page carries the same three rows
     // under its own ids.
     const rows = request.ref === LINGANG
       ? first.map(row => ({ ...row, id: `${row.id}-p${String(request.page ?? 1)}` }))
-      : [{ id: 'doc-9', title: '产线交接规范', description: '南昌基地产线换班时的设备状态确认、异常记录与责任交接流程。', fileName: '产线交接规范.docx', fileType: 'docx', byteSize: 54_000, state: 'ready' as const, day: '2026-09-11T02:00:00Z' }]
+      : [{ id: 'doc-9', path: '生产规范', title: '产线交接规范', description: '南昌基地产线换班时的设备状态确认、异常记录与责任交接流程。', fileName: '产线交接规范.docx', fileType: 'docx', byteSize: 54_000, state: 'ready' as const, day: '2026-09-11T02:00:00Z' }]
+    const folder = request.folder
+    const matching = folder === undefined ? rows : rows.filter(row => row.path === folder.path &&
+      (row.title.includes(folder.keyword ?? '') || row.fileName.includes(folder.keyword ?? '')))
     return Promise.resolve({
       ref: request.ref,
-      documents: rows.map(row => ({
+      documents: matching.map(row => ({
         docRef: KnowledgeDocRef(`${request.ref}/${row.id}`),
         ref: request.ref,
         title: row.title,
@@ -59,7 +67,7 @@ class FixtureKnowledge extends Knowledge {
       })),
       page: request.page ?? 1,
       pageSize: 20,
-      total: request.ref === LINGANG ? 190 : rows.length,
+      total: request.ref === LINGANG && folder === undefined ? 190 : matching.length,
     })
   }
 
@@ -71,6 +79,15 @@ class FixtureKnowledge extends Knowledge {
         kind: 'bytes', docRef: request.docRef, fileName: '园区运维手册v3.pdf', contentType: 'application/pdf', bytes: pdfFixture(),
       })
     }
+    if (request.docRef === `${NANCHANG}/doc-9`) {
+      const fileName = '产线交接规范.docx'
+      if (request.maxBytes === 0) {
+        return Promise.resolve({ kind: 'text', docRef: request.docRef, fileName, text: 'Office preview ready', truncated: false })
+      }
+      return readFile(new URL('../../../packages/bundle/web-app/tests/fixtures/document-conversion.docx', import.meta.url)).then(bytes => ({
+        kind: 'bytes', docRef: request.docRef, fileName, contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', bytes,
+      }))
+    }
     return Promise.resolve({
       kind: 'bytes',
       docRef: request.docRef,
@@ -80,8 +97,17 @@ class FixtureKnowledge extends Knowledge {
     })
   }
 
-  search(): Promise<never> {
-    throw new Error('Document browsing requested a ranked search')
+  async search(request: KnowledgeSearchRequest): Promise<KnowledgeSearchResult> {
+    expect(request.scope).toEqual({ mode: 'selected', refs: [LINGANG] })
+    return {
+      query: request.query,
+      searched: (await this.catalog()).filter(base => base.ref === LINGANG),
+      passages: [{
+        ref: LINGANG, docRef: KnowledgeDocRef(`${LINGANG}/doc-3-p1`), title: '2026 年度应急演练实施方案',
+        text: '每季度至少组织一次综合演练。', truncated: false, score: 0.95,
+      }],
+      truncated: false,
+    }
   }
 }
 
@@ -111,7 +137,7 @@ describe('web e2e: knowledge panels', () => {
     await scaffold?.close()
   })
 
-  it('lists the authorized knowledge bases, the documents in one, and one document', async () => {
+  it('browses spaces, their folders and the documents inside each folder', async () => {
     onTestFailed(async () => { await saveFailureShot(page, 'knowledge-panels-browse') })
     const panels = page.getByRole('navigation', { name: '全局面板' })
     await panels.getByRole('button', { name: '知识库检索', exact: true }).click()
@@ -124,18 +150,26 @@ describe('web e2e: knowledge panels', () => {
     expect(await more.getByRole('menuitem', { name: '知识检索', exact: true }).count()).toBe(0)
     await page.keyboard.press('Escape')
     await more.waitFor({ state: 'hidden' })
-    await page.getByText('临港智慧园区知识库').waitFor({ timeout: 15_000 })
-    await page.getByText('南昌制造基地知识库').waitFor()
-    await page.getByText('你有权限的知识库，点击卡片查看其中的文档').waitFor()
-    await page.getByText('3 篇文档').waitFor()
-    await page.getByText('创建于 2026-09-01').waitFor()
-
-    await page.getByRole('button', { name: /临港智慧园区知识库/u }).click()
-    await page.getByText('园区运维手册 v3').waitFor({ timeout: 15_000 })
-    // What a member acts on: a state only when it is not the ordinary one, the
-    // size, and how far the list goes — all read from the answer.
-    await page.getByText('解析中').waitFor()
-    expect(await page.getByText('可检索').count()).toBe(0)
+    const directory = region.getByRole('navigation', { name: '团队知识空间' })
+    await directory.getByRole('button', { name: '临港智慧园区知识库' }).waitFor()
+    await directory.getByRole('button', { name: '南昌制造基地知识库' }).waitFor()
+    await region.getByRole('heading', { name: '临港智慧园区知识库' }).waitFor()
+    await region.getByText('创建于 2026-09-01').waitFor()
+    const table = region.getByRole('table', { name: '文档列表' })
+    await table.getByText('解析中').waitFor()
+    expect(await table.getByText('可检索', { exact: true }).count()).toBe(2)
+    const folders = region.getByRole('navigation', { name: '文件夹' })
+    await folders.getByRole('button', { name: '运维资料/应急预案' }).waitFor()
+    const desktopDirectory = (await directory.boundingBox())!
+    const desktopFolders = (await folders.boundingBox())!
+    expect(desktopFolders.x).toBeGreaterThanOrEqual(desktopDirectory.x + desktopDirectory.width)
+    expect((await table.boundingBox())!.x).toBeGreaterThanOrEqual(desktopFolders.x + desktopFolders.width)
+    await compareOrRefreshGolden(fileURLToPath(EXPECTED), await region.ariaSnapshot(), webSnapshotMode())
+    const summary = region.locator('tbody details').first()
+    await summary.locator('summary').click()
+    expect(await summary.getAttribute('open')).not.toBeNull()
+    await summary.locator('summary').press('Enter')
+    expect(await summary.getAttribute('open')).toBeNull()
     const pager = page.getByRole('navigation', { name: '文档分页' })
     await pager.getByText('共 190 篇').waitFor()
     expect(await pager.getByRole('button', { name: '上一页' }).isDisabled()).toBe(true)
@@ -177,9 +211,59 @@ describe('web e2e: knowledge panels', () => {
     await page.keyboard.press('Escape')
     await expect.poll(async () => await page.getByRole('dialog').count()).toBe(0)
 
-    const breadcrumb = region.getByRole('navigation', { name: '当前位置' })
-    await breadcrumb.getByRole('button', { name: '知识库检索', exact: true }).click()
-    await page.getByText('你有权限的知识库，点击卡片查看其中的文档').waitFor()
+    const query = region.getByRole('searchbox', { name: '标题或内容' })
+    await query.fill('综合演练')
+    await query.press('Enter')
+    const matches = region.getByRole('table', { name: '匹配片段' })
+    await matches.getByText('每季度至少组织一次综合演练。').waitFor()
+    await matches.getByRole('button', { name: '2026 年度应急演练实施方案' }).click()
+    await drawer.getByRole('heading', { name: '2026 年度应急演练实施方案', level: 1 }).waitFor()
+    await page.keyboard.press('Escape')
+    await drawer.waitFor({ state: 'hidden' })
+    await region.getByRole('button', { name: '返回文档列表' }).click()
+    await table.waitFor()
+
+    await folders.getByRole('button', { name: '运维资料', exact: true }).click()
+    await table.getByRole('button', { name: '园区运维手册 v3' }).waitFor()
+    await pager.getByText('共 1 篇').waitFor()
+    expect(await table.getByRole('row').count()).toBe(2)
+    await folders.getByRole('button', { name: '运维资料/应急预案' }).click()
+    await table.getByRole('button', { name: '2026 年度应急演练实施方案' }).waitFor()
+    expect(await table.getByRole('button', { name: '园区运维手册 v3' }).count()).toBe(0)
+    await compareOrRefreshGolden(fileURLToPath(new URL('folder.expected.md', EXPECTED)), await region.ariaSnapshot(), webSnapshotMode())
+    const folderQuery = region.getByRole('searchbox', { name: '标题或文件名' })
+    await folderQuery.fill('门禁')
+    await folderQuery.press('Enter')
+    await region.getByText('没有找到匹配的内容').waitFor()
+    await folders.getByRole('button', { name: '归档' }).click()
+    await region.getByText('这个文件夹里没有文档').waitFor()
+    await folders.getByRole('button', { name: '运维资料', exact: true }).click()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await table.getByRole('button', { name: '园区运维手册 v3' }).waitFor()
+    const compactDirectory = (await directory.boundingBox())!
+    const compactFolders = (await folders.boundingBox())!
+    expect((await table.boundingBox())!.y).toBeGreaterThanOrEqual(Math.max(
+      compactDirectory.y + compactDirectory.height, compactFolders.y + compactFolders.height,
+    ))
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    const filter = directory.getByRole('searchbox', { name: '搜索知识库' })
+    await filter.fill('制造')
+    expect(await directory.getByRole('button', { name: '临港智慧园区知识库' }).count()).toBe(0)
+    await directory.getByRole('button', { name: '南昌制造基地知识库' }).click()
+    await folders.getByRole('button', { name: '生产规范' }).waitFor()
+    expect(await folders.getByRole('button', { name: '运维资料' }).count()).toBe(0)
+    expect(await folders.getByRole('button', { name: '全部文档' }).getAttribute('aria-current')).toBe('true')
+    await folders.getByRole('button', { name: '生产规范' }).click()
+    await pager.getByText('共 1 篇').waitFor()
+    await table.getByRole('button', { name: '产线交接规范' }).click()
+    const word = page.getByRole('dialog', { name: '产线交接规范' })
+    await word.getByText('Office preview ready').waitFor()
+    await word.getByRole('button', { name: '复制内容' }).waitFor()
+    await word.getByRole('button', { name: '下载原文件' }).waitFor()
+    await compareOrRefreshGolden(fileURLToPath(new URL('parsed-document.expected.md', EXPECTED)), await word.ariaSnapshot(), webSnapshotMode())
+    await page.keyboard.press('Escape')
+    await word.waitFor({ state: 'hidden' })
+    expect(await folders.getByRole('button', { name: '生产规范' }).getAttribute('aria-current')).toBe('true')
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
   }, 120_000)
