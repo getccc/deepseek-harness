@@ -13,6 +13,7 @@
 
 import { memo, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
+import type { RootContent } from 'mdast'
 import clsx from 'clsx'
 import { copyKatexAsTex } from './copy-tex.ts'
 import { IncrementalMarkdownParser } from './incremental.ts'
@@ -27,6 +28,14 @@ import css from './MarkdownText.module.css'
 
 export type { MarkdownCodeLabels, MarkdownFileMentions, MarkdownLabels, MarkdownPathImages } from './render.tsx'
 
+/** A complete top-level tagged block can use the same renderer as the owner's named code fence. */
+function taggedCode(node: RootContent, tag: string | undefined): RootContent {
+  if (tag === undefined || node.type !== 'html' || !node.value.startsWith(`<${tag}>`)) return node
+  const lines = node.value.split(/\r?\n/u)
+  if (lines[0]?.trimEnd() !== `<${tag}>` || lines.at(-1)?.trimEnd() !== `</${tag}>`) return node
+  return { type: 'code', lang: tag, value: lines.slice(1, -1).join('\n') }
+}
+
 /** One settled full render: parse with math, resolve references, append the footnote section. */
 function renderSettled(
   text: string,
@@ -34,6 +43,7 @@ function renderSettled(
   fileMentions: MarkdownFileMentions | undefined,
   pathImages: MarkdownPathImages | undefined,
   omitHtml: boolean,
+  codeBlockTag: string | undefined,
 ): ReactNode[] {
   const root = parseGfmWithMath(text)
   const targets = createReferenceTargets()
@@ -50,7 +60,7 @@ function renderSettled(
   }
   const blocks = wrapBlockChildren(
     renderBlocks(root.children.map((node, index) => ({
-      node,
+      node: taggedCode(node, codeBlockTag),
       /* v8 ignore next -- parseFull uses parseGfm, which stamps every top-level node. */
       key: node.position?.start.offset ?? -(index + 1),
     })), context),
@@ -174,7 +184,9 @@ class StreamingRenderer {
  * text sizing, uniform bold headings, and tight block spacing; the default
  * `body` variant uses the full document typography. `omitHtml` renders raw
  * HTML as nothing instead of literal text, for documents written for HTML
- * renderers, such as package READMEs. `textInteractionSource` marks the
+ * renderers, such as package READMEs. `codeBlockTag` treats a complete top-level
+ * block delimited by that tag on separate lines as a code fence after settlement.
+ * `textInteractionSource` marks the
  * existing root as a source for text selection interactions.
  * The provider's `openFile` enables local Markdown links in settled messages,
  * including `#L24` / `#L24-L30` fragments and `:24` / `:24-30` / `:24:5` suffixes
@@ -187,7 +199,8 @@ class StreamingRenderer {
  * absolute HTTP(S) images render directly.
  */
 export const MarkdownText = memo(function MarkdownText({
-  text, streaming = false, labels, fileMentions, pathImages, variant = 'body', omitHtml = false, textInteractionSource = false,
+  text, streaming = false, labels, fileMentions, pathImages, variant = 'body', omitHtml = false,
+  codeBlockTag, textInteractionSource = false,
 }: {
   text: string
   streaming?: boolean
@@ -196,6 +209,7 @@ export const MarkdownText = memo(function MarkdownText({
   pathImages?: MarkdownPathImages | undefined
   variant?: 'body' | 'compact'
   omitHtml?: boolean
+  codeBlockTag?: string
   textInteractionSource?: boolean
 }) {
   const streamRef = useRef<StreamingRenderer | null>(null)
@@ -203,14 +217,14 @@ export const MarkdownText = memo(function MarkdownText({
   const children = useMemo(() => {
     if (!streaming) {
       streamRef.current = null
-      return renderSettled(text, labels, fileMentions, pathImages, omitHtml)
+      return renderSettled(text, labels, fileMentions, pathImages, omitHtml, codeBlockTag)
     }
     if (streamRef.current === null || streamLabelsRef.current !== labels || streamRef.current.omitHtml !== omitHtml) {
       streamRef.current = new StreamingRenderer(labels, omitHtml)
       streamLabelsRef.current = labels
     }
     return streamRef.current.render(text)
-  }, [text, streaming, labels, fileMentions, pathImages, omitHtml])
+  }, [text, streaming, labels, fileMentions, pathImages, omitHtml, codeBlockTag])
   return <div className={clsx(css.markdown, variant === 'compact' && css.compact)}
     data-text-interaction-source={textInteractionSource ? '' : undefined}
     data-markdown-variant={variant === 'compact' ? variant : undefined}

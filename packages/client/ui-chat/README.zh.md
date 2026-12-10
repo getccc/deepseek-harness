@@ -34,6 +34,8 @@ kind: "package-reference"
 <a id="reference-previews"></a>
 ## 引用预览
 
+助手回复完成后，首尾标签各占一行的顶层 `<echarts>` 块也会交给 `echarts` 代码围栏的渲染器。已安装图表插件的客户端可直接显示图表。
+
 图片拖放回调通过图片入口的注入接口从 [ui-file-drag](../ui-file-drag/README.zh.md) 获取。
 
 已发送的普通文件附件保留草稿中的[文件卡片圆角](../../../docs/ui-radius.zh.md#radius-scale)。

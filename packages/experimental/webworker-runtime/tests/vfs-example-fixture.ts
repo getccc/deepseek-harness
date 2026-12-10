@@ -615,6 +615,12 @@ A table with fewer than four columns stays inside the message column:
 | --- | --- |
 | Narrow | Stays inside the message column |
 | Wide | Scrolls horizontally from the message column |
+
+The regions above have two ready items and one item in review.
+
+<echarts>
+{"xAxis":{"type":"category","data":["Ready","Review"]},"yAxis":{"type":"value"},"series":[{"type":"bar","data":[2,1]}]}
+</echarts>
 `
 
 /** One Turn whose closing body shows wide and narrow Markdown tables. */

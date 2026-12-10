@@ -86,6 +86,7 @@ export const AssistantMarkdown = memo(function AssistantMarkdown({
           <MarkdownText
             key={i}
             text={block.text}
+            codeBlockTag="echarts"
             streaming={streaming}
             labels={labels}
             fileMentions={mentions}
