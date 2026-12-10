@@ -34,6 +34,8 @@ File-mention providers receive the viewed Session ID with the closing-turn owner
 <a id="reference-previews"></a>
 ## Reference previews
 
+Settled assistant replies also accept a top-level `<echarts>` block with the tags on separate lines. It uses the same fence renderer as a Markdown `echarts` block when the chart plugin is installed.
+
 Image drag actions arrive through the image entry’s inject face from [ui-file-drag](../ui-file-drag/README.md).
 
 Sent generic-file attachments retain the draft's [file-card radius](../../../docs/ui-radius.md#radius-scale).

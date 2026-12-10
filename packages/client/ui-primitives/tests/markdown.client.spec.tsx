@@ -9,6 +9,22 @@ import { mathCompatibility } from '../src/client/markdown/mathCompatibility.ts'
 afterEach(cleanup)
 
 describe('MarkdownText', () => {
+  it('delegates complete tagged code blocks on settlement and preserves literal examples', () => {
+    const chart = '<echarts>\n{"series":[{"type":"bar","data":[4,7]}]}\n</echarts>'
+    const text = [chart, '```html\n' + chart + '\n```', '<echarts class="example">\n{}\n</echarts>',
+      '<echarts>\n{}'].join('\n\n')
+    const view = render(<MarkdownText text={text} />)
+    const languages = () => Array.from(view.container.querySelectorAll('.md-code-block [class*="infostring"]'),
+      label => label.textContent)
+    expect(languages()).toEqual(['html'])
+    view.rerender(<MarkdownText text={text} codeBlockTag="echarts" streaming />)
+    expect(languages()).toEqual(['html'])
+    view.rerender(<MarkdownText text={text} codeBlockTag="echarts" />)
+    expect(languages()).toEqual(['echarts', 'html'])
+    expect(view.container.querySelector('pre')?.textContent?.trim()).toBe('{"series":[{"type":"bar","data":[4,7]}]}')
+    expect(view.container.querySelector('echarts')).toBeNull()
+  })
+
   it('renders CommonMark and GFM elements as semantic DOM', () => {
     const markdown = [
       '# Heading',
