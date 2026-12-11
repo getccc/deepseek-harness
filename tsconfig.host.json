@@ -402,6 +402,7 @@
     { "path": "./packages/connector/feishu" },
     { "path": "./packages/skill/tool-workspace-dependencies" },
     { "path": "./packages/connector/wecom" },
+    { "path": "./packages/connector/weontology" },
     { "path": "./packages/connector/tencent-meeting" },
     { "path": "./packages/connector/dingtalk" },
     { "path": "./packages/browser-use/browser-use" },

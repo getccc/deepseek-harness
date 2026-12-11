@@ -1,0 +1,4 @@
+- insert:
+    - id: weontology
+      name: '@deepseek-ai/dsh-weontology'
+      disabled: true

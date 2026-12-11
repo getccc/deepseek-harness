@@ -15,6 +15,7 @@ This table connects model-visible tool names to the plugin package and service s
 
 | Tool package | Model-visible names | Requires | Writes / affects | Shipped aliases | Deployment note |
 | --- | --- | --- | --- | --- | --- |
+| `@deepseek-ai/dsh-weontology` | `weontology` | `ctx.tools`, `ctx.skills`, `a configured WeOntology snapshot or Studio endpoint` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-im` | `im_history`, `im_members`, `im_read`, `im_read_file`, `im_read_image`, `im_reply`, `im_send`, `im_send_file` | `ctx.tools`, `ctx.im`, `ctx.systemPrompt`, `ctx.fs + ctx.workingDirectory (im_send_file)` | `tool/call`, `IM send receipts for publication`, `tool/result` | - | Read messages, history pages, and the media of the chats the caller may use, explicitly publish markdown messages, replies, or files, and read one image or one file of a message. `tools.readOnly` registers only the reads. Assistant output remains private unless the session streams replies; uncertain sends are never automatically repeated. |
 | `@deepseek-ai/dsh-tool-session-control` | `session_send_message` | `ctx.tools`, `ctx.sessionController`, `ctx.workspaceRegistry`, `a calling Agent` | `tool/call`, `agent/inbox/spliced in the recipient`, `tool/result` | - | The dsh-web-app bundle mounts this package on a disabled row; the Web Session controller activates each target. |
 | `@deepseek-ai/dsh-plugin-manager` | `plugin_manager` | `ctx.tools`, `ctx.pluginManager`, `ctx.sandboxPolicy` | `tool/call`, `tool/result`, `user/message` | - | - |
@@ -56,6 +57,91 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-gmo` | `gmo_aggregate`, `gmo_describe_result`, `gmo_list_results`, `gmo_overview`, `gmo_rows` | `ctx.tools`, `ctx.gmo`, `ctx.systemPrompt`, `ctx.agents` | `tool/call`, `tool/result` | - | All five tools are registered globally and hidden per agent while a Session has chosen no GMO category, so a catalogued schema is what a Session analyzing a category sees. The scope prompt section is folded from the Session log and is absent from this catalog, which mounts no Session. |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt`, `ctx.agents` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
+
+<a id="deepseek-aidsh-weontology"></a>
+
+## `@deepseek-ai/dsh-weontology`
+
+### `weontology`
+
+Query WeOntology models, data mappings, libraries, business rules, observations, and document drafts. Use stats for catalog counts, inspect for structured records, and ask for business questions and document drafts. Include the data timestamp. A null cardinality means Studio did not specify one. Disambiguate objects using the returned design ID and object ID.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "operation": {
+      "type": "string",
+      "description": "ask answers one business question. inspect reads a Studio 1.1 resource. designs, list, get, search, relations, and stats query the structure.",
+      "enum": [
+        "designs",
+        "list",
+        "get",
+        "search",
+        "relations",
+        "stats",
+        "ask",
+        "inspect"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "description": "Omit for the default: ask and observations prefer configured live data with dated snapshot fallback. Other operations prefer snapshots. Select live to require a current Studio response, or snapshot to read only the export.",
+      "enum": [
+        "snapshot",
+        "live"
+      ]
+    },
+    "design": {
+      "type": "string",
+      "description": "Optional design ID or name. For inspect tables, use the data source name or ID. For classes, use the library ontology name or ID."
+    },
+    "query": {
+      "type": "string",
+      "description": "Pass the original question for ask, an object identifier for get, or a keyword for search or inspect."
+    },
+    "section": {
+      "type": "string",
+      "description": "For get only. Defaults to overview. Read attributes, relations, or actions for their full lists.",
+      "enum": [
+        "overview",
+        "attributes",
+        "relations",
+        "actions"
+      ]
+    },
+    "resource": {
+      "type": "string",
+      "description": "Resource for inspect. observations includes distributions, document counts, and data checks.",
+      "enum": [
+        "data_sources",
+        "tables",
+        "templates",
+        "library",
+        "classes",
+        "semantic",
+        "playbook",
+        "observations",
+        "releases",
+        "validation"
+      ]
+    },
+    "offset": {
+      "type": "integer",
+      "description": "Use nextOffset from the previous page with the same filters. Defaults to 0."
+    },
+    "limit": {
+      "type": "integer",
+      "description": "Maximum items on this page, from 1 to 100. Defaults to 20."
+    }
+  },
+  "required": [
+    "operation"
+  ]
+}
+```
+
+Source: [`packages/connector/weontology/src/index.ts`](../packages/connector/weontology/src/index.ts)
 
 <a id="deepseek-aidsh-im"></a>
 

@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.3/weontology-source-default/guide.md
+/:
+  en: 2ab3d5c15b630b8f
+  zh: b98d7eaa7242b205
+/weontology-business-queries-use-studio-by-default:
+  en: 90ef90328c48c84e
+  zh: 7d6094a2042f8479
+/weontology-business-queries-use-studio-by-default/change:
+  en: 9eaf8cb1dbc1817c
+  zh: 570fc7eee3b4bdd6
+/weontology-business-queries-use-studio-by-default/migration:
+  en: 95853b87a3db65f3
+  zh: 872cfaea0679b494

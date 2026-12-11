@@ -9,8 +9,14 @@
   en: 066f9812e4654a0e
   zh: 856d14e1884d4efe
 /tool-schema-catalog/tool-package-map:
-  en: 97800b2e2171e3cf
-  zh: 982514957060c238
+  en: dabff76d385bd0de
+  zh: e7ea9899f5235187
+/tool-schema-catalog/deepseek-ai-dsh-weontology:
+  en: bb1e25f597a88bc7
+  zh: bb1e25f597a88bc7
+/tool-schema-catalog/deepseek-ai-dsh-weontology/weontology:
+  en: be229a61ba55626a
+  zh: c170bd41ef7b5c91
 /tool-schema-catalog/deepseek-ai-dsh-im:
   en: 707c35f0d3451baa
   zh: 707c35f0d3451baa

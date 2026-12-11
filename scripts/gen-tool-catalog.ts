@@ -98,6 +98,7 @@ import type { WorkflowRun, WorkflowStartRequest } from '@deepseek-ai/dsh-workflo
 import * as ToolRalph from '@deepseek-ai/dsh-tool-ralph'
 import * as ToolWorkflow from '@deepseek-ai/dsh-tool-workflow'
 import * as ToolWorkspaceDependencies from '@deepseek-ai/dsh-tool-workspace-dependencies'
+import * as WeOntology from '@deepseek-ai/dsh-weontology'
 import { githubSlug } from './verify-md-links.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
@@ -222,6 +223,17 @@ export interface ToolPackage {
  * guard proves it is exhaustive against the on-disk glob.
  */
 const TOOL_PACKAGES: ToolPackage[] = [
+  {
+    pkg: '@deepseek-ai/dsh-weontology',
+    dir: 'weontology',
+    source: 'packages/connector/weontology/src/index.ts',
+    requires: ['ctx.tools', 'ctx.skills', 'a configured WeOntology snapshot or Studio endpoint'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(SkillRegistry)
+      await ctx.plugin(WeOntology, Object.assign(WeOntology.Config(), { endpoint: 'http://localhost' }))
+    },
+  },
   {
     pkg: '@deepseek-ai/dsh-im',
     dir: 'im',

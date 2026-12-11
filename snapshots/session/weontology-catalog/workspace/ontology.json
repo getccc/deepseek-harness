@@ -1,0 +1,76 @@
+{
+  "kind": "weontology-ontology-catalog",
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-01-30T12:00:00.000Z",
+  "scope": { "type": "library" },
+  "designs": [
+    {
+      "id": "dispatch",
+      "name": "Dispatch",
+      "domain": "Logistics",
+      "status": "draft",
+      "version": "1.0",
+      "revision": 1,
+      "description": "Parcel dispatch model.",
+      "library": { "kind": "model", "name": "Dispatch", "status": "draft", "scope": "project" },
+      "categories": [{ "id": "delivery", "name": "Delivery" }],
+      "objects": [
+        {
+          "id": "dispatch-parcel",
+          "name": "包裹",
+          "apiName": "Parcel",
+          "kind": "static",
+          "role": "resource",
+          "category": "Delivery",
+          "description": "A parcel waiting to be dispatched.",
+          "synonyms": ["快件"],
+          "abstract": false,
+          "identityKey": ["trackingNumber"],
+          "attributes": [
+            { "name": "trackingNumber", "type": "string", "required": true, "displayName": "单号" },
+            { "name": "weight", "type": "decimal", "required": false }
+          ],
+          "relations": {
+            "outgoing": [{ "name": "assigned route", "target": "Route", "cardinality": "n:1" }],
+            "incoming": [{ "name": "collected parcel", "source": "Pickup", "cardinality": "" }]
+          },
+          "actions": [{ "name": "Schedule pickup" }],
+          "indicatorCount": 0,
+          "derivedCount": 0,
+          "ruleCount": 0
+        }
+      ],
+      "relations": [
+        { "id": "route-assignment", "name": "assigned route", "source": "包裹", "target": "Route", "cardinality": "n:1" }
+      ]
+    },
+    {
+      "id": "returns",
+      "name": "Returns",
+      "domain": "Logistics",
+      "status": "published",
+      "version": "1.0",
+      "revision": 1,
+      "description": "Parcel returns model.",
+      "library": { "kind": "asset", "name": "Customer returns", "status": "published", "scope": "shared" },
+      "categories": [],
+      "objects": [
+        {
+          "id": "return-parcel",
+          "name": "包裹",
+          "kind": "static",
+          "role": "resource",
+          "category": "Returns",
+          "description": "",
+          "abstract": false,
+          "attributes": [],
+          "relations": { "outgoing": [], "incoming": [] },
+          "indicatorCount": 0,
+          "derivedCount": 0,
+          "ruleCount": 0
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

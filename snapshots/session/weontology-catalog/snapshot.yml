@@ -1,0 +1,8 @@
+version: 1
+scenario: weontology-catalog
+profile: headless
+composition: weontology
+recording: authored
+header:
+  class: weontology
+  pin: true

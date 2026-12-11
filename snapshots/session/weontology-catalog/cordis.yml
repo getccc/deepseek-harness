@@ -1,0 +1,5 @@
+- insert:
+    - id: weontology
+      name: '@deepseek-ai/dsh-weontology'
+      config:
+        snapshotPath: !!js process.cwd() + '/ontology.json'

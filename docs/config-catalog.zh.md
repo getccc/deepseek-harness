@@ -7355,6 +7355,35 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-wecom -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-weontology -->
+<a id="deepseek-aidsh-weontology"></a>
+
+## `@deepseek-ai/dsh-weontology`
+
+- `inject`: `tools` · `skills`
+- `source`: [`packages/connector/weontology/src/index.ts:23`](../packages/connector/weontology/src/index.ts)
+
+```ts config-catalog
+/** Operator-owned catalog sources and per-call limits. */
+export interface Config {
+  /** Absolute path to the exported ontology.json file. */
+  snapshotPath?: string
+  /** Studio HTTP(S) base URL used for live queries. */
+  endpoint?: string
+  /** Optional Studio design ID that limits the live export. */
+  designId?: string
+  /** Host environment variable containing the Studio token. Defaults to WEO_TOKEN. */
+  tokenEnv: string
+  /** Catalog retrieval deadline in milliseconds. */
+  timeoutMs: number
+  /** Maximum UTF-8 bytes in a snapshot or decompressed HTTP response. */
+  maxCatalogBytes: number
+  /** Maximum UTF-8 bytes in a complete JSON tool result. */
+  maxResultBytes: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-weontology -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-workflow-ptc -->
 <a id="deepseek-aidsh-workflow-ptc"></a>
 
