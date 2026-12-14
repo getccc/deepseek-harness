@@ -10,6 +10,7 @@ import { ConfirmModal, PageNote, RowActions, useErrorReporter, useLoaded } from 
 /** Which dialog is open, and what it is about. */
 type Dialog =
   | { readonly kind: 'publish' }
+  | { readonly kind: 'edit'; readonly release: WireRelease }
   | { readonly kind: 'promote'; readonly release: WireRelease }
   | { readonly kind: 'withdraw'; readonly release: WireRelease }
 
@@ -22,10 +23,85 @@ function readDocument(text: string): { version: string; manifest: string; signat
     // A paste that is not JSON at all; the form says so rather than sending it.
     return undefined
   }
-  const document = parsed as { manifest?: { version?: unknown }; signature?: unknown }
-  const version = document.manifest?.version
-  if (typeof version !== 'string' || typeof document.signature !== 'string') return undefined
-  return { version, manifest: text, signature: document.signature }
+  const document = parsed as { manifest?: { version?: unknown }; signature?: unknown } | null
+  const version = document?.manifest?.version
+  const signature = document?.signature
+  if (typeof version !== 'string' || typeof signature !== 'string' || signature.trim() === '') return undefined
+  return { version, manifest: text, signature }
+}
+
+/** Register a release or replace the signed document of an existing version. */
+function ReleaseEditor({ version, onSave, onCancel }: {
+  readonly version?: string
+  readonly onSave: (write: () => Promise<unknown>) => Promise<void>
+  readonly onCancel: () => void
+}): ReactNode {
+  const { t } = useLocale()
+  const report = useErrorReporter()
+  const loaded = useLoaded(() => version === undefined ? Promise.resolve(undefined) : api.release(version), report)
+  const [draft, setDraft] = useState<string>()
+  const [channel, setChannel] = useState<'staged' | 'general'>('staged')
+  const [saving, setSaving] = useState(false)
+  const document = draft ?? loaded.data?.manifest ?? ''
+  const parsed = readDocument(document)
+  const wrongVersion = version !== undefined && parsed !== undefined && parsed.version !== version
+  const unavailable = version !== undefined && loaded.data === undefined
+
+  return (
+    <Modal
+      title={version === undefined ? t('release.publish') : t('release.edit', { version })}
+      open
+      loading={version !== undefined && loaded.loading}
+      confirmLoading={saving}
+      okText={version === undefined ? t('action.confirm') : t('action.save')}
+      cancelText={t('action.cancel')}
+      okButtonProps={{ disabled: unavailable || parsed === undefined || wrongVersion || (version !== undefined && draft === undefined) }}
+      onCancel={() => { if (!saving) onCancel() }}
+      onOk={() => {
+        if (unavailable || parsed === undefined || wrongVersion || saving) return
+        setSaving(true)
+        void onSave(() => version === undefined
+          ? api.publishRelease({ ...parsed, channel })
+          : api.replaceReleaseManifest(version, document)).finally(() => { setSaving(false) })
+      }}
+    >
+      {unavailable ? (
+        <Button onClick={loaded.reload}>{t('release.loadRetry')}</Button>
+      ) : (
+        <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+          <Typography.Text type="secondary">{t('release.documentHint')}</Typography.Text>
+          <Input.TextArea
+            rows={8}
+            value={document}
+            aria-label={t('release.document')}
+            placeholder={t('release.document')}
+            onChange={(event) => { setDraft(event.target.value) }}
+          />
+          {document !== '' && parsed === undefined && (
+            <Typography.Text type="danger">{t('release.documentInvalid')}</Typography.Text>
+          )}
+          {wrongVersion && (
+            <Typography.Text type="danger">{t('release.documentVersion', { version })}</Typography.Text>
+          )}
+          {version === undefined && parsed !== undefined && (
+            <Typography.Text>
+              {t('release.version')}: <Typography.Text code>{parsed.version}</Typography.Text>
+            </Typography.Text>
+          )}
+          {version === undefined && (
+            <Radio.Group
+              value={channel}
+              onChange={(event) => { setChannel(event.target.value as 'staged' | 'general') }}
+              options={[
+                { value: 'staged', label: t('release.channel.staged') },
+                { value: 'general', label: t('release.channel.general') },
+              ]}
+            />
+          )}
+        </Space>
+      )}
+    </Modal>
+  )
 }
 
 /**
@@ -39,8 +115,6 @@ export function Releases({ held }: { readonly held: ReadonlySet<string> }): Reac
   const mayManage = held.has('release|release.manage')
   const catalog = useLoaded<WireReleaseCatalog>(api.releases, report)
   const [dialog, setDialog] = useState<Dialog | undefined>(undefined)
-  const [document, setDocument] = useState('')
-  const [channel, setChannel] = useState<'staged' | 'general'>('staged')
   const [floor, setFloor] = useState<string | undefined>(undefined)
   const [saving, setSaving] = useState(false)
 
@@ -55,7 +129,6 @@ export function Releases({ held }: { readonly held: ReadonlySet<string> }): Reac
     }
   }
 
-  const parsed = readDocument(document)
   const shownFloor = floor ?? catalog.data?.minimumVersion ?? ''
 
   const columns: ColumnsType<WireRelease> = [
@@ -94,6 +167,12 @@ export function Releases({ held }: { readonly held: ReadonlySet<string> }): Reac
         <RowActions
           actions={[
             {
+              key: 'edit',
+              label: t('action.edit'),
+              disabled: !mayManage,
+              onClick: () => { setDialog({ kind: 'edit', release }) },
+            },
+            {
               key: 'promote',
               label: t('release.promote'),
               disabled: !mayManage || release.channel === 'general' || release.withdrawnAt !== null,
@@ -117,7 +196,7 @@ export function Releases({ held }: { readonly held: ReadonlySet<string> }): Reac
       <PageNote text={t('release.description')} />
       <Space style={{ marginBottom: 16 }} wrap>
         {mayManage && (
-          <Button type="primary" onClick={() => { setDocument(''); setChannel('staged'); setDialog({ kind: 'publish' }) }}>
+          <Button type="primary" onClick={() => { setDialog({ kind: 'publish' }) }}>
             {t('release.publish')}
           </Button>
         )}
@@ -150,44 +229,13 @@ export function Releases({ held }: { readonly held: ReadonlySet<string> }): Reac
         pagination={false}
         locale={{ emptyText: t('release.empty') }}
       />
-      <Modal
-        title={t('release.publish')}
-        open={dialog?.kind === 'publish'}
-        okText={t('action.confirm')}
-        cancelText={t('action.cancel')}
-        okButtonProps={{ disabled: parsed === undefined }}
-        onCancel={() => { setDialog(undefined) }}
-        onOk={() => {
-          if (parsed === undefined) return
-          void act(() => api.publishRelease({ ...parsed, channel }))
-        }}
-      >
-        <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-          <Typography.Text type="secondary">{t('release.documentHint')}</Typography.Text>
-          <Input.TextArea
-            rows={8}
-            value={document}
-            placeholder={t('release.document')}
-            onChange={(event) => { setDocument(event.target.value) }}
-          />
-          {document !== '' && parsed === undefined && (
-            <Typography.Text type="danger">{t('release.documentInvalid')}</Typography.Text>
-          )}
-          {parsed !== undefined && (
-            <Typography.Text>
-              {t('release.version')}: <Typography.Text code>{parsed.version}</Typography.Text>
-            </Typography.Text>
-          )}
-          <Radio.Group
-            value={channel}
-            onChange={(event) => { setChannel(event.target.value as 'staged' | 'general') }}
-            options={[
-              { value: 'staged', label: t('release.channel.staged') },
-              { value: 'general', label: t('release.channel.general') },
-            ]}
-          />
-        </Space>
-      </Modal>
+      {(dialog?.kind === 'publish' || dialog?.kind === 'edit') && (
+        <ReleaseEditor
+          {...(dialog.kind === 'edit' ? { version: dialog.release.version } : {})}
+          onSave={act}
+          onCancel={() => { setDialog(undefined) }}
+        />
+      )}
       {(dialog?.kind === 'promote' || dialog?.kind === 'withdraw') && (
         <ConfirmModal
           open
@@ -198,12 +246,7 @@ export function Releases({ held }: { readonly held: ReadonlySet<string> }): Reac
           danger={dialog.kind === 'withdraw'}
           onCancel={() => { setDialog(undefined) }}
           onConfirm={() => act(() => (dialog.kind === 'promote'
-            ? api.publishRelease({
-              version: dialog.release.version,
-              manifest: '',
-              signature: '',
-              channel: 'general',
-            })
+            ? api.promoteRelease(dialog.release.version)
             : api.withdrawRelease(dialog.release.version)))}
         />
       )}

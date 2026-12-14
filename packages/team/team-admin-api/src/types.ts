@@ -251,6 +251,11 @@ export interface WireRelease {
   readonly withdrawnAt: number | null
 }
 
+/** One registered release with the original signed manifest document. */
+export interface WireReleaseDetail extends WireRelease {
+  readonly manifest: string
+}
+
 /** Every release this deployment published, and the floor it enforces. */
 export interface WireReleaseCatalog {
   readonly releases: readonly WireRelease[]
@@ -534,6 +539,10 @@ export type WireRefusalReason =
   | 'model-status'
   /** The input modality list was empty, repeated a word, or named one this build does not carry. */
   | 'modalities'
+  /** A signed release document was missing, unreadable, or described another version. */
+  | 'release-document'
+  /** The release is missing or the requested action requires it to be active. */
+  | 'release-unavailable'
   /** A usage request's time range, page, or clock offset was missing, malformed, or out of range. */
   | 'usage-query'
 

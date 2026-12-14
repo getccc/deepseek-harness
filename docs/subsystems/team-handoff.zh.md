@@ -170,6 +170,33 @@ Versions are ordered by their numbers rather than as text, because that is the o
 publish(orgId: OrgId, release: PublishRelease): PublishedRelease
 
 /**
+ * Read a registered release, including its signed manifest and any withdrawal.
+ * @param orgId - the organization that published it.
+ * @param version - the registered release version.
+ * @returns the release, or undefined when it is not registered in this organization.
+ */
+get(orgId: OrgId, version: string): PublishedRelease | undefined
+
+/**
+ * Replace the signed document of a registered release, preserving its audience and withdrawal.
+ * @param orgId - the organization that published it.
+ * @param version - the version the replacement must describe.
+ * @param document - the replacement signed manifest document.
+ * @returns the updated release, or undefined when it is not registered in this organization.
+ * @throws {ReleaseVersionMismatchError} when the manifest describes another version.
+ * @throws {SyntaxError} when the document is invalid or has no signature.
+ */
+replaceManifest(orgId: OrgId, version: string, document: string): PublishedRelease | undefined
+
+/**
+ * Offer an active release to all members using its registered signed document.
+ * @param orgId - the organization that published it.
+ * @param version - the registered release version.
+ * @returns the general release, or undefined when it is unregistered or withdrawn.
+ */
+promote(orgId: OrgId, version: string): PublishedRelease | undefined
+
+/**
  * Stop offering one release without forgetting it was published.
  * @param orgId - the organization that published it.
  * @param version - the release to withdraw.

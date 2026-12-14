@@ -136,6 +136,7 @@ import type {
   WireOrganization,
   WireOverview,
   WireRelease,
+  WireReleaseDetail,
   WireRole,
   WireUsageRecords,
   WireUsageReport,
@@ -170,6 +171,7 @@ export type {
   WireRefusalReason,
   WireRelease,
   WireReleaseCatalog,
+  WireReleaseDetail,
   WireRole,
   WireRoleRef,
   WireSecretPolicy,
@@ -1273,13 +1275,24 @@ export function apply(ctx: Context, config: Config): void {
       json(res, 200, wireCatalog(await gateway.catalogView(org)))
       return
     }
-    if (segments[0] === 'releases' && segments.length === 1) {
+    if (segments[0] === 'releases' && segments.length <= 2) {
       const releases = releaseStore()
       if (releases === undefined) {
         refuse(res, 404, 'not-found')
         return
       }
       if (!await mayProceed(res, signed, RELEASE_MANAGE_ACTION, RELEASE_RESOURCE_TYPE, org)) return
+      const version = segments[1]
+      if (version !== undefined) {
+        const release = releases.get(org, version)
+        if (release === undefined) {
+          refuse(res, 404, 'not-found', { reason: 'release-unavailable' })
+          return
+        }
+        const detail: WireReleaseDetail = { ...wireRelease(release), manifest: release.manifest }
+        json(res, 200, detail)
+        return
+      }
       json(res, 200, {
         releases: releases.list(org).map(wireRelease),
         minimumVersion: releases.floor(org)?.version ?? null,
@@ -2052,6 +2065,54 @@ export function apply(ctx: Context, config: Config): void {
       return
     }
 
+    if (segments[0] === 'releases' && method === 'PATCH' && segments.length === 2) {
+      const releases = releaseStore()
+      if (releases === undefined) {
+        refuse(res, 404, 'not-found')
+        return
+      }
+      if (!await mayProceed(res, signed, RELEASE_MANAGE_ACTION, RELEASE_RESOURCE_TYPE, org)) return
+      const version = segments[1] as string
+      const document = body['manifest']
+      if (typeof document !== 'string' || document.trim() === '') {
+        refuse(res, 400, 'malformed', { reason: 'release-document' })
+        return
+      }
+      let release: PublishedRelease | undefined
+      try {
+        release = releases.replaceManifest(org, version, document)
+      } catch (error) {
+        if (!(error instanceof ReleaseVersionMismatchError) && !(error instanceof SyntaxError)) throw error
+        refuse(res, 400, 'malformed', { reason: 'release-document', detail: error.message })
+        return
+      }
+      if (release === undefined) {
+        refuse(res, 404, 'not-found', { reason: 'release-unavailable' })
+        return
+      }
+      await record('policy.update', signed, 'allowed', { resourceId: version })
+      json(res, 200, wireRelease(release))
+      return
+    }
+
+    if (segments[0] === 'releases' && segments[2] === 'promote' && method === 'POST' && segments.length === 3) {
+      const releases = releaseStore()
+      if (releases === undefined) {
+        refuse(res, 404, 'not-found')
+        return
+      }
+      if (!await mayProceed(res, signed, RELEASE_MANAGE_ACTION, RELEASE_RESOURCE_TYPE, org)) return
+      const version = segments[1] as string
+      const release = releases.promote(org, version)
+      if (release === undefined) {
+        refuse(res, 404, 'not-found', { reason: 'release-unavailable' })
+        return
+      }
+      await record('policy.update', signed, 'allowed', { resourceId: version })
+      json(res, 200, wireRelease(release))
+      return
+    }
+
     if (segments[0] === 'releases' && segments[2] === 'withdraw' && method === 'POST' && segments.length === 3) {
       const releases = releaseStore()
       if (releases === undefined) {
@@ -2484,7 +2545,7 @@ export function apply(ctx: Context, config: Config): void {
   ctx.effect(() => ctx.webServer.register(api), `team-admin-api: ${API_PREFIX}`)
 }
 
-/** One published release as the console reads it; the manifest itself stays in the store. */
+/** Release metadata for the console's catalog and write responses. */
 function wireRelease(release: PublishedRelease): WireRelease {
   return {
     version: release.version,

@@ -101,8 +101,7 @@ export class TeamReleaseStore extends Service {
    */
   publish(orgId: OrgId, release: PublishRelease): PublishedRelease {
     versionComponents(release.version)
-    const described = manifestVersion(release.manifest)
-    if (described !== release.version) throw new ReleaseVersionMismatchError(release.version, described)
+    checkManifestVersion(release.version, release.manifest)
     const publishedAt = Date.now()
     this.db.prepare(`
       INSERT INTO team_release (org_id, version, manifest, signature, channel, published_at, withdrawn_at)
@@ -115,6 +114,49 @@ export class TeamReleaseStore extends Service {
         withdrawn_at = NULL
     `).run(orgId, release.version, release.manifest, release.signature, release.channel, publishedAt)
     return { ...release, publishedAt }
+  }
+
+  /**
+   * Read a registered release, including its signed manifest and any withdrawal.
+   * @param orgId - the organization that published it.
+   * @param version - the registered release version.
+   * @returns the release, or undefined when it is not registered in this organization.
+   */
+  get(orgId: OrgId, version: string): PublishedRelease | undefined {
+    const row = this.db.prepare('SELECT * FROM team_release WHERE org_id = ? AND version = ?')
+      .get(orgId, version) as ReleaseRow | undefined
+    return row === undefined ? undefined : toRelease(row)
+  }
+
+  /**
+   * Replace the signed document of a registered release, preserving its audience and withdrawal.
+   * @param orgId - the organization that published it.
+   * @param version - the version the replacement must describe.
+   * @param document - the replacement signed manifest document.
+   * @returns the updated release, or undefined when it is not registered in this organization.
+   * @throws {ReleaseVersionMismatchError} when the manifest describes another version.
+   * @throws {SyntaxError} when the document is invalid or has no signature.
+   */
+  replaceManifest(orgId: OrgId, version: string, document: string): PublishedRelease | undefined {
+    const signature = checkManifestVersion(version, document)
+    if (typeof signature !== 'string' || signature.trim() === '') throw new SyntaxError('the document carries no signature')
+    const row = this.db.prepare(`
+      UPDATE team_release SET manifest = ?, signature = ? WHERE org_id = ? AND version = ? RETURNING *
+    `).get(document, signature, orgId, version) as ReleaseRow | undefined
+    return row === undefined ? undefined : toRelease(row)
+  }
+
+  /**
+   * Offer an active release to all members using its registered signed document.
+   * @param orgId - the organization that published it.
+   * @param version - the registered release version.
+   * @returns the general release, or undefined when it is unregistered or withdrawn.
+   */
+  promote(orgId: OrgId, version: string): PublishedRelease | undefined {
+    const row = this.db.prepare(`
+      UPDATE team_release SET channel = 'general' WHERE org_id = ? AND version = ? AND withdrawn_at IS NULL RETURNING *
+    `).get(orgId, version) as ReleaseRow | undefined
+    return row === undefined ? undefined : toRelease(row)
   }
 
   /**
@@ -189,12 +231,13 @@ export class TeamReleaseStore extends Service {
   }
 }
 
-/** The version a stored manifest document describes. */
-function manifestVersion(document: string): string {
-  const parsed = JSON.parse(document) as { manifest?: { version?: unknown } }
-  const version = parsed.manifest?.version
-  if (typeof version !== 'string') throw new Error('the published document carries no manifest version')
-  return version
+/** Read the embedded signature after verifying which release the document describes. */
+function checkManifestVersion(version: string, document: string): unknown {
+  const parsed = JSON.parse(document) as { manifest?: { version?: unknown }; signature?: unknown } | null
+  const described = parsed?.manifest?.version
+  if (typeof described !== 'string') throw new SyntaxError('the published document carries no manifest version')
+  if (described !== version) throw new ReleaseVersionMismatchError(version, described)
+  return parsed?.signature
 }
 
 /** One stored row as the service returns it. */

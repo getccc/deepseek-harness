@@ -34,7 +34,7 @@ Mount it in a Control Plane composition with a database path; the console publis
     path: !!js dshHomePath('control-plane', 'releases.sqlite')
 ```
 
-`publish` records one release, or replaces the record of a version published before — promoting a staged release to everyone is the same call with `channel: 'general'`. `withdraw` stops offering one without forgetting it existed. `offered` answers the newest release a member may take, and `floor` the version below which this deployment's application refuses to run.
+`publish` registers a release. `get` reads its original signed document, and `replaceManifest` saves a signed replacement for the same version while retaining the audience, registration time, and withdrawal status. `promote` offers an active release to every member using the registered document. `withdraw` stops offering a release and retains its record. `offered` returns the newest release a member may take, and `floor` returns the oldest version the deployment accepts.
 
 -----
 

@@ -27,6 +27,7 @@ import type {
   WireRefusalReason,
   WireRelease,
   WireReleaseCatalog,
+  WireReleaseDetail,
   WireRole,
   WireSession,
   WireUsageRecords,
@@ -407,17 +408,21 @@ export const api = {
     call('DELETE', `/models/${encodeURIComponent(modelRef)}`),
   /** Every desktop release this deployment published, and the floor it enforces. */
   releases: (): Promise<WireReleaseCatalog> => call('GET', '/releases'),
-  /**
-   * Record one release, or change who a recorded one is offered to. The
-   * version is the identity, so publishing a recorded version again is how a
-   * staged release is offered to everyone.
-   */
+  /** Read the original signed document and metadata of one registered release. */
+  release: (version: string): Promise<WireReleaseDetail> => call('GET', `/releases/${encodeURIComponent(version)}`),
+  /** Register a signed release for the selected audience. */
   publishRelease: (input: {
     version: string
     manifest: string
     signature: string
     channel: 'staged' | 'general'
   }): Promise<WireRelease> => call('POST', '/releases', input),
+  /** Replace the signed document without changing who is offered the release. */
+  replaceReleaseManifest: (version: string, manifest: string): Promise<WireRelease> =>
+    call('PATCH', `/releases/${encodeURIComponent(version)}`, { manifest }),
+  /** Offer an active release to all members using its stored signed document. */
+  promoteRelease: (version: string): Promise<WireRelease> =>
+    call('POST', `/releases/${encodeURIComponent(version)}/promote`, {}),
   /** Stop offering one release without forgetting it was published. */
   withdrawRelease: (version: string): Promise<{ withdrawn: boolean }> =>
     call('POST', `/releases/${encodeURIComponent(version)}/withdraw`, {}),

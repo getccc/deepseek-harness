@@ -23,6 +23,7 @@ import SqliteDeviceAuthorization from '@deepseek-ai/dsh-device-authorization-sql
 import SqliteModelGateway from '@deepseek-ai/dsh-model-gateway-sqlite'
 import SqliteQuota from '@deepseek-ai/dsh-quota-sqlite'
 import SqliteConsoleMenuStore from '@deepseek-ai/dsh-team-console-menu-sqlite'
+import TeamReleaseStore from '@deepseek-ai/dsh-team-release'
 import SqliteKnowledgeGateway from '@deepseek-ai/dsh-knowledge-gateway-sqlite'
 import { KNOWLEDGE_CATALOG_RESOURCE } from '@deepseek-ai/dsh-knowledge-gateway'
 import SqliteBiGateway from '@deepseek-ai/dsh-bi-gateway-sqlite'
@@ -218,6 +219,7 @@ const ADMIN_PERMISSIONS = [
   ['menu', 'menu.manage'],
   ['device', 'device.inventory.read'], ['device', 'device.revoke'],
   ['model', 'model.catalog.read'], ['model', 'model.catalog.manage'],
+  ['release', 'release.manage'],
   ['knowledge_scope', 'knowledge.catalog.read'], ['knowledge_scope', 'knowledge.catalog.manage'],
   ['bi_project', 'bi.catalog.read'], ['bi_project', 'bi.catalog.manage'],
   ['gmo_category', 'gmo.catalog.read'], ['gmo_category', 'gmo.catalog.manage'],
@@ -409,6 +411,49 @@ beforeEach(async () => {
 afterEach(async () => {
   await ctx.fiber.dispose()
   rmSync(knowledgeHome, { recursive: true, force: true })
+})
+
+describe('desktop releases', () => {
+  it('edits the signed manifest and promotes the stored release without resubmitting the document', async () => {
+    await ctx.plugin(TeamReleaseStore, { path: ':memory:' }).await()
+    const admin = await signIn()
+    const catalogPath = '/team/api/releases'
+    const version = '1.3.10'
+    const releasePath = `${catalogPath}/${version}`
+    const manifest = JSON.stringify({ manifest: { version }, signature: 'original-signature' }, null, 2)
+    const replacement = JSON.stringify({ manifest: { version }, signature: 'replacement-signature' })
+    const registered = await write('POST', catalogPath, { ...admin }, {
+      version, manifest, signature: 'original-signature', channel: 'staged',
+    })
+    expect(registered.status).toBe(200)
+    const metadata = payload(registered)
+    const headers = { cookie: admin.cookie }
+    expect(payload(await send(catalogPath, { headers }))).toMatchObject({ releases: [metadata] })
+    const details = await send(releasePath, { headers })
+    expect(details.status).toBe(200)
+    expect(payload(details)).toMatchObject({ version, channel: 'staged', manifest })
+    expect((await write('PATCH', releasePath, admin, { manifest: 'null' })).status).toBe(400)
+    expect(payload(await write('PATCH', releasePath, admin, {
+      manifest: JSON.stringify({ manifest: { version: '1.3.9' }, signature: 'other-signature' }),
+    }))).toMatchObject({ reason: 'release-document' })
+    expect(ctx.teamReleases.get(orgId, version)?.manifest).toBe(manifest)
+
+    const edited = await write('PATCH', releasePath, admin, { manifest: replacement })
+    expect(edited.status).toBe(200)
+    expect(payload(edited)).toEqual(metadata)
+    expect(ctx.teamReleases.offered(orgId, false)).toBeUndefined()
+
+    expect((await write('POST', `${releasePath}/promote`, { ...admin, csrf: 'invalid' }, {})).status).toBe(403)
+    const promoted = await write('POST', `${releasePath}/promote`, admin, {})
+    expect(promoted.status).toBe(200)
+    expect(payload(promoted)).toMatchObject({ version, channel: 'general' })
+    expect(ctx.teamReleases.offered(orgId, false)).toMatchObject({ manifest: replacement, signature: 'replacement-signature' })
+
+    expect((await write('POST', `${releasePath}/withdraw`, admin, {})).status).toBe(200)
+    expect((await write('POST', `${releasePath}/promote`, admin, {})).status).toBe(404)
+    expect((await write('PATCH', releasePath, admin, { manifest })).status).toBe(200)
+    expect(ctx.teamReleases.offered(orgId, true)).toBeUndefined()
+  })
 })
 
 describe('signing in', () => {

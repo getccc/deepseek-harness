@@ -34,7 +34,7 @@ kind: "package-reference"
     path: !!js dshHomePath('control-plane', 'releases.sqlite')
 ```
 
-`publish` 记录一个版本，或替换此前已发布的同一版本的记录——把预发布版本放量给所有人，就是同一个调用带上 `channel: 'general'`。`withdraw` 停止提供某个版本，同时不忘记它曾经存在。`offered` 答复某个成员可以取用的最新版本，`floor` 答复该部署的应用低于它就拒绝运行的版本。
+`publish` 登记版本。`get` 读取原始签名清单，`replaceManifest` 保存同版本的新签名清单并保留受众、登记时间和撤回状态。`promote` 复用已登记的清单，将仍在提供的版本放量给全部成员。`withdraw` 停止提供版本并保留记录。`offered` 返回成员可用的最新版本，`floor` 返回部署接受的最低版本。
 
 -----
 

@@ -6318,6 +6318,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['{ReleaseVersionMismatchError} when the manifest describes another version.'],
       },
       {
+        signature: 'get(orgId: OrgId, version: string): PublishedRelease | undefined',
+        description: 'Read a registered release, including its signed manifest and any withdrawal.',
+        parameters: [{ name: 'orgId', description: 'the organization that published it.' }, { name: 'version', description: 'the registered release version.' }],
+        returns: 'the release, or undefined when it is not registered in this organization.',
+      },
+      {
+        signature: 'replaceManifest(orgId: OrgId, version: string, document: string): PublishedRelease | undefined',
+        description: 'Replace the signed document of a registered release, preserving its audience and withdrawal.',
+        parameters: [{ name: 'orgId', description: 'the organization that published it.' }, { name: 'version', description: 'the version the replacement must describe.' }, { name: 'document', description: 'the replacement signed manifest document.' }],
+        returns: 'the updated release, or undefined when it is not registered in this organization.',
+        throws: ['{ReleaseVersionMismatchError} when the manifest describes another version.', '{SyntaxError} when the document is invalid or has no signature.'],
+      },
+      {
+        signature: 'promote(orgId: OrgId, version: string): PublishedRelease | undefined',
+        description: 'Offer an active release to all members using its registered signed document.',
+        parameters: [{ name: 'orgId', description: 'the organization that published it.' }, { name: 'version', description: 'the registered release version.' }],
+        returns: 'the general release, or undefined when it is unregistered or withdrawn.',
+      },
+      {
         signature: 'withdraw(orgId: OrgId, version: string): boolean',
         description: 'Stop offering one release without forgetting it was published.',
         parameters: [{ name: 'orgId', description: 'the organization that published it.' }, { name: 'version', description: 'the release to withdraw.' }],

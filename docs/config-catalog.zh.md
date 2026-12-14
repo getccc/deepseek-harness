@@ -5590,7 +5590,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-team-admin-api`
 
 - `inject`: `webServer` · `accountStore` · `accountAuth` · `accessControl` · `audit` · `consoleMenu` · `deviceAuthorization` · `modelGateway` · `quota`
-- `source`: [`packages/team/team-admin-api/src/index.ts:224`](../packages/team/team-admin-api/src/index.ts)
+- `source`: [`packages/team/team-admin-api/src/index.ts:226`](../packages/team/team-admin-api/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: which organization, and how a browser session behaves. */
