@@ -38,6 +38,7 @@ python/sdk-runtime/src/deepseek_harness_runtime/runtime/
 __pycache__/
 python/**/.pytest_cache/
 apps/web/dist/
+apps/cli/docs/
 apps/team-admin/dist/
 apps/team-chatbox/dist/
 apps/team-runner-desktop/dist/
