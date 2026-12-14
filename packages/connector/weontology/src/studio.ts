@@ -46,6 +46,11 @@ interface Limits {
   maxResultBytes: number
 }
 
+interface QueryOptions {
+  allowFallback?: boolean
+  enginePath?: string | undefined
+}
+
 // Studio's lib/answer-engine.js from the 2026-12-10 and 2026-12-11 exports.
 const ENGINE_HASHES = new Set([
   'b758197eb797be8cd61e7f3aa0871a657dc6324285582c30982270c01429991e',
@@ -55,34 +60,33 @@ const ENGINE_HASHES = new Set([
 /**
  * Read the selected 1.1 catalog and return one bounded response.
  * @param source - Configured export or Studio server.
- * @param local - Export installation that owns the pinned answer engine.
+ * @param local - Configured export used for an export-supplied engine or fallback.
  * @param input - Question or catalog view.
  * @param limits - Retrieval and result limits.
  * @param signal - Caller cancellation.
- * @param allowFallback - Whether an unavailable live response may use the dated export.
+ * @param options - Independent answer engine path and whether an unavailable live response may use the export.
  * @returns The answer or one page of matching records.
  */
 export async function queryStudio(
   source: CatalogSource, local: SnapshotSource | undefined, input: StudioQuery, limits: Limits, signal: AbortSignal,
-  allowFallback = false,
+  options: QueryOptions = {},
 ): Promise<QueryPage> {
   try {
-    return await readStudio(source, local, input, limits, signal)
+    return await readStudio(source, local, input, limits, signal, options.enginePath)
   } catch (error) {
     signal.throwIfAborted()
-    if (!allowFallback || source.kind !== 'live' || local === undefined || !(error instanceof WeOntologyError)
+    if (!options.allowFallback || source.kind !== 'live' || local === undefined || !(error instanceof WeOntologyError)
       || (error.code !== 'WEONTOLOGY_SOURCE_UNAVAILABLE' && error.code !== 'WEONTOLOGY_SOURCE_TIMEOUT')) throw error
-    return readStudio(local, local, input, limits, signal, { designId: source.url.searchParams.get('design') })
+    return readStudio(local, local, input, limits, signal, options.enginePath, { designId: source.url.searchParams.get('design') })
   }
 }
 
 async function readStudio(
   source: CatalogSource, local: SnapshotSource | undefined, input: StudioQuery, limits: Limits, signal: AbortSignal,
+  enginePath?: string,
   fallback?: { designId: string | null },
 ): Promise<QueryPage> {
-  const install = source.kind === 'snapshot' ? source : input.operation === 'ask' ? local : undefined
-  const snapshot = install === undefined ? undefined : await resolveSnapshot(install)
-  const selected = source.kind === 'snapshot' ? snapshot ?? source : source
+  const selected = source.kind === 'snapshot' ? await resolveSnapshot(source) : source
   const load = (location: CatalogSource) => readDocument(location, limits.maxCatalogBytes, limits.timeoutMs, signal)
   const catalog = parseDocument(await load(selected))
   const info = catalogSchema.safeParse(catalog)
@@ -132,12 +136,10 @@ async function readStudio(
     }
   }
   if (input.operation === 'ask') {
-    if (snapshot === undefined) {
-      throw new WeOntologyError('WEONTOLOGY_SOURCE_UNCONFIGURED', 'Install the Studio 1.1 export with its answer engine to use ask.')
-    }
+    const path = enginePath ?? await exportedEnginePath(selected, local)
     const [library, semantic, playbook, live, engine] = await Promise.all([
       supplement('library'), supplement('semantic'), supplement('playbook'), supplement('observations'),
-      load({ kind: 'snapshot', path: join(dirname(snapshot.path), 'engine.js') }),
+      load({ kind: 'snapshot', path }),
     ])
     const answer = answerQuestion(engine, input.query, { catalog, library, semantic, playbook, live }, limits.timeoutMs)
     return pageRows({ ...metadata, dataAsOf: observationTimestamp(live) ?? info.data.generatedAt },
@@ -151,6 +153,14 @@ async function readStudio(
   }
   const items = await inspect(input.resource, catalog, designs, input, supplement)
   return pageRows(metadata, { status: 'ok', items }, input, limits.maxResultBytes)
+}
+
+async function exportedEnginePath(source: CatalogSource, local: SnapshotSource | undefined): Promise<string> {
+  if (source.kind === 'snapshot') return join(dirname(source.path), 'engine.js')
+  if (local === undefined) {
+    throw new WeOntologyError('WEONTOLOGY_SOURCE_UNCONFIGURED', 'Configure a supported Studio answer engine to use ask.')
+  }
+  return join(dirname((await resolveSnapshot(local)).path), 'engine.js')
 }
 
 async function resolveSnapshot(source: SnapshotSource): Promise<SnapshotSource> {

@@ -201,6 +201,7 @@ it('rejects invalid configured locations during plugin activation', async () => 
     {},
     { snapshotPath: 'relative.json' },
     { snapshotPath: fixturePath, designId: 'dispatch' },
+    { endpoint: 'https://studio.example', answerEnginePath: 'relative.js' },
     { endpoint: 'file:///catalog.json' },
     { endpoint: 'http://studio.example/?token=example' },
   ]) {
@@ -208,6 +209,32 @@ it('rejects invalid configured locations during plugin activation', async () => 
     await expect(Promise.resolve().then(async () => await ctx.plugin(WeOntology, Object.assign(WeOntology.Config(), config))))
       .rejects.toMatchObject({ code: 'WEONTOLOGY_CONFIG_INVALID' })
   }
+})
+
+it('uses a separately installed answer engine in a profile with only a Studio endpoint', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-weontology-live-engine-'))
+  directories.push(dir)
+  const answerEnginePath = join(dir, 'studio-engine.js')
+  await writeFile(answerEnginePath, 'throw new Error("unrecognized answer engine")')
+  const catalog = {
+    kind: 'weontology-ontology-catalog',
+    schemaVersion: '1.1',
+    generatedAt: '2026-01-30T12:00:00.000Z',
+    scope: { type: 'library' },
+    designs: [],
+  }
+  const fetch = vi.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(Response.json(catalog))
+    .mockResolvedValueOnce(Response.json(catalog))
+    .mockResolvedValueOnce(Response.json({ live: { generatedAt: catalog.generatedAt } }))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+  const { call, ctx } = await mount({ endpoint: 'https://studio.example', answerEnginePath })
+  expect((await ctx.skills.get('weontology'))?.content).toContain('查询 Studio 实时数据')
+  expect(await call({ operation: 'stats', source: 'snapshot' })).toMatchObject(failure('INVALID_ARGS', 'ToolArgsError'))
+  expect(fetch).not.toHaveBeenCalled()
+  expect(await data(call, { operation: 'stats' })).toMatchObject({ source: 'live', total: 1 })
+  expect(await call({ operation: 'ask', query: 'What is a parcel?' })).toMatchObject(failure('WEONTOLOGY_CATALOG_INVALID'))
+  expect(await call({ operation: 'stats' })).toMatchObject(failure('WEONTOLOGY_SOURCE_UNAVAILABLE'))
 })
 
 it('uses live observations by default and dates the snapshot used during an outage', async () => {

@@ -37,7 +37,7 @@ pnpm dsh plugin --profile web add "link:$PWD/packages/connector/weontology"
     snapshotPath: /absolute/path/ontology-model-catalog/data/ontology.json
 ```
 
-重启 profile，打开支持该工具的工作任务，直接询问 WeOntology 里的业务实体。也可以在输入框键入 `/weontology`，选中技能并附上问题。需要实时查询时，在包含 `snapshotPath` 的同一 `config` 块中添加 `endpoint`，填入 Studio 的基础地址。实时业务问答还需要在本地安装问答引擎。如果 Studio 要求认证，在 Host 进程环境中设置 `WEO_TOKEN`，或者通过 `tokenEnv` 指定另一个环境变量。
+重启 profile，打开支持该工具的工作任务，直接询问 WeOntology 里的业务实体。也可以在输入框键入 `/weontology`，选中技能并附上问题。需要实时查询时，将 Studio 的基础地址填入 `endpoint`。如果该 profile 也使用快照，将 `snapshotPath` 保留在同一个 `config` 块。使用 `answerEnginePath` 指定受支持引擎的绝对路径后，业务问答可直接使用实时数据。如果 Studio 要求认证，在 Host 进程环境中设置 `WEO_TOKEN`，或者通过 `tokenEnv` 指定另一个环境变量。
 
 [配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-weontology)列出了实时导出的设计稿范围及单次查询的限制。仅在用户和模型提供方均有权限接收目录字段的 profile 中配置插件。
 
@@ -71,12 +71,18 @@ pnpm dsh plugin --profile web add "link:$PWD/packages/connector/weontology"
 
 #### 模型看到什么
 
-用户选中 `/weontology` 时，以下指引作为技能调用进入该次请求。
+用户选中 `/weontology` 时，对应当前配置来源的指引作为技能调用进入该次请求。
 
 ##### 技能指引原文
 
 ```markdown
 使用 `weontology` 并说明数据时间。目录数量用 stats，清单与字段用 inspect 或结构查询，业务问题和单据草稿用 ask。用户未附问题时查目录统计。业务问答与观测查询默认尝试实时，工具返回快照时注明快照时间。保留工具给出的本体范围和缺失提示。生成单据仅交付草稿。工具不可用时，请用户在工作任务的标准模式中使用 `/weontology`。
+```
+
+仅配置实时来源时使用以下指引。
+
+```markdown
+使用 `weontology` 查询 Studio 实时数据，并说明数据时间。目录数量用 stats，清单与字段用 inspect 或结构查询，业务问题和单据草稿用 ask。用户未附问题时查目录统计。保留工具给出的本体范围和缺失提示。生成单据仅交付草稿。Studio 查询失败时，报告工具返回的原因。
 ```
 
 #### Token 影响

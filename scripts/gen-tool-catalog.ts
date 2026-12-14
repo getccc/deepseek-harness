@@ -231,7 +231,10 @@ const TOOL_PACKAGES: ToolPackage[] = [
     writes: ['tool/call', 'tool/result'],
     async mount(ctx) {
       await ctx.plugin(SkillRegistry)
-      await ctx.plugin(WeOntology, Object.assign(WeOntology.Config(), { endpoint: 'http://localhost' }))
+      await ctx.plugin(WeOntology, Object.assign(WeOntology.Config(), {
+        endpoint: 'http://localhost',
+        snapshotPath: resolve(root, 'snapshots/session/weontology-catalog/workspace/ontology.json'),
+      }))
     },
   },
   {

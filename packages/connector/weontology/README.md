@@ -37,7 +37,7 @@ Unzip the Studio skill export outside the repository. For a 1.1 export, keep `li
     snapshotPath: /absolute/path/ontology-model-catalog/data/ontology.json
 ```
 
-Restart the profile and open a work task that offers the tool. Ask about a WeOntology business entity directly, or type `/weontology`, select the skill, and add a question. For live queries add `endpoint` with the Studio base URL to the same `config` block as `snapshotPath`. Live business questions also use the locally installed answer engine. If Studio requires authentication, set `WEO_TOKEN` in the Host process environment or use `tokenEnv` to select another variable.
+Restart the profile and open a work task that offers the tool. Ask about a WeOntology business entity directly, or type `/weontology`, select the skill, and add a question. For live queries configure `endpoint` with the Studio base URL. Keep `snapshotPath` in the same `config` block if this profile uses snapshots. A profile can set `answerEnginePath` to an absolute path to a supported Studio engine for business questions without a snapshot. If Studio requires authentication, set `WEO_TOKEN` in the Host process environment or use `tokenEnv` to select another variable.
 
 The [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-weontology) lists the live design scope and per-call limits. Mount the connector only in a profile whose users and model provider may receive the catalog fields.
 
@@ -71,12 +71,18 @@ Tool replies append to the Session. Mounting or removing the connector can repla
 
 #### What the model sees
 
-When a user selects `/weontology`, the request includes the following skill instructions.
+When a user selects `/weontology`, the request includes the instructions for the configured source.
 
 ##### Verbatim skill instructions
 
 ```markdown
 使用 `weontology` 并说明数据时间。目录数量用 stats，清单与字段用 inspect 或结构查询，业务问题和单据草稿用 ask。用户未附问题时查目录统计。业务问答与观测查询默认尝试实时，工具返回快照时注明快照时间。保留工具给出的本体范围和缺失提示。生成单据仅交付草稿。工具不可用时，请用户在工作任务的标准模式中使用 `/weontology`。
+```
+
+In a live-only profile the instructions are:
+
+```markdown
+使用 `weontology` 查询 Studio 实时数据，并说明数据时间。目录数量用 stats，清单与字段用 inspect 或结构查询，业务问题和单据草稿用 ask。用户未附问题时查目录统计。保留工具给出的本体范围和缺失提示。生成单据仅交付草稿。Studio 查询失败时，报告工具返回的原因。
 ```
 
 #### Token effect

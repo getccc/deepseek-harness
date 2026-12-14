@@ -7368,6 +7368,8 @@ export interface Config {
   snapshotPath?: string
   /** Studio HTTP(S) base URL used for live queries. */
   endpoint?: string
+  /** Absolute path to a supported answer engine provided independently of the snapshot. */
+  answerEnginePath?: string
   /** Optional Studio design ID that limits the live export. */
   designId?: string
   /** Host environment variable containing the Studio token. Defaults to WEO_TOKEN. */

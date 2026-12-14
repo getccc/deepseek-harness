@@ -25,6 +25,8 @@ export interface Config {
   snapshotPath?: string
   /** Studio HTTP(S) base URL used for live queries. */
   endpoint?: string
+  /** Absolute path to a supported answer engine provided independently of the snapshot. */
+  answerEnginePath?: string
   /** Optional Studio design ID that limits the live export. */
   designId?: string
   /** Host environment variable containing the Studio token. Defaults to WEO_TOKEN. */
@@ -41,6 +43,7 @@ export interface Config {
 export const Config: s<Config> = s.object({
   snapshotPath: s.string().min(1),
   endpoint: s.string().min(1),
+  answerEnginePath: s.string().min(1),
   designId: s.string().min(1),
   tokenEnv: s.string().min(1).default('WEO_TOKEN'),
   timeoutMs: s.natural().min(1).max(2_147_483_647).default(10_000),
@@ -52,6 +55,8 @@ const TOOL_DESCRIPTION = 'Query WeOntology models, data mappings, libraries, bus
 
 const SKILL_INSTRUCTIONS = '使用 `weontology` 并说明数据时间。目录数量用 stats，清单与字段用 inspect 或结构查询，业务问题和单据草稿用 ask。用户未附问题时查目录统计。业务问答与观测查询默认尝试实时，工具返回快照时注明快照时间。保留工具给出的本体范围和缺失提示。生成单据仅交付草稿。工具不可用时，请用户在工作任务的标准模式中使用 `/weontology`。'
 
+const LIVE_SKILL_INSTRUCTIONS = '使用 `weontology` 查询 Studio 实时数据，并说明数据时间。目录数量用 stats，清单与字段用 inspect 或结构查询，业务问题和单据草稿用 ask。用户未附问题时查目录统计。保留工具给出的本体范围和缺失提示。生成单据仅交付草稿。Studio 查询失败时，报告工具返回的原因。'
+
 /**
  * Mount the WeOntology tool and its explicit invocation skill.
  * @param ctx - Context containing the tool and skill registries.
@@ -60,6 +65,7 @@ const SKILL_INSTRUCTIONS = '使用 `weontology` 并说明数据时间。目录�
  */
 export function apply(ctx: Context, config: Config): void {
   const sources = resolveSources(config)
+  const liveOnly = sources.snapshot === undefined
   ctx.tools.register(defineTool({
     name: 'weontology',
     description: TOOL_DESCRIPTION,
@@ -69,8 +75,9 @@ export function apply(ctx: Context, config: Config): void {
         description: 'ask answers one business question. inspect reads a Studio 1.1 resource. designs, list, get, search, relations, and stats query the structure.',
       },
       source: {
-        type: 'string', enum: sourceKinds,
-        description: 'Omit for the default: ask and observations prefer configured live data with dated snapshot fallback. Other operations prefer snapshots. Select live to require a current Studio response, or snapshot to read only the export.',
+        type: 'string', enum: liveOnly ? ['live'] as const : sourceKinds,
+        description: liveOnly ? 'This profile queries Studio live. Omit source or select live.'
+          : 'Omit for the default: ask and observations prefer configured live data with dated snapshot fallback. Other operations prefer snapshots. Select live to require a current Studio response, or snapshot to read only the export.',
       },
       design: {
         type: 'string',
@@ -128,10 +135,14 @@ export function apply(ctx: Context, config: Config): void {
       }
       const request = { query, design: args.design?.trim() ?? '', offset, limit }
       const allowFallback = args.source === undefined && prefersLive
-      if (operation === 'ask') return queryStudio(source, sources.snapshot, { ...request, operation }, config, exec.signal, allowFallback)
+      if (operation === 'ask') {
+        return queryStudio(source, sources.snapshot, { ...request, operation }, config, exec.signal, {
+          allowFallback, enginePath: config.answerEnginePath,
+        })
+      }
       if (operation === 'inspect') {
         if (resource === undefined) throw new ToolArgsError(['resource is required for inspect'])
-        return queryStudio(source, sources.snapshot, { ...request, operation, resource }, config, exec.signal, allowFallback)
+        return queryStudio(source, sources.snapshot, { ...request, operation, resource }, config, exec.signal, { allowFallback })
       }
       const catalog = await readCatalog(source, config.maxCatalogBytes, config.timeoutMs, exec.signal)
       return queryCatalog(catalog, {
@@ -143,7 +154,7 @@ export function apply(ctx: Context, config: Config): void {
     name,
     description: '查询 WeOntology 本体、数据接入、业务规则与观测数据，按模型生成单据草稿。',
     source: 'bundled',
-    content: SKILL_INSTRUCTIONS,
+    content: liveOnly ? LIVE_SKILL_INSTRUCTIONS : SKILL_INSTRUCTIONS,
     invocation: { userInvocable: true, modelInvocable: false },
   })
 }
@@ -153,9 +164,12 @@ function resolveSources(config: Config): {
   live?: CatalogSource
   preferred: CatalogSource['kind']
 } {
-  const { snapshotPath, endpoint, designId, tokenEnv } = config
+  const { snapshotPath, endpoint, answerEnginePath, designId, tokenEnv } = config
   if (!snapshotPath && !endpoint) throw new WeOntologyError('WEONTOLOGY_CONFIG_INVALID', 'Configure snapshotPath or endpoint before enabling WeOntology.')
   if (snapshotPath && !isAbsolute(snapshotPath)) throw new WeOntologyError('WEONTOLOGY_CONFIG_INVALID', 'WeOntology snapshotPath must be an absolute path.')
+  if (answerEnginePath && !isAbsolute(answerEnginePath)) {
+    throw new WeOntologyError('WEONTOLOGY_CONFIG_INVALID', 'WeOntology answerEnginePath must be an absolute path.')
+  }
   if (designId && !endpoint) throw new WeOntologyError('WEONTOLOGY_CONFIG_INVALID', 'WeOntology designId requires a live endpoint.')
   const sources = snapshotPath
     ? { preferred: 'snapshot', snapshot: { kind: 'snapshot', path: snapshotPath } } as const
