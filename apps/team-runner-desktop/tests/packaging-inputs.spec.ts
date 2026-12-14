@@ -195,13 +195,14 @@ describe('Computer Use helper', () => {
     const applications = (['arm64', 'x64'] as const).map((architecture) => {
       const directory = join(root, 'native/bin', `darwin-${architecture}`)
       const application = join(directory, 'unsigned', CUA_APPLICATION)
-      for (const path of ['Contents/Info.plist', 'Contents/MacOS/dsh-cua-native',
+      const executables = ['Contents/MacOS/dsh-cua-native', 'Contents/Helpers/dsh-app-cast-helper']
+      for (const path of ['Contents/Info.plist', ...executables,
         'Contents/Resources/DSHComputerUse.icns', 'Contents/_CodeSignature/CodeResources']) {
         const file = join(application, path)
         mkdirSync(join(file, '..'), { recursive: true })
         writeFileSync(file, `${architecture} ${path}`)
       }
-      chmodSync(join(application, 'Contents/MacOS/dsh-cua-native'), 0o755)
+      for (const path of executables) chmodSync(join(application, path), 0o755)
       return { architecture, bundle: sealCuaApplication(directory, application) }
     })
     writeFileSync(join(root, 'cua-helper.json'), JSON.stringify({
