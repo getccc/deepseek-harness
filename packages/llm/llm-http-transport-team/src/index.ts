@@ -68,6 +68,10 @@ export class TeamLlmHttpTransport extends LlmHttpTransport {
     this.fetch = controlPlaneFetch(ctx, config.controlPlaneCa, token => account.accessToken(token))
   }
 
+  get destinationHostname(): string {
+    return new URL(this.config.controlPlaneUrl).hostname
+  }
+
   async send(request: TransportRequest): Promise<TransportResponse> {
     const token = await this.accessToken()
     let response: Response

@@ -11,6 +11,8 @@ kind: "package-reference"
 
 `dsh-llm-http-transport-team` 是公司模型目录与模型请求从成员电脑到达 Control Plane 的方式。发现操作只返回当前设备主体可以看见的模型。调用操作发送一个操作、一个模型引用，以及适配器构造的请求体。两个请求都不携带上游地址或凭据，因此公司密钥留在与 Runner 进程共享的插件无法触及的地方。
 
+传输层从 `controlPlaneUrl` 提取 `destinationHostname`，让请求扩展按控制面的实际主机名判断企业请求的目的地。
+
 ## 目录
 
 - [使用本包](#use-this-package)

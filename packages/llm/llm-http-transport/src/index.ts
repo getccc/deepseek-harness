@@ -59,6 +59,9 @@ export abstract class LlmHttpTransport extends Service {
     super(ctx, 'llmHttpTransport')
   }
 
+  /** Hostname of the receiving HTTP service, used to scope request extensions. */
+  abstract get destinationHostname(): string
+
   /**
    * Carry one request to a provider and hand back its response.
    * @param request - the operation, the model, and the body an adapter built.

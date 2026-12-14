@@ -263,11 +263,11 @@ export default class PluginMarket extends TypertRemoteService {
     }
     const document = await this.document(url, query.refresh === true, query.fetchedAt)
     const matching = await document.search.select(query)
-    const listing = await this.annotator(url)
     const end = query.offset + query.limit
     let entries: MarketListingEntry[]
     let total: number
     if (query.placement !== undefined && this.isIntranetIndex(url)) {
+      const listing = await this.annotator(url, matching.map(plugin => plugin.name))
       const filtered = matching.map(listing).filter((entry) => {
         const version = entry.versions.find(item => item.version === entry.defaultVersion) ?? entry.versions[0]
         return (version?.pluginType === 'connector') === (query.placement === 'connectors')
@@ -277,7 +277,8 @@ export default class PluginMarket extends TypertRemoteService {
     } else {
       const visible = query.placement === 'connectors' ? [] : matching
       total = visible.length
-      entries = visible.slice(query.offset, end).map(listing)
+      const page = visible.slice(query.offset, end)
+      entries = page.map(await this.annotator(url, page.map(plugin => plugin.name)))
     }
     const next = query.offset + entries.length
     const { index } = document
@@ -303,7 +304,7 @@ export default class PluginMarket extends TypertRemoteService {
    */
   async entry(url: string, name: string): Promise<MarketListingEntry | undefined> {
     const plugin = (await this.document(url, false)).index.plugins.find(candidate => candidate.name === name)
-    return plugin === undefined ? undefined : (await this.annotator(url))(plugin)
+    return plugin === undefined ? undefined : (await this.annotator(url, [plugin.name]))(plugin)
   }
 
   /**
@@ -417,9 +418,10 @@ export default class PluginMarket extends TypertRemoteService {
     return address !== null && this.indexTransports.get(address.origin)?.intranetIndex === address.href
   }
 
-  /** Annotate plugins with the profile's bundles and exemptions as they are now. */
-  private async annotator(url: string): Promise<(plugin: MarketPlugin) => MarketListingEntry> {
-    const [bundles, { exemptions }] = [await this.ctx.pluginManager.listBundles(), this.ctx.pluginManager.listVersionExemptions()]
+  /** Annotate the named plugins with the profile's current bundle records and exemptions. */
+  private async annotator(url: string, names: readonly string[]): Promise<(plugin: MarketPlugin) => MarketListingEntry> {
+    const bundles = await this.ctx.pluginManager.listBundles({ names })
+    const { exemptions } = this.ctx.pluginManager.listVersionExemptions()
     const runtimeVersion = getDshRuntimeVersion()
     const intranet = this.isIntranetIndex(url)
     return plugin => listingOf(plugin, bundles, exemptions, runtimeVersion, intranet)

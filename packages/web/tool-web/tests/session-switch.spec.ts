@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createScope, type ScopeKey } from '@deepseek-ai/dsh-scope'
 import type { CommandDefinition, CommandInvocation, CommandResult } from '@deepseek-ai/dsh-commands'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt, { type SystemPrompt as SystemPromptRegistry } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
@@ -43,6 +44,7 @@ interface Mounted {
 
 async function mountSwitch(config: ToolWeb.Config, seed: Logged[] = [], withCommands = true): Promise<Mounted> {
   const ctx = new Context()
+  await ctx.plugin(PersistedSessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -80,6 +82,7 @@ async function mountSwitch(config: ToolWeb.Config, seed: Logged[] = [], withComm
   const session = {
     id: 'session-1',
     snapshotEvents: () => state.events,
+    readonlyView() { return this },
     eventAt: (seq: number) => state.events[seq],
     append: (type: string, data: unknown): Logged => {
       const event: Logged = { seq: state.events.length, type, data }

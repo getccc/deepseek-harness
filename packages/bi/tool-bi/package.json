@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-bi",
   "description": "Model-facing BI analysis for the DeepSeek Harness — the bi_list_charts and bi_query_chart tools, the Session scope prompt section, and scope-driven tool visibility",
-  "version": "0.2.3-alpha.3",
+  "version": "0.3.0-rc.1",
   "publishConfig": {
     "access": "public"
   },
@@ -60,6 +60,7 @@
     "@deepseek-ai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-scope": "workspace:*",
     "@deepseek-ai/dsh-session": "workspace:*",
+    "@deepseek-ai/dsh-session-data-persisted": "workspace:*",
     "@deepseek-ai/dsh-session-projection": "workspace:*",
     "@deepseek-ai/dsh-system-prompt": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*"

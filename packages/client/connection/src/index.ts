@@ -81,7 +81,7 @@ export interface BrowserSession {
    * @param destination - same-origin path to hand the browser to, such as `/`.
    * @returns true when the session was issued.
    */
-  issueSession(req: IncomingMessage, res: ServerResponse, destination: string): boolean
+  issueSession(req: IncomingMessage, res: ServerResponse, destination: string): Promise<boolean>
   /**
    * Expire the request's valid session cookie and redirect to a same-origin destination.
    * @param req - the navigation request carrying the browser session.

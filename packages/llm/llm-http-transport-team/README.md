@@ -11,6 +11,8 @@ English | [中文](README.zh.md)
 
 `dsh-llm-http-transport-team` is how a company model catalog and model request reach the Control Plane from a member's computer. Discovery returns only the models the current device principal may see. Invocation sends an operation, a model ref, and the body an adapter built. Neither request carries an upstream address or credential, so the company key stays where a plugin sharing the Runner process cannot reach it.
 
+The transport derives `destinationHostname` from `controlPlaneUrl` so extensions evaluate the Control Plane as the destination for company requests.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

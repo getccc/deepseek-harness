@@ -232,7 +232,7 @@ export function apply(ctx: Context, config: Config): void {
         html(res, 401, loginPage(copy, copy.credentialsRefused))
         return
       }
-      if (!ctx.browserSession.issueSession(req, res, signedInDestination(destination))) {
+      if (!await ctx.browserSession.issueSession(req, res, signedInDestination(destination))) {
         html(res, 400, problemPage(copy, copy.sessionFailed))
       }
     },

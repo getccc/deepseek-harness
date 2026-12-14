@@ -193,7 +193,7 @@ function collectRows(catalog: OntologyCatalog, input: Query): Rows {
 }
 
 /**
- * Run a query and bound the complete serialized page, including provenance and paging fields.
+ * Run a query and bound the complete serialized page, including source, export time, and paging fields.
  * @param catalog - Validated data for this call.
  * @param input - Resolved query and paging controls.
  * @param maxBytes - Maximum UTF-8 size of the serialized result.

@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-audit",
   "description": "Audit Service Definition: the closed action catalog, the metadata key catalog, and the value rules that keep task content out of an audit record",
-  "version": "0.2.3-alpha.3",
+  "version": "0.3.0-rc.1",
   "publishConfig": {
     "access": "public"
   },

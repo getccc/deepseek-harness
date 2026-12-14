@@ -80,6 +80,10 @@ afterEach(async () => {
 })
 
 describe('what leaves the Runner', () => {
+  it('reports only the Control Plane hostname to request extensions', () => {
+    expect(transport.destinationHostname).toBe('127.0.0.1')
+  })
+
   it('reads only the model refs, names, and input modalities the Control Plane exposes', async () => {
     answer = (res) => {
       res.writeHead(200, { 'content-type': 'application/json' })

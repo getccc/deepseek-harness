@@ -1,4 +1,4 @@
-import type { ModelProviderGroup } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /**

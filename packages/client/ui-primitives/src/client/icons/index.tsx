@@ -5,7 +5,7 @@
  * sprite that ui-theme maintains, so a theme can replace the artwork without
  * touching callers and the artwork inherits `currentColor` and CSS variables.
  */
-import { ICON_ARTWORK, ICON_MEDIUM_STROKE, ICON_REGULAR_STROKE, iconSymbolId, type IconGlyph, type IconWeight } from './artwork.ts'
+import { ICON_ARTWORK, iconSymbolId, type IconGlyph, type IconWeight } from './artwork.ts'
 import type { IconProps } from './props.ts'
 
 export type { IconProps } from './props.ts'
@@ -669,219 +669,122 @@ export const IconAppsAddOutlineRegular = appsAddIcon('regular')
 /** Three entry tiles and an add mark with 1.3px strokes. */
 export const IconAppsAddOutlineMedium = appsAddIcon('medium')
 
+/** Desktop pointer arrowhead with one-pixel strokes, for pointer actions. */
+export const IconCursorOutlineRegular = productIcon('cursor-outline', 'regular')
+
+/** Desktop pointer arrowhead with 1.3px strokes, for pointer actions. */
+export const IconCursorOutlineMedium = productIcon('cursor-outline', 'medium')
+
+/** Keyboard with a key row and a space bar in one-pixel strokes, for typed input. */
+export const IconKeyboardOutlineRegular = productIcon('keyboard-outline', 'regular')
+
+/** Keyboard with a key row and a space bar in 1.3px strokes, for typed input. */
+export const IconKeyboardOutlineMedium = productIcon('keyboard-outline', 'medium')
+
+/** Viewfinder corners around a lens with one-pixel strokes, for screen captures. */
+export const IconScreenshotOutlineRegular = productIcon('screenshot-outline', 'regular')
+
+/** Viewfinder corners around a lens with 1.3px strokes, for screen captures. */
+export const IconScreenshotOutlineMedium = productIcon('screenshot-outline', 'medium')
+
+/** Application window with a title bar in one-pixel strokes. */
+export const IconWindowOutlineRegular = productIcon('window-outline', 'regular')
+
+/** Application window with a title bar in 1.3px strokes. */
+export const IconWindowOutlineMedium = productIcon('window-outline', 'medium')
+
+/** Framed terminal window with a command prompt in one-pixel strokes. */
+export const IconTerminalOutlineRegular = productIcon('terminal-outline', 'regular')
+
+/** Framed terminal window with a command prompt in 1.3px strokes. */
+export const IconTerminalOutlineMedium = productIcon('terminal-outline', 'medium')
+
+/** Lead bot with a secondary bot silhouette behind it in one-pixel strokes. */
+export const IconAgentsOutlineRegular = productIcon('agents-outline', 'regular')
+
+/** Lead bot with a secondary bot silhouette behind it in 1.3px strokes. */
+export const IconAgentsOutlineMedium = productIcon('agents-outline', 'medium')
+
+/** Opening double quotation mark beside two short text lines above two full-width text lines in one-pixel strokes. */
+export const IconQuoteOutlineRegular = productIcon('quote-outline', 'regular')
+
+/** Opening double quotation mark beside two short text lines above two full-width text lines in 1.3px strokes. */
+export const IconQuoteOutlineMedium = productIcon('quote-outline', 'medium')
+
 /** Regular floppy-disk save action. */
 export const IconSaveOutlineRegular = productIcon('save-outline', 'regular')
 
 /** Medium floppy-disk save action. */
 export const IconSaveOutlineMedium = productIcon('save-outline', 'medium')
 
-interface WeightedIconProps extends IconProps {
-  strokeWidth: number
-}
-
 /* The office-kind glyphs below are harness-drawn rather than figma extracts:
    the composer's office picker needs one mark per deliverable kind, and the
    set carries none. Each is a 1.15px-thick filled outline built from rounded
    rects, so the four read as one family beside the extracted glyphs. */
 
-const IconDocumentOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
-  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M5.2 1.4H10.8A2.2 2.2 0 0 1 13 3.6V12.4A2.2 2.2 0 0 1 10.8 14.6H5.2A2.2 2.2 0 0 1 3 12.4V3.6A2.2 2.2 0 0 1 5.2 1.4ZM5.2 2.55H10.8A1.05 1.05 0 0 1 11.85 3.6V12.4A1.05 1.05 0 0 1 10.8 13.45H5.2A1.05 1.05 0 0 1 4.15 12.4V3.6A1.05 1.05 0 0 1 5.2 2.55Z"
-      fill="currentColor"
-    />
-    <path
-      d="M5.95 4.9H10.05A0.55 0.55 0 0 1 10.6 5.45V5.5A0.55 0.55 0 0 1 10.05 6.05H5.95A0.55 0.55 0 0 1 5.4 5.5V5.45A0.55 0.55 0 0 1 5.95 4.9ZM5.95 7.4H10.05A0.55 0.55 0 0 1 10.6 7.95V8A0.55 0.55 0 0 1 10.05 8.55H5.95A0.55 0.55 0 0 1 5.4 8V7.95A0.55 0.55 0 0 1 5.95 7.4ZM5.95 9.9H8.15A0.55 0.55 0 0 1 8.7 10.45V10.5A0.55 0.55 0 0 1 8.15 11.05H5.95A0.55 0.55 0 0 1 5.4 10.5V10.45A0.55 0.55 0 0 1 5.95 9.9Z"
-      fill="currentColor"
-    />
-  </svg>
-)
-
 /**
  * Regular IconDocumentOutline artwork (Word deliverable: page outline over three text lines); its
  * fill-only geometry is weight-independent.
  */
-export const IconDocumentOutlineRegular = (props: IconProps) => (
-  <IconDocumentOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
-)
+export const IconDocumentOutlineRegular = productIcon('document-outline', 'regular')
 
 /** Medium IconDocumentOutline artwork; it matches Regular because the geometry is fill-only. */
-export const IconDocumentOutlineMedium = (props: IconProps) => (
-  <IconDocumentOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
-)
-
-const IconSpreadsheetOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
-  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M4.1 2.6H11.9A2.2 2.2 0 0 1 14.1 4.8V11.2A2.2 2.2 0 0 1 11.9 13.4H4.1A2.2 2.2 0 0 1 1.9 11.2V4.8A2.2 2.2 0 0 1 4.1 2.6ZM4.1 3.75H11.9A1.05 1.05 0 0 1 12.95 4.8V11.2A1.05 1.05 0 0 1 11.9 12.25H4.1A1.05 1.05 0 0 1 3.05 11.2V4.8A1.05 1.05 0 0 1 4.1 3.75Z"
-      fill="currentColor"
-    />
-    <path
-      d="M3.2 6H12.8A0.15 0.15 0 0 1 12.95 6.15V7A0.15 0.15 0 0 1 12.8 7.15H3.2A0.15 0.15 0 0 1 3.05 7V6.15A0.15 0.15 0 0 1 3.2 6ZM7.57 7.15H8.42A0.15 0.15 0 0 1 8.57 7.3V12.1A0.15 0.15 0 0 1 8.42 12.25H7.57A0.15 0.15 0 0 1 7.42 12.1V7.3A0.15 0.15 0 0 1 7.57 7.15Z"
-      fill="currentColor"
-    />
-  </svg>
-)
+export const IconDocumentOutlineMedium = productIcon('document-outline', 'medium')
 
 /**
  * Regular IconSpreadsheetOutline artwork (Excel deliverable: sheet outline over a header rule and
  * a column rule); its fill-only geometry is weight-independent.
  */
-export const IconSpreadsheetOutlineRegular = (props: IconProps) => (
-  <IconSpreadsheetOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
-)
+export const IconSpreadsheetOutlineRegular = productIcon('spreadsheet-outline', 'regular')
 
 /** Medium IconSpreadsheetOutline artwork; it matches Regular because the geometry is fill-only. */
-export const IconSpreadsheetOutlineMedium = (props: IconProps) => (
-  <IconSpreadsheetOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
-)
-
-const IconSlidesOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
-  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M4.1 1.9H11.9A2.2 2.2 0 0 1 14.1 4.1V9.3A2.2 2.2 0 0 1 11.9 11.5H4.1A2.2 2.2 0 0 1 1.9 9.3V4.1A2.2 2.2 0 0 1 4.1 1.9ZM4.1 3.05H11.9A1.05 1.05 0 0 1 12.95 4.1V9.3A1.05 1.05 0 0 1 11.9 10.35H4.1A1.05 1.05 0 0 1 3.05 9.3V4.1A1.05 1.05 0 0 1 4.1 3.05Z"
-      fill="currentColor"
-    />
-    <path
-      d="M7.57 11.5H8.42A0.15 0.15 0 0 1 8.57 11.65V12.95A0.15 0.15 0 0 1 8.42 13.1H7.57A0.15 0.15 0 0 1 7.42 12.95V11.65A0.15 0.15 0 0 1 7.57 11.5ZM5.55 13.1H10.45A0.55 0.55 0 0 1 11 13.65V13.7A0.55 0.55 0 0 1 10.45 14.25H5.55A0.55 0.55 0 0 1 5 13.7V13.65A0.55 0.55 0 0 1 5.55 13.1Z"
-      fill="currentColor"
-    />
-  </svg>
-)
+export const IconSpreadsheetOutlineMedium = productIcon('spreadsheet-outline', 'medium')
 
 /** Regular IconSlidesOutline artwork (PowerPoint deliverable: slide board on a stand); its fill-only geometry is weight-independent. */
-export const IconSlidesOutlineRegular = (props: IconProps) => (
-  <IconSlidesOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
-)
+export const IconSlidesOutlineRegular = productIcon('slides-outline', 'regular')
 
 /** Medium IconSlidesOutline artwork; it matches Regular because the geometry is fill-only. */
-export const IconSlidesOutlineMedium = (props: IconProps) => (
-  <IconSlidesOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
-)
-
-const IconChartOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
-  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
-    <path
-      d="M2.5 2H2.65A0.5 0.5 0 0 1 3.15 2.5V12.65A0.5 0.5 0 0 1 2.65 13.15H2.5A0.5 0.5 0 0 1 2 12.65V2.5A0.5 0.5 0 0 1 2.5 2ZM2.5 12H13.5A0.5 0.5 0 0 1 14 12.5V12.65A0.5 0.5 0 0 1 13.5 13.15H2.5A0.5 0.5 0 0 1 2 12.65V12.5A0.5 0.5 0 0 1 2.5 12Z"
-      fill="currentColor"
-    />
-    <path
-      d="M5.15 8.1H6.05A0.6 0.6 0 0 1 6.65 8.7V11.4A0.6 0.6 0 0 1 6.05 12H5.15A0.6 0.6 0 0 1 4.55 11.4V8.7A0.6 0.6 0 0 1 5.15 8.1ZM8.25 5.6H9.15A0.6 0.6 0 0 1 9.75 6.2V11.4A0.6 0.6 0 0 1 9.15 12H8.25A0.6 0.6 0 0 1 7.65 11.4V6.2A0.6 0.6 0 0 1 8.25 5.6ZM11.35 3.3H12.25A0.6 0.6 0 0 1 12.85 3.9V11.4A0.6 0.6 0 0 1 12.25 12H11.35A0.6 0.6 0 0 1 10.75 11.4V3.9A0.6 0.6 0 0 1 11.35 3.3Z"
-      fill="currentColor"
-    />
-  </svg>
-)
+export const IconSlidesOutlineMedium = productIcon('slides-outline', 'medium')
 
 /**
  * Regular IconChartOutline artwork (visualization deliverable: axis corner under three rising
  * bars); its fill-only geometry is weight-independent.
  */
-export const IconChartOutlineRegular = (props: IconProps) => (
-  <IconChartOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
-)
+export const IconChartOutlineRegular = productIcon('chart-outline', 'regular')
 
 /** Medium IconChartOutline artwork; it matches Regular because the geometry is fill-only. */
-export const IconChartOutlineMedium = (props: IconProps) => (
-  <IconChartOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
-)
+export const IconChartOutlineMedium = productIcon('chart-outline', 'medium')
 
 /* The Session-kind glyphs below mark sidebar Session rows as a chat or a work
    task; the set carries neither. Both are filled outlines about 1.3px thick at
    the full 16px extent, so the pair reads at one weight. */
 
-const IconChatOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
-  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
-    <path
-      d="M8.00003 0.3237C3.76075 0.3237 0.32373 3.76072 0.32373 8C0.32373 9.17603 0.589121 10.2922 1.0632 11.2901L1.35291 11.8989L2.5705 11.3205L2.28079 10.7117C1.89079 9.89074 1.67301 8.97167 1.67301 8C1.67301 4.50546 4.50549 1.67298 8.00003 1.67298C11.4946 1.67298 14.3271 4.50546 14.3271 8C14.3271 11.4945 11.4946 14.327 8.00003 14.327C7.28473 14.327 6.76077 14.277 6.29621 14.1487C5.83857 14.0224 5.40441 13.8109 4.88514 13.4488C4.12569 12.919 3.03778 12.7316 2.141 13.2978L2.12682 13.307L2.11264 13.3171L1.34886 13.854L1.79659 15.188L2.86122 14.4384C3.19068 14.2305 3.68325 14.2542 4.11326 14.5539C4.72789 14.9826 5.30042 15.2724 5.93762 15.4484C6.56803 15.6224 7.22776 15.6763 8.00003 15.6763C12.2393 15.6763 15.6763 12.2393 15.6763 8C15.6763 3.76072 12.2393 0.3237 8.00003 0.3237Z"
-      fill="currentColor"
-    />
-    <path
-      d="M5.85 8A0.85 0.85 0 1 1 4.15 8A0.85 0.85 0 1 1 5.85 8ZM8.85 8A0.85 0.85 0 1 1 7.15 8A0.85 0.85 0 1 1 8.85 8ZM11.85 8A0.85 0.85 0 1 1 10.15 8A0.85 0.85 0 1 1 11.85 8Z"
-      fill="currentColor"
-    />
-  </svg>
-)
-
 /**
  * Regular IconChatOutline artwork (chat Session: speech-bubble outline over three message dots);
  * its fill-only geometry is weight-independent.
  */
-export const IconChatOutlineRegular = (props: IconProps) => (
-  <IconChatOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
-)
+export const IconChatOutlineRegular = productIcon('chat-outline', 'regular')
 
 /** Medium IconChatOutline artwork; it matches Regular because the geometry is fill-only. */
-export const IconChatOutlineMedium = (props: IconProps) => (
-  <IconChatOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
-)
-
-const IconBriefcaseOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
-  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M3.3 4.3H12.7A2.2 2.2 0 0 1 14.9 6.5V12.1A2.2 2.2 0 0 1 12.7 14.3H3.3A2.2 2.2 0 0 1 1.1 12.1V6.5A2.2 2.2 0 0 1 3.3 4.3ZM3.3 5.6H12.7A0.9 0.9 0 0 1 13.6 6.5V12.1A0.9 0.9 0 0 1 12.7 13H3.3A0.9 0.9 0 0 1 2.4 12.1V6.5A0.9 0.9 0 0 1 3.3 5.6Z"
-      fill="currentColor"
-    />
-    <path
-      d="M5.3 4.3V2.7A1.2 1.2 0 0 1 6.5 1.5H9.5A1.2 1.2 0 0 1 10.7 2.7V4.3H9.4V2.8H6.6V4.3Z"
-      fill="currentColor"
-    />
-    <path
-      d="M2.4 8.7H13.6V9.8H2.4ZM7.1 8.05H8.9A0.45 0.45 0 0 1 9.35 8.5V10A0.45 0.45 0 0 1 8.9 10.45H7.1A0.45 0.45 0 0 1 6.65 10V8.5A0.45 0.45 0 0 1 7.1 8.05Z"
-      fill="currentColor"
-    />
-  </svg>
-)
+export const IconChatOutlineMedium = productIcon('chat-outline', 'medium')
 
 /**
  * Regular IconBriefcaseOutline artwork (work Session: briefcase body under a handle, crossed by a
  * clasp rule); its fill-only geometry is weight-independent.
  */
-export const IconBriefcaseOutlineRegular = (props: IconProps) => (
-  <IconBriefcaseOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
-)
+export const IconBriefcaseOutlineRegular = productIcon('briefcase-outline', 'regular')
 
 /** Medium IconBriefcaseOutline artwork; it matches Regular because the geometry is fill-only. */
-export const IconBriefcaseOutlineMedium = (props: IconProps) => (
-  <IconBriefcaseOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
-)
+export const IconBriefcaseOutlineMedium = productIcon('briefcase-outline', 'medium')
 
 /* The two composer tool-row glyphs below are hand-authored on the 14 grid,
    the size the composer's tool-row chips draw their glyphs at. */
 
-const IconWaveformOutlineArtwork = ({ size = 14, className, strokeWidth }: WeightedIconProps) => (
-  <svg width={size} height={size} className={className} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
-    <path
-      d="M1.75 5.95v2.1M4.375 3.85v6.3M7 1.75v10.5M9.625 3.85v6.3M12.25 5.95v2.1"
-      stroke="currentColor"
-      strokeLinecap="round"
-    />
-  </svg>
-)
-
 /** Regular one-pixel IconWaveformOutline artwork (recording waveform: five capped bars rising to the middle). */
-export const IconWaveformOutlineRegular = (props: IconProps) => (
-  <IconWaveformOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
-)
+export const IconWaveformOutlineRegular = productIcon('waveform-outline', 'regular')
 
 /** Medium IconWaveformOutline artwork with a 1.3px stroke. */
-export const IconWaveformOutlineMedium = (props: IconProps) => (
-  <IconWaveformOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
-)
-
-const IconTrendOutlineArtwork = ({ size = 14, className, strokeWidth }: WeightedIconProps) => (
-  <svg width={size} height={size} className={className} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
-    <path d="M1.75 9.8 5.25 6.3 7.7 8.75 12.25 4.2" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M9.15 4.2h3.1v3.1" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
+export const IconWaveformOutlineMedium = productIcon('waveform-outline', 'medium')
 
 /**
  * Regular one-pixel IconTrendOutline artwork: the BI-analysis chip's rising
@@ -889,14 +792,11 @@ const IconTrendOutlineArtwork = ({ size = 14, className, strokeWidth }: Weighted
  * {@link IconChartOutlineRegular}'s filled bars, so the two read apart where
  * they sit side by side in the composer tool row.
  */
-export const IconTrendOutlineRegular = (props: IconProps) => (
-  <IconTrendOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
-)
+export const IconTrendOutlineRegular = productIcon('trend-outline', 'regular')
 
 /** Medium IconTrendOutline artwork with a 1.3px stroke. */
-export const IconTrendOutlineMedium = (props: IconProps) => (
-  <IconTrendOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
-)
+export const IconTrendOutlineMedium = productIcon('trend-outline', 'medium')
+
 /** Regular one-pixel IconWifiOutline artwork. */
 export const IconWifiOutlineRegular = productIcon('wifi-outline', 'regular')
 

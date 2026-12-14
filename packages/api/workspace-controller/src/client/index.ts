@@ -7,8 +7,8 @@ import {
   type ClientRemote,
   type RemoteStreamCarrierFailure,
 } from '@deepseek-ai/dsh-api-gateway/client'
-// Type-only: the generated `ctx.remote.session` namespace the path opener calls.
-import type {} from '@deepseek-ai/dsh-api-session-controller/remote'
+// Type-only: the generated `ctx.remote.desktopFiles` namespace the path opener calls.
+import type {} from '@deepseek-ai/dsh-api-workspace-files/remote'
 import type { WorkspaceFollowFrame, WorkspaceFollowIncrement } from '../types.ts'
 import type { WorkspaceFollowSink } from './model.ts'
 import { ClientWorkspaceModel } from './model.ts'
@@ -41,7 +41,7 @@ declare module '@deepseek-ai/cordis' {
 }
 
 /** Required Client Remote services. */
-export const inject = ['remote', 'remote.workspace', 'remote.session']
+export const inject = ['remote', 'remote.workspace', 'remote.desktopFiles']
 
 /**
  * Install Client Workspace state, commands, and reconnecting follow control.
@@ -50,7 +50,7 @@ export const inject = ['remote', 'remote.workspace', 'remote.session']
 export function apply(ctx: Context): void {
   const remote = ctx.remote
   const model = new ClientWorkspaceModel(remote.workspace)
-  new WorkspaceController(ctx, model, remote.session)
+  new WorkspaceController(ctx, model, remote.desktopFiles)
   const control = createWorkspaceStateStream(remote, {
     accept: model,
     carrierFailed: () => { model.handleCarrierFailure() },

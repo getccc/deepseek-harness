@@ -51,7 +51,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
     const session = scaffold.ctx.sessions.get(brandString<SessionId>(sessionId))
     if (session === undefined) throw new Error(`session "${sessionId}" is not live`)
     return Promise.resolve(
-      scaffold.ctx.sessionProjections.snapshot(session).values.modelSelection?.next
+      scaffold.ctx.sessionProjections.getProjections(session).values.modelSelection?.next
         ?? scaffold.ctx.agentDefaultModel.currentSelection(),
     )
   }
@@ -664,7 +664,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
     // A Session still on the default tier is bound before admission to the
     // model the catalog offers, which names a served route while the saved
     // default names a removed one; a prompt sent there is admitted on it.
-    const catalog = await scaffold.ctx.sessionController.modelCatalog()
+    const catalog = await scaffold.ctx.modelController.catalog()
     expect(catalog.groups.flatMap(group => group.models.map(model => `${group.id}/${model.id}`)))
       .toContain(`${catalog.default.provider}/${catalog.default.model}`)
     expect(catalog.default.provider).not.toBe(ROUTE)

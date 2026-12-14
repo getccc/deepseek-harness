@@ -44,10 +44,10 @@ async function pluginClient(mock: RemoteMock, start: () => Promise<TestClient>, 
 
 /**
  * Boot the Gateway client with the Workspace command answers and the Host's
- * path-open confirmation registered, so `remote.workspace` and `remote.session` are provided.
+ * path-open confirmation registered, so `remote.workspace` and `remote.desktopFiles` are provided.
  */
 async function gatewayClient(mock: RemoteMock, start: () => Promise<TestClient>): Promise<{ remote: ClientRemote; client: TestClient }> {
-  mock.load(workspaceWorld).unary('session/openWorkspacePath', ok({ opened: true }))
+  mock.load(workspaceWorld).unary('desktopFiles/open', ok({ opened: true }))
   const client = await start()
   return { remote: client.ctx.remote, client }
 }
@@ -352,7 +352,7 @@ describe('WorkspaceController', () => {
     const { remote, client } = await gatewayClient(mock, start)
     const model = new ClientWorkspaceModel(remote.workspace)
     model.replaceBaseline({ items: [], archivedSessionIds: [], pinnedSessionIds: [] })
-    const controller = new WorkspaceController(client.ctx, model, remote.session)
+    const controller = new WorkspaceController(client.ctx, model, remote.desktopFiles)
     const before = model.getSnapshot()
     mock.remote.workspace.initializeDefault.mockResolvedValueOnce({ ok: true, value: undefined })
     await expect(controller.initializeDefault()).resolves.toBeUndefined()
@@ -363,12 +363,12 @@ describe('WorkspaceController', () => {
     const { remote, client } = await gatewayClient(mock, start)
     const model = new ClientWorkspaceModel(remote.workspace)
     model.replaceBaseline({ items: [workspace('one')], archivedSessionIds: [], pinnedSessionIds: [] })
-    const controller = new WorkspaceController(client.ctx, model, remote.session)
+    const controller = new WorkspaceController(client.ctx, model, remote.desktopFiles)
 
     expect(controller.list).toBe(model)
     expect(client.ctx.workspaces.list).toBe(model)
     await expect(controller.openPath('/work/one/report.docx')).resolves.toBeUndefined()
-    expect(mock.log.requests('session/openWorkspacePath')).toEqual([{ path: '/work/one/report.docx' }])
+    expect(mock.log.requests('desktopFiles/open')).toEqual([{ path: '/work/one/report.docx' }])
     await expect(controller.initializeDefault(new AbortController().signal)).resolves.toMatchObject({ workspaceId: 'default' })
     await expect(controller.create({ path: '/work/created' })).resolves.toMatchObject({ workspaceId: 'created' })
     await expect(controller.rename(wid('one'), 'renamed')).resolves.toMatchObject({ title: 'renamed' })
@@ -378,6 +378,8 @@ describe('WorkspaceController', () => {
     })
     await expect(controller.archiveSession(sid('session'))).resolves.toBeUndefined()
     await expect(controller.unarchiveSession(sid('session'))).resolves.toBeUndefined()
+    await expect(controller.archiveAllSessions(wid('one'))).resolves.toEqual([])
+    expect(mock.log.requests('workspace/archiveAllSessions')).toEqual([{ workspaceId: 'one' }])
     await expect(controller.pinSession(sid('session'))).resolves.toBeUndefined()
     await expect(controller.unpinSession(sid('session'))).resolves.toBeUndefined()
     await expect(controller.delete(wid('one'))).resolves.toBeUndefined()
@@ -396,9 +398,9 @@ describe('WorkspaceController', () => {
 
   it('maps generated business failures to the command facade errors', async ({ mock, start }) => {
     const { remote, client } = await gatewayClient(mock, start)
-    const controller = new WorkspaceController(client.ctx, new ClientWorkspaceModel(remote.workspace), remote.session)
+    const controller = new WorkspaceController(client.ctx, new ClientWorkspaceModel(remote.workspace), remote.desktopFiles)
     // The Host's own words reach the dialog that shows a refused open.
-    mock.remote.session.openWorkspacePath.mockResolvedValueOnce(err(new RemoteError(
+    mock.remote.desktopFiles.open.mockResolvedValueOnce(err(new RemoteError(
       'gateway/internal', 'path open failed: xdg-open is not available', {},
     )))
     const open = controller.openPath('/work/one/report.docx')
@@ -435,6 +437,14 @@ describe('WorkspaceController', () => {
       name: 'WorkspaceArchiveError',
       rpcError: { code: 'workspace/session-active', details: { activity: [{ kind: 'probe' }, { kind: 'probe-items', items: [{ id: 'item-1' }] }] } },
     })
+    const sessionsActive = new RemoteError('workspace/sessions-active', 'sessions are active', {
+      workspaceId: wid('one'), sessions: [{ sessionId: sid('session'), activity: [{ kind: 'probe' }] }],
+    })
+    mock.remote.workspace.archiveAllSessions.mockResolvedValueOnce(err(sessionsActive))
+    await expect(controller.archiveAllSessions(wid('one'))).rejects.toMatchObject({
+      name: 'WorkspaceArchiveError',
+      rpcError: { code: 'workspace/sessions-active', details: { sessions: [{ sessionId: 'session' }] } },
+    })
     mock.remote.workspace.unarchiveSession.mockResolvedValueOnce(err(missingSession))
     await expect(controller.unarchiveSession(sid('session')))
       .rejects.toThrow('workspace session unarchive failed: session/not-found: missing session')
@@ -453,7 +463,7 @@ describe('WorkspaceController', () => {
 
   it('receives a carrier throw as the client\'s gateway/internal fold, never as a rejection', async ({ mock, start }) => {
     const { remote, client } = await gatewayClient(mock, start)
-    const controller = new WorkspaceController(client.ctx, new ClientWorkspaceModel(remote.workspace), remote.session)
+    const controller = new WorkspaceController(client.ctx, new ClientWorkspaceModel(remote.workspace), remote.desktopFiles)
 
     mock.remote.workspace.create.mockImplementation(() => Promise.reject(new Error('create wire down')))
     const create = controller.create({ path: '/work/created' })
