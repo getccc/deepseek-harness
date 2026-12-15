@@ -68,3 +68,5 @@
     - button "第 5 页": "5"
     - button "第 10 页": "10"
     - button "下一页"
+  - separator "调整知识库宽度"
+  - separator "调整文件夹宽度"

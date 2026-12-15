@@ -3,6 +3,9 @@
 /** Simplified Chinese dictionary and source of the locale keys. */
 export const zh = {
   'bases.title': '知识库检索',
+  'bases.resize': '调整知识库宽度',
+  'bases.resizePair': '调整知识库和文件夹宽度',
+  'folders.resize': '调整文件夹宽度',
   'bases.space': '团队知识空间',
   'bases.filter': '搜索知识库',
   'bases.noMatch': '没有匹配的知识库',
@@ -80,6 +83,9 @@ export type Translate = (key: KnowledgePanelsKey, params?: Record<string, unknow
 /** English labels for the same controls and reads. */
 export const en = {
   'bases.title': 'Knowledge base search',
+  'bases.resize': 'Resize knowledge base column',
+  'bases.resizePair': 'Resize knowledge base and folder columns',
+  'folders.resize': 'Resize folder column',
   'bases.space': 'Team knowledge space',
   'bases.filter': 'Find a knowledge base',
   'bases.noMatch': 'No matching knowledge bases',

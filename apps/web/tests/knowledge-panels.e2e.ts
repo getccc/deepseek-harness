@@ -1,7 +1,7 @@
 // The assembled document browser uses the real Host Remote over an authorized fixture directory.
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import type { Browser, Page } from 'playwright'
+import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
@@ -189,6 +189,32 @@ describe('web e2e: knowledge panels', () => {
     expect(desktopFolders.x).toBeGreaterThanOrEqual(desktopDirectory.x + desktopDirectory.width)
     expect((await table.boundingBox())!.x).toBeGreaterThanOrEqual(desktopFolders.x + desktopFolders.width)
     await compareOrRefreshGolden(fileURLToPath(EXPECTED), await region.ariaSnapshot(), webSnapshotMode())
+    const baseEdge = region.getByRole('separator', { name: '调整知识库宽度' })
+    const folderEdge = region.getByRole('separator', { name: '调整文件夹宽度' })
+    const sharedEdge = region.getByRole('separator', { name: '调整知识库和文件夹宽度' })
+    async function dragColumn(handle: Locator, distance: number) {
+      const box = (await handle.boundingBox())!
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + distance, y, { steps: 6 })
+      await page.mouse.up()
+    }
+    expect(await sharedEdge.isVisible()).toBe(false)
+    await dragColumn(baseEdge, 76)
+    const wider = (await directory.boundingBox())!.width
+    expect(wider).toBeGreaterThan(desktopDirectory.width + 70)
+    expect((await folders.boundingBox())!.width).toBeCloseTo(desktopFolders.width, 0)
+    await dragColumn(folderEdge, 72)
+    expect((await folders.boundingBox())!.width).toBeGreaterThan(desktopFolders.width + 65)
+    expect((await directory.boundingBox())!.width).toBe(wider)
+    await folderEdge.press('End')
+    expect((await table.boundingBox())!.width).toBeGreaterThan(320)
+    await folderEdge.dblclick()
+    await baseEdge.dblclick()
+    expect(await directory.boundingBox()).toEqual(desktopDirectory)
+    expect(await folders.boundingBox()).toEqual(desktopFolders)
     const summary = region.locator('tbody details').first()
     await summary.locator('summary').click()
     expect(await summary.getAttribute('open')).not.toBeNull()
@@ -204,6 +230,10 @@ describe('web e2e: knowledge panels', () => {
     await pager.getByRole('button', { name: '第 1 页' }).click()
     await expect.poll(async () => await pager.getByRole('button', { name: '第 1 页' }).getAttribute('aria-current')).toBe('page')
 
+    await baseEdge.press('ArrowRight')
+    await folderEdge.press('ArrowRight')
+    const baseWidth = (await directory.boundingBox())!.width
+    const folderWidth = (await folders.boundingBox())!.width
     // A document opens in the pane beside the list, drawn by the renderer
     // registered for its kind: Markdown as a document, a PDF as its pages.
     await page.getByRole('button', { name: /2026 年度应急演练实施方案/u }).click()
@@ -256,13 +286,21 @@ describe('web e2e: knowledge panels', () => {
     expect(await pane.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() })
     await page.keyboard.press('Escape')
     await divider.waitFor()
+    await sharedEdge.press('ArrowLeft')
+    const sharedWidth = (await directory.boundingBox())!.width
     await pane.getByRole('button', { name: '收起预览' }).click()
+    expect((await directory.boundingBox())!.width).toBe(baseWidth)
+    expect((await folders.boundingBox())!.width).toBe(folderWidth)
     await page.getByRole('button', { name: /展开预览/u }).click()
+    expect((await directory.boundingBox())!.width).toBe(sharedWidth)
+    await sharedEdge.dblclick()
     expect(await excel.locator('.fortune-fx-input').innerText()).toBe('46281')
     for (const title of ['门禁设备台账', '园区运维手册 v3', '2026 年度应急演练实施方案']) {
       await pane.getByRole('button', { name: '关闭 ' + title }).click()
     }
     await workbook.waitFor({ state: 'hidden' })
+    await baseEdge.dblclick()
+    await folderEdge.dblclick()
 
     await pager.getByRole('button', { name: '第 2 页' }).click()
     await table.getByRole('button', { name: '培训课件' }).click()
@@ -304,6 +342,19 @@ describe('web e2e: knowledge panels', () => {
       compactDirectory.y + compactDirectory.height, compactFolders.y + compactFolders.height,
     ))
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    expect(await baseEdge.isVisible()).toBe(false)
+    expect(await folderEdge.isVisible()).toBe(false)
+    await dragColumn(sharedEdge, -34)
+    expect((await directory.boundingBox())!.width).toBeLessThan(compactDirectory.width - 30)
+    expect((await folders.boundingBox())!.width).toBeGreaterThan(compactFolders.width + 30)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    const clipped = directory.getByRole('button', { name: '临港智慧园区知识库' })
+    expect(await clipped.getAttribute('title')).toBe('临港智慧园区知识库')
+    expect(await clipped.locator('span').last().evaluate(element =>
+      element.scrollWidth > element.clientWidth && getComputedStyle(element).textOverflow === 'ellipsis',
+    )).toBe(true)
+    await sharedEdge.dblclick()
+    expect((await directory.boundingBox())!.width).toBe(compactDirectory.width)
     const filter = directory.getByRole('searchbox', { name: '搜索知识库' })
     await filter.fill('制造')
     expect(await directory.getByRole('button', { name: '临港智慧园区知识库' }).count()).toBe(0)

@@ -45,6 +45,8 @@ The **Knowledge base search** entry in `sidebar.panellist` opens the `knowledge`
 
 Choose a knowledge space on the left, then a folder in the middle. The list on the right shows the documents filed directly in that folder. Search a folder by title or file name, or select **All documents** to search the full space by title or content. Select a document title to open its preview.
 
+Drag the right edge of either navigation column to resize it. In narrow panels, the lists share a divider above the documents. Use the arrow keys on a focused divider to adjust it or double-click to reset it. Hover over a clipped name to see the full name or folder path.
+
 Documents open in tabs beside the list. Drag the divider to resize the preview or double-click to reset it. Full screen fills the window. Escape returns to the split view. Collapsing the preview restores the full list width and keeps long folder lists scrollable within the window. Switching folders or tabs keeps open documents mounted.
 
 The pane uses the Sidebar’s Markdown, PDF and spreadsheet viewers through `document.view`. Word and PowerPoint pages rendered by the Host and original PDFs share the zoom controls. Excel workbooks open with read-only cells and sheet tabs. Download saves the original file. The pane shows other text and images directly and offers copying for text. Files over the Control Plane limit appear as parsed text with a truncation notice when applicable.
@@ -68,6 +70,7 @@ The selected base’s description, document count and creation date come from th
 |---|---|
 | [`src/client/index.ts`](src/client/index.ts) | Registers the sidebar entry and document browser, and calls the knowledge Remote |
 | [`src/client/KnowledgeBasesPanel.tsx`](src/client/KnowledgeBasesPanel.tsx) | Authorized directory, filtering and base selection |
+| [`src/client/BrowserGrid.tsx`](src/client/BrowserGrid.tsx) | Navigation column widths and keyboard controls |
 | [`src/client/KnowledgeDocuments.tsx`](src/client/KnowledgeDocuments.tsx) | Pagination, search submission and preview selection for one base |
 | [`src/client/DocumentTable.tsx`](src/client/DocumentTable.tsx) | Document metadata and ranked passages |
 | [`src/client/PreviewPane.tsx`](src/client/PreviewPane.tsx) | Document tabs, split width and full screen |

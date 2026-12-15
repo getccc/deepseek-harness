@@ -45,6 +45,8 @@ Team 成员打开**知识库检索**后即可看到第一个有权访问的知�
 
 在左栏选择知识空间，中栏会显示该空间的文件夹。选择文件夹后，右栏列出直接存放在其中的文档，可按标题或文件名筛选。选择**全部文档**可按标题或内容检索整个空间。点击文档标题即可预览。
 
+拖动知识库或文件夹栏的右边缘可调整宽度。窄窗口下，两栏在文档上方共用一条分隔线。分隔线获得焦点后可用左右方向键微调，双击可恢复默认宽度。鼠标悬停在被截断的名称上可查看完整名称或文件夹路径。
+
 文档在列表右侧以标签页打开。拖动分隔线可调宽度，双击可复位。全屏时按 Esc 返回分栏。收起预览后，列表恢复全宽，文件夹较多时可在栏内独立滚动。切换文件夹或标签页会保留已打开的文档。
 
 预览栏通过 `document.view` 复用侧边栏的 Markdown、PDF 和电子表格查看器。Host 转换的 Word 和 PowerPoint 页面与 PDF 原件共用缩放控件。Excel 工作簿显示只读单元格和工作表标签。下载始终保存原文件。预览栏直接显示其他文本和图片，文本可复制。文件超过 Control Plane 的大小限制时显示解析正文，正文截断时会提示。
@@ -68,6 +70,7 @@ Team 成员打开**知识库检索**后即可看到第一个有权访问的知�
 |---|---|
 | [`src/client/index.ts`](src/client/index.ts) | 注册侧边栏入口和文档浏览面板，并调用知识库 Remote |
 | [`src/client/KnowledgeBasesPanel.tsx`](src/client/KnowledgeBasesPanel.tsx) | 已授权知识库目录、筛选和切换 |
+| [`src/client/BrowserGrid.tsx`](src/client/BrowserGrid.tsx) | 知识库与文件夹栏宽度及键盘操作 |
 | [`src/client/KnowledgeDocuments.tsx`](src/client/KnowledgeDocuments.tsx) | 当前知识库的分页、检索和预览选择 |
 | [`src/client/DocumentTable.tsx`](src/client/DocumentTable.tsx) | 文档信息和按相关性排序的片段 |
 | [`src/client/PreviewPane.tsx`](src/client/PreviewPane.tsx) | 文档标签、分栏宽度与全屏切换 |

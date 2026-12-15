@@ -48,3 +48,5 @@
     - button "上一页" [disabled]
     - button "第 1 页": "1"
     - button "下一页" [disabled]
+  - separator "调整知识库宽度"
+  - separator "调整文件夹宽度"

@@ -12,6 +12,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
+import { BrowserGrid } from './BrowserGrid.tsx'
 import { PreviewPane, type PreviewReads } from './PreviewPane.tsx'
 import { SpaceBrowser } from './SpaceBrowser.tsx'
 import { ListRead } from './ListRead.tsx'
@@ -55,7 +56,7 @@ export function KnowledgeBasesPanel({
       <PreviewPane content={content} parsedText={parsedText} renderSlotChain={renderSlotChain} t={t}>
         {(open, active) => (
           <div className={css.browser}>
-            <div className={css.workspace}>
+            <BrowserGrid t={t}>
               <header className={css.pageHead}>
                 <IconDataOutlineRegular size={18} />
                 <h1 className={css.title}>{t('bases.title')}</h1>
@@ -73,7 +74,7 @@ export function KnowledgeBasesPanel({
                   )
                 }}
               </ListRead>
-            </div>
+            </BrowserGrid>
           </div>
         )}
       </PreviewPane>
@@ -107,7 +108,8 @@ function Directory({ entries, selected, choose, t }: {
           const active = entry.knowledgeRef === selected
           return (
             <li key={entry.knowledgeRef}>
-              <button type="button" className={css.baseRow} aria-current={active ? 'true' : undefined}
+              <button type="button" className={css.baseRow} title={entry.displayName}
+                aria-current={active ? 'true' : undefined}
                 onClick={() => { choose(entry.knowledgeRef) }}>
                 <IconDatabaseOutlineRegular size={16} />
                 <span>{entry.displayName}</span>
