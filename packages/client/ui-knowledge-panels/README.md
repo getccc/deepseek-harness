@@ -45,7 +45,7 @@ The **Knowledge base search** entry in `sidebar.panellist` opens the `knowledge`
 
 Choose a knowledge space on the left, then a folder in the middle. The list on the right shows the documents filed directly in that folder. Search a folder by title or file name, or select **All documents** to search the full space by title or content. Select a document title to open its preview.
 
-The drawer shows the document title, a copy control for visible text, and a download when the Control Plane serves the original file. The `document.view` renderers display Markdown and PDF pages. PDF pages scroll within the zoom viewport to keep its controls visible. The drawer displays other text and images directly. When a file exceeds the byte limit, the Control Plane supplies its parsed text and indicates whether the text was truncated.
+The drawer uses the Sidebar’s Markdown, PDF and spreadsheet viewers through `document.view`. Word pages rendered by the Host and original PDFs share the zoom controls. Excel workbooks open with read-only cells and sheet tabs. Download saves the original file. The drawer shows other text and images directly and offers copying for text. Files over the Control Plane limit appear as parsed text with a truncation notice when applicable.
 
 The document table shows the title, retrieval status, summary, attachment, and last update. Select a summary to expand its two-line preview. Narrow panels place both navigation lists above the documents.
 
@@ -79,7 +79,7 @@ The selected base’s description, document count and creation date come from th
 
 - [dsh-client-ui-knowledge](../ui-knowledge/README.md) — the `/knowledge` picker and the Team knowledge Remote namespace.
 - [dsh-api-knowledge-controller](../../api/knowledge-controller/README.md) — the Remote methods for the directory, document pages, and original files.
-- [dsh-client-ui-sidebar-documentpreview](../ui-sidebar-documentpreview/README.md) — the `document.view` chain and the Markdown and PDF renderers that draw a document in the drawer.
+- [dsh-client-ui-sidebar-documentpreview](../ui-sidebar-documentpreview/README.md) — the `document.view` chain and shared renderers.
 
 <a id="model-experience"></a>
 ## Model Experience
@@ -94,7 +94,7 @@ Document reads do not affect the model’s KV cache.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Office and other files without a viewer** — The drawer requests the source’s parsed text for the selected document. Members can read and copy it alongside the original download. An empty preview or failed text request leaves the download available.
+- **Word conversion unavailable or no matching viewer.** The drawer requests the source’s parsed text for reading and copying. The original download remains available even if that request fails.
 - **Search coverage** — the source ranks indexed passages. The result limit applies across the selected base. A passage without a document reference can be read in the results. Opening the original requires a document reference.
 - **Preview access** — opening a document again reads it under the member’s current permissions.
 - **No change notification** — a panel left open does not learn that a grant changed; it sees the narrowed directory the next time it is opened.

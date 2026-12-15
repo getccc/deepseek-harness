@@ -5,6 +5,9 @@
  * @module @deepseek-ai/dsh-api-knowledge-controller
  */
 
+import { createHash } from 'node:crypto'
+import { extname } from 'node:path'
+import { OfficeKitError, OfficeSourceKey } from '@deepseek-ai/dsh-office-kit'
 import { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
 import {
@@ -301,39 +304,60 @@ export class KnowledgeController extends TypertRemoteService {
   }
 
   /**
-   * One document's content: the original file, or the source's parsed text
-   * when the file is over the bound or the source holds none.
-   *
-   * The bytes are transient UI input. Nothing here writes them anywhere, and
-   * the browser that decodes them holds them for as long as it draws them.
+   * Read the authorized original or bounded source text. Word files can include
+   * a PDF rendered by the Host for the lifetime of the preview.
    * @param docRef - the document to read.
-   * @returns the content, saying which of the two it is.
+   * @param signal - cancels the read and releases the conversion reader.
+   * @returns The original for download and any rendered pages, or parsed text.
    * @throws RemoteError when the request is invalid, the document is refused, or knowledge cannot be reached.
    */
   @Remote('documentContent')
-  async documentContent(docRef: string): Promise<KnowledgeDocumentContentView> {
+  async documentContent(docRef: string, signal: AbortSignal): Promise<KnowledgeDocumentContentView> {
     const ref = this.documentRef('knowledge.documentContent', docRef)
-    let content
     try {
-      content = await this.ctx.knowledge.documentContent({ docRef: ref })
+      const content = await this.ctx.knowledge.documentContent({ docRef: ref, signal })
+      if (content.kind === 'text') return content
+      const { fileName, contentType, bytes } = content
+      const extension = extname(fileName).slice(1).toLowerCase()
+      const previewPdf = extension === 'doc' || extension === 'docx'
+        ? await this.wordPreview(ref, extension, bytes.byteLength, createHash('sha256').update(bytes).digest('hex'), signal)
+        : undefined
+      return {
+        kind: 'bytes', docRef: content.docRef, fileName, contentType, base64: Buffer.from(bytes).toString('base64'),
+        ...(previewPdf === undefined ? {} : { previewPdf }),
+      }
     } catch (error) {
+      signal.throwIfAborted()
       throw this.unavailable(error)
     }
-    return content.kind === 'bytes'
-      ? {
-        kind: 'bytes',
-        docRef: content.docRef,
-        fileName: content.fileName,
-        contentType: content.contentType,
-        base64: Buffer.from(content.bytes).toString('base64'),
-      }
-      : {
-        kind: 'text',
-        docRef: content.docRef,
-        fileName: content.fileName,
-        text: content.text,
-        truncated: content.truncated,
-      }
+  }
+
+  /** Queued conversions hold only metadata. Reauthorize on admission and render exactly the downloaded revision. */
+  private async wordPreview(
+    docRef: KnowledgeDocRef, extension: 'doc' | 'docx', bytes: number, version: string, signal: AbortSignal,
+  ): Promise<string | undefined> {
+    const kit = this.ctx.get('officeKit')
+    if (!kit) return undefined
+    try {
+      const result = await kit.convert({
+        extension, priority: 'foreground',
+        source: {
+          key: OfficeSourceKey(JSON.stringify(['knowledge', docRef])), version, bytes,
+          read: async (lifetime, maxBytes) => {
+            const current = await this.ctx.knowledge.documentContent({ docRef, maxBytes, signal: lifetime })
+            if (current.kind !== 'bytes') throw new OfficeKitError('source-changed', 'The original is no longer available.')
+            return { bytes: current.bytes, version: createHash('sha256').update(current.bytes).digest('hex') }
+          },
+        },
+      }, signal)
+      return Buffer.from(result.pdf).toString('base64')
+    } catch (error) {
+      signal.throwIfAborted()
+      // Only converter failures allow the drawer to fall back to source text.
+      if (!(error instanceof OfficeKitError)) throw error
+      if (error.code === 'source-changed') throw new KnowledgeError('document-unavailable', error.message)
+      return undefined
+    }
   }
 
   /**

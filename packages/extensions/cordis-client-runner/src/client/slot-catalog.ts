@@ -3538,6 +3538,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     slotInject: '',
     declaredBy: 'an entry in \'main\' (client-ui-knowledge-panels), so it exists while that entry is mounted',
     occupants: [
+      'client-ui-sidebar-documentpreview LazyExcelBody',
       'client-ui-sidebar-documentpreview MarkdownView',
       'client-ui-sidebar-documentpreview LazyPdfView',
     ],

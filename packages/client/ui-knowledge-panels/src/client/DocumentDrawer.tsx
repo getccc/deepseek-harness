@@ -23,7 +23,7 @@ export interface DocumentDrawerProps extends Pick<PropsRenderSlots<'document.vie
   /** The document to read. */
   readonly docRef: string
   /** Read one document's content. */
-  readonly content: (docRef: string) => Promise<KnowledgeDocumentContentView>
+  readonly content: (docRef: string, signal: AbortSignal) => Promise<KnowledgeDocumentContentView>
   /** Read source-parsed text when no viewer claims the original file. */
   readonly parsedText?: ((docRef: string) => Promise<KnowledgeDocumentTextView | null>) | undefined
   /** Whether the drawer is leaving: it plays its exit and then reports {@link DocumentDrawerProps.closed}. */
@@ -48,6 +48,8 @@ const IMAGE_TYPES = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml)$/u
 /** One answered read, in the forms the drawer uses: to draw, to copy, and to save. */
 export interface PreparedDocument {
   readonly fileName: string
+  /** Name for a rendered PDF when the original has a different format. */
+  readonly previewName?: string
   /** What a renderer is offered. */
   readonly view: DocumentViewContent
   /** The document's text, when it has any to copy. */
@@ -92,6 +94,12 @@ export function prepareDocument(answer: KnowledgeDocumentContentView): PreparedD
   }
   const { fileName, contentType } = answer
   const bytes = bytesOf(answer.base64)
+  if (answer.previewPdf !== undefined) {
+    return {
+      fileName, previewName: fileName + '.pdf', view: { kind: 'bytes', data: bytesOf(answer.previewPdf) },
+      bytes, contentType, truncated: false,
+    }
+  }
   if (TEXT_TYPES.test(contentType)) {
     const text = new TextDecoder().decode(bytes)
     return { fileName, view: { kind: 'text', text }, text, bytes, contentType, truncated: false }
@@ -121,16 +129,16 @@ export function DocumentDrawer({ title, docRef, content, parsedText, closing, cl
   useModalLayer(dialog, true, close)
 
   useEffect(() => {
-    let live = true
+    const controller = new AbortController()
     setPhase('loading')
-    content(docRef).then((served) => {
-      if (!live) return
+    content(docRef, controller.signal).then((served) => {
+      if (controller.signal.aborted) return
       setPrepared(prepareDocument(served))
       setPhase('ready')
     }, () => {
-      if (live) setPhase('failed')
+      if (!controller.signal.aborted) setPhase('failed')
     })
-    return () => { live = false }
+    return () => { controller.abort() }
   }, [content, docRef])
 
   // One object URL per served file, revoked when the file changes or the
@@ -224,7 +232,7 @@ export function DocumentDrawer({ title, docRef, content, parsedText, closing, cl
             {phase === 'ready' && prepared !== undefined && (
               <>
                 {prepared.truncated && <p className={css.sheetNote}>{t('preview.truncated')}</p>}
-                {renderSlotChain('document.view', { fileName: prepared.fileName, content: prepared.view }, {
+                {renderSlotChain('document.view', { fileName: prepared.previewName ?? prepared.fileName, content: prepared.view }, {
                   fallback: <OwnDrawing prepared={prepared} fileUrl={fileUrl} loadText={loadText} onText={setParsedCopy} t={t} />,
                 })}
               </>

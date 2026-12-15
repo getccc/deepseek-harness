@@ -78,8 +78,8 @@ export function apply(ctx: ClientContext): void {
   const search = async (knowledgeRef: string, query: string): Promise<KnowledgeSearchView> =>
     unwrap(await ctx.remote.knowledge.search(query, 'selected', [knowledgeRef]))
 
-  const content = async (docRef: string): Promise<KnowledgeDocumentContentView> =>
-    unwrap(await ctx.remote.knowledge.documentContent(docRef))
+  const content = async (docRef: string, signal: AbortSignal): Promise<KnowledgeDocumentContentView> =>
+    unwrap(await ctx.remote.knowledge.documentContent(docRef, signal))
 
   const parsedText = async (docRef: string): Promise<KnowledgeDocumentTextView | null> =>
     unwrap(await ctx.remote.knowledge.documentText(docRef))

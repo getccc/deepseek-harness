@@ -31,7 +31,7 @@ export interface KnowledgeBasesInjected extends Pick<DocumentDrawerProps, 'parse
   /** Ranked passages from the selected knowledge base. */
   search: (knowledgeRef: string, query: string) => Promise<KnowledgeSearchView>
   /** One document's original file or parsed text. */
-  content: (docRef: string) => Promise<KnowledgeDocumentContentView>
+  content: (docRef: string, signal: AbortSignal) => Promise<KnowledgeDocumentContentView>
 }
 
 /** Main panel with the document preview chain and localized controls. */

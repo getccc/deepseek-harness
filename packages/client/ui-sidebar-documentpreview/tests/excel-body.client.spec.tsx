@@ -20,6 +20,14 @@ const value = { sheets: [{ name: 'Budget', celldata: [] }], missingResults: 0, u
 const formulaValue = { sheets: [{ name: 'Budget', celldata: [{ r: 0, c: 0, v: { f: '=SUM(1,2)', m: '' } }] }], missingResults: 1, unsupportedFeatures: [] }
 afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
+it('opens complete workbook bytes without a sidebar tab or a workspace path', async () => {
+  mocked.parse.mockResolvedValue(value)
+  const matched = new Uint8Array([1, 2])
+  render(<LazyExcelBody fileName="预算.XLS" matched={matched} limits={EXCEL_DEFAULTS} t={props.t} />)
+  await waitFor(() => { expect(mocked.workbook).toHaveBeenCalledOnce() })
+  expect(mocked.parse).toHaveBeenCalledWith(matched, 'xls', EXCEL_DEFAULTS, expect.any(AbortSignal))
+})
+
 it('refreshes the existing workbook on pane resize and disconnects on file replacement and unmount', async () => {
   const observers: { callback: ResizeObserverCallback; observe: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }[] = []
   vi.stubGlobal('ResizeObserver', class {

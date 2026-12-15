@@ -1,0 +1,11 @@
+- dialog "产线交接规范":
+  - heading "产线交接规范" [level=2]
+  - button "下载原文件"
+  - button "关闭"
+  - article:
+    - img "PDF 第 1 页"
+    - text: Office preview ready
+    - toolbar "缩放控件":
+      - button "缩小"
+      - button "选择缩放比例": 38%
+      - button "放大"

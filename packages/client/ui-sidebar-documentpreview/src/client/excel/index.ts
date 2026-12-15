@@ -2,6 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '../index.ts'
 import type { ExcelLimits } from '../../types.ts'
+import { selectViewBytes } from '../document/view.ts'
 import { LazyExcelBody } from './LazyExcelBody.tsx'
 import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
 
@@ -24,5 +25,8 @@ export function apply(ctx: Context, limits: ExcelLimits): void {
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.office.spreadsheet', () => ctx.slots.register({
     name: 'sidebar.right.tab.document.office.spreadsheet', key: '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office',
     locale: 'sidebarExcel', inject: () => ({ limits }),
+  }, LazyExcelBody)))
+  ctx.effect(() => ctx.slots.inject('document.view', () => ctx.slots.register({
+    name: 'document.view', select: selectViewBytes(['xls', 'xlsx']), locale: 'sidebarExcel', inject: () => ({ limits }),
   }, LazyExcelBody)))
 }

@@ -66,7 +66,7 @@ const unclaimed = ((_key: string, _owner: unknown, opts?: { fallback?: ReactNode
 function renderBases(
   directory: () => Promise<readonly KnowledgeChoice[]>,
   documents: (knowledgeRef: string, page: number) => Promise<KnowledgeDocumentsView> = () => Promise.resolve(documentPage()),
-  content: (docRef: string) => Promise<KnowledgeDocumentContentView> = () => Promise.resolve(textContent()),
+  content: KnowledgeBasesPanelProps['content'] = () => Promise.resolve(textContent()),
   renderSlotChain: KnowledgeBasesPanelProps['renderSlotChain'] = unclaimed,
   search: KnowledgeBasesPanelProps['search'] = (_ref, query) => Promise.resolve({ query, searched: BASES, passages: [], truncated: false }),
   folderReads: Pick<KnowledgeBasesPanelProps, 'folders' | 'folderDocuments'> = {
@@ -442,7 +442,7 @@ describe('searching the selected knowledge base', () => {
     expect(screen.queryByRole('navigation', { name: '文档分页' })).toBeNull()
     fireEvent.click(matches.getByRole('button', { name: '应急预案' }))
     expect(await screen.findByRole('dialog', { name: '应急预案' })).toBeTruthy()
-    expect(bases.content).toHaveBeenCalledExactlyOnceWith(hit.docRef)
+    expect(bases.content).toHaveBeenCalledExactlyOnceWith(hit.docRef, expect.any(AbortSignal))
   })
 
   it('retries a failed query, distinguishes no matches, and returns to the previous page', async () => {
@@ -574,7 +574,7 @@ describe('one document in the drawer', () => {
       chain,
     )
     await open()
-    await waitFor(() => { expect(bases.content).toHaveBeenCalledWith(`${REF_A}/doc-1`) })
+    await waitFor(() => { expect(bases.content).toHaveBeenCalledWith(`${REF_A}/doc-1`, expect.any(AbortSignal)) })
     expect(await screen.findByText('一级故障 30 分钟内响应。')).toBeTruthy()
     expect(screen.getByText('文档较长，这里只显示解析出的前一部分文本')).toBeTruthy()
     // A PDF's parsed text is not the PDF: no renderer claims it.
@@ -624,6 +624,19 @@ describe('one document in the drawer', () => {
     expect(screen.queryByRole('button', { name: '复制内容' })).toBeNull()
     expect(screen.getByRole('button', { name: '下载原文件' })).toBeTruthy()
     expect(urls.created).toEqual(['blob:0#application/pdf'])
+  })
+
+  it('offers Word pages to the PDF viewer while keeping the original file for download', async () => {
+    const urls = objectUrls()
+    renderBases(
+      () => Promise.resolve(BASES), undefined,
+      () => Promise.resolve({ ...bytesContent('报告.doc', 'application/msword'), previewPdf: 'BAUG' }),
+      chain,
+    )
+    await open()
+    await screen.findByTestId('rendered')
+    expect(offered.at(-1)).toEqual({ fileName: '报告.doc.pdf', content: { kind: 'bytes', data: new Uint8Array([4, 5, 6]) } })
+    expect(urls.created).toEqual(['blob:0#application/msword'])
   })
 
   it('draws an image itself from an object URL, and revokes it with the drawer', async () => {
@@ -761,6 +774,7 @@ describe('one document in the drawer', () => {
     )
     await open()
     bases.view.unmount()
+    expect(bases.content.mock.calls[0]![1].aborted).toBe(true)
     finish(settle)
     await settled()
     expect(screen.queryByText('一级故障 30 分钟内响应。')).toBeNull()

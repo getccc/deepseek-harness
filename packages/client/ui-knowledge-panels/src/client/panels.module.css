@@ -662,24 +662,26 @@ button.documentTitle {
   background: var(--dsw-alias-bg-base);
 }
 
-/* A zoom viewport (a PDF) scrolls its own pages and keeps its zoom controls on
-   its bottom edge, so while the sheet holds one the body stops scrolling, the
-   sheet is bounded to the body, and the viewport takes the height left. */
-.drawerBody:has([data-document-zoom-frame]) {
+/* The page reader and workbook own their scrollbars and bottom controls. */
+.drawerBody:has([data-document-zoom-frame], [data-excel-preview]) {
   display: flex;
   flex-direction: column;
-  overflow-y: hidden;
+  padding: 0;
+  overflow: hidden;
 }
 
-.drawerBody:has([data-document-zoom-frame]) .sheet {
+.sheet:has([data-document-zoom-frame], [data-excel-preview]) {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
+  padding: 0;
+  border-radius: 0;
 }
 
-.drawerBody:has([data-document-zoom-frame]) [data-document-zoom-frame] {
+.sheet :is([data-document-zoom-frame], [data-excel-preview]) {
   flex: 1 1 0;
+  min-width: 0;
 }
 
 .parsedLabel {

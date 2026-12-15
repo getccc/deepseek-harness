@@ -45,7 +45,7 @@ Team 成员打开**知识库检索**后即可看到第一个有权访问的知�
 
 在左栏选择知识空间，中栏会显示该空间的文件夹。选择文件夹后，右栏列出直接存放在其中的文档，可按标题或文件名筛选。选择**全部文档**可按标题或内容检索整个空间。点击文档标题即可预览。
 
-抽屉顶部显示文档名，有正文时可复制，有原文件时可下载。`document.view` 渲染器显示 Markdown 和 PDF 页面。PDF 页面在缩放视口内滚动，缩放控件保持可见。抽屉直接显示其他文本和图片。文件超过字节上限时，Control Plane 提供解析文本，并标记正文是否已截断。
+抽屉通过 `document.view` 复用侧边栏的 Markdown、PDF 和电子表格查看器。Host 转换的 Word 页面与 PDF 原件共用缩放控件。Excel 工作簿显示只读单元格和工作表标签。下载始终保存原文件。抽屉直接显示其他文本和图片，文本可复制。文件超过 Control Plane 的大小限制时显示解析正文，正文截断时会提示。
 
 文档表格显示标题、检索状态、知识简介、附件和更新日期。简介默认显示两行，点开可查看全文。窄屏上，知识空间和文件夹并排显示在文档上方。
 
@@ -79,7 +79,7 @@ Team 成员打开**知识库检索**后即可看到第一个有权访问的知�
 
 - [dsh-client-ui-knowledge](../ui-knowledge/README.zh.md) —— `/knowledge` 选择器和 Team 知识库 Remote 命名空间。
 - [dsh-api-knowledge-controller](../../api/knowledge-controller/README.zh.md) —— 读取目录、文档分页和原文件的 Remote 方法。
-- [dsh-client-ui-sidebar-documentpreview](../ui-sidebar-documentpreview/README.zh.md) —— `document.view` 链，以及在抽屉中绘制文档的 Markdown 与 PDF 渲染器。
+- [dsh-client-ui-sidebar-documentpreview](../ui-sidebar-documentpreview/README.zh.md) —— `document.view` 链和共享渲染器。
 
 <a id="model-experience"></a>
 ## 模型体验
@@ -94,7 +94,7 @@ Team 成员打开**知识库检索**后即可看到第一个有权访问的知�
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Office 等缺少查看器的文件** —— 抽屉读取所选文档在知识源中的解析正文，成员可阅读、复制或下载原文件。没有解析正文或读取失败时，仍可下载原文件。
+- **Word 无法转换或没有匹配的查看器。** 抽屉请求知识源的解析正文供阅读和复制。即使正文读取失败，仍可下载原文件。
 - **检索范围** —— 知识源对已编入索引的片段排序，结果数量上限作用于整个所选知识库。未附文档引用的片段可在结果中阅读。有文档引用时可打开原文。
 - **预览权限** —— 再次打开同一份文档时，会按成员当前的权限读取内容。
 - **没有变更通知** —— 一直开着的面板不会得知授权发生了变化；它会在下次打开时看到收窄后的目录。

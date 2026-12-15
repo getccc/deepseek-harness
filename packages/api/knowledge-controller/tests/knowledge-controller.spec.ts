@@ -16,6 +16,7 @@ import {
   type KnowledgeDocumentRequest, type KnowledgeDocumentsRequest,
   type KnowledgeSearchRequest, type KnowledgeSearchResult,
 } from '@deepseek-ai/dsh-knowledge'
+import { OfficeKitError, type OfficeKitRequest } from '@deepseek-ai/dsh-office-kit'
 import { KnowledgeController, type KnowledgeScopeView } from '@deepseek-ai/dsh-api-knowledge-controller'
 
 const REF_A = 'weknora:prod:690c0727-1af5-4b7a-8465-ebd2845f2266'
@@ -28,6 +29,7 @@ function entry(ref: string, displayName: string): KnowledgeBaseEntry {
 
 /** One assembly: the controller over a scripted directory and one open Session. */
 interface Mounted {
+  ctx: Context
   controller: KnowledgeController
   /** The Session's log, which `choose` appends to. */
   events: { type: string; data: unknown }[]
@@ -57,6 +59,7 @@ function passage(ref: string, title: string, score: number): KnowledgeSearchResu
 async function mount(open = true, config: Parameters<typeof KnowledgeController.Config>[0] = {}): Promise<Mounted> {
   const ctx = new Context()
   const state: Mounted = {
+    ctx,
     controller: undefined as unknown as KnowledgeController,
     events: [],
     directory: [entry(REF_A, '临港知识库'), entry(REF_B, '南昌知识库')],
@@ -476,8 +479,8 @@ describe('what a member opens', () => {
       contentType: 'application/pdf',
       bytes: new Uint8Array([1, 2, 3]),
     }
-    const view = await mounted.controller.documentContent(`${REF_A}/doc-1`)
-    expect(mounted.read).toEqual([{ docRef: `${REF_A}/doc-1` }])
+    const view = await mounted.controller.documentContent(`${REF_A}/doc-1`, new AbortController().signal)
+    expect(mounted.read).toEqual([{ docRef: `${REF_A}/doc-1`, signal: expect.any(AbortSignal) }])
     expect(view).toEqual({
       kind: 'bytes',
       docRef: `${REF_A}/doc-1`,
@@ -485,6 +488,61 @@ describe('what a member opens', () => {
       contentType: 'application/pdf',
       base64: 'AQID',
     })
+  })
+
+  it.each(['doc', 'DOCX'])('renders %s after admission and retains the authorized original', async (extension) => {
+    const mounted = await mount(false)
+    const docRef = KnowledgeDocRef(`${REF_A}/doc-1`)
+    const fileName = '报告.' + extension
+    const signal = new AbortController().signal
+    const bytes = new Uint8Array([1, 2, 3])
+    mounted.content = { kind: 'bytes', docRef, fileName, contentType: 'application/octet-stream', bytes }
+    mounted.ctx.provide('officeKit', {
+      convert: async (request: OfficeKitRequest, lifetime: AbortSignal) => {
+        expect(lifetime).toBe(signal)
+        expect(request).toMatchObject({ extension: extension.toLowerCase(), priority: 'foreground', source: { bytes: 3 } })
+        expect(await request.source.read(lifetime, 3)).toEqual({ bytes, version: request.source.version })
+        return { pdf: new Uint8Array([4, 5, 6]) }
+      },
+    })
+    await expect(mounted.controller.documentContent(docRef, signal)).resolves.toMatchObject({ fileName, base64: 'AQID', previewPdf: 'BAUG' })
+    expect(mounted.read).toEqual([{ docRef, signal }, { docRef, signal, maxBytes: 3 }])
+    expect(mounted.events).toEqual([])
+  })
+
+  it('keeps the original when conversion is unavailable but stops on a denied second read', async () => {
+    const mounted = await mount(false)
+    const docRef = KnowledgeDocRef(`${REF_A}/doc-1`)
+    const signal = new AbortController().signal
+    mounted.content = { kind: 'bytes', docRef, fileName: '报告.docx', contentType: 'application/octet-stream', bytes: new Uint8Array([1]) }
+    const read = () => mounted.controller.documentContent(docRef, signal)
+    const original = await read()
+    let denied = false
+    mounted.ctx.provide('officeKit', {
+      convert: async (request: OfficeKitRequest) => {
+        if (!denied) throw new OfficeKitError('unavailable', 'No converter')
+        mounted.content = new KnowledgeError('not-allowed')
+        return request.source.read(signal, 1)
+      },
+    })
+    await expect(read()).resolves.toEqual(original)
+    denied = true
+    await expect(read()).rejects.toMatchObject({ details: { reason: 'not-allowed' } })
+  })
+
+  it('refuses a Word preview if only parsed text remains after admission', async () => {
+    const mounted = await mount(false)
+    const docRef = KnowledgeDocRef(`${REF_A}/doc-1`)
+    const signal = new AbortController().signal
+    const text = mounted.content
+    mounted.content = { kind: 'bytes', docRef, fileName: '报告.doc', contentType: 'application/msword', bytes: new Uint8Array([1]) }
+    mounted.ctx.provide('officeKit', {
+      convert: async (request: OfficeKitRequest) => {
+        mounted.content = text
+        return request.source.read(signal, 1)
+      },
+    })
+    await expect(mounted.controller.documentContent(docRef, signal)).rejects.toMatchObject({ details: { reason: 'document-unavailable' } })
   })
 
   it('reads bounded parsed text for the same governed document', async () => {
@@ -508,7 +566,7 @@ describe('what a member opens', () => {
 
   it('carries parsed text as text', async () => {
     const mounted = await mount()
-    const view = await mounted.controller.documentContent(`${REF_A}/doc-1`)
+    const view = await mounted.controller.documentContent(`${REF_A}/doc-1`, new AbortController().signal)
     expect(view).toMatchObject({ kind: 'text', text: '一级故障 30 分钟内响应。', truncated: false })
   })
 
@@ -518,7 +576,7 @@ describe('what a member opens', () => {
     ['an empty reference', '', 'gateway/bad-request'],
   ])('refuses %s', async (_label, docRef, code) => {
     const mounted = await mount()
-    await expect(mounted.controller.documentContent(docRef)).rejects.toMatchObject({ code })
+    await expect(mounted.controller.documentContent(docRef, new AbortController().signal)).rejects.toMatchObject({ code })
     await expect(mounted.controller.documentText(docRef)).rejects.toMatchObject({ code })
     expect(mounted.read).toEqual([])
   })
@@ -526,7 +584,7 @@ describe('what a member opens', () => {
   it('reports the closed reason a refused read carries', async () => {
     const mounted = await mount()
     mounted.content = new KnowledgeError('document-unavailable')
-    await expect(mounted.controller.documentContent(`${REF_A}/doc-1`)).rejects.toMatchObject({
+    await expect(mounted.controller.documentContent(`${REF_A}/doc-1`, new AbortController().signal)).rejects.toMatchObject({
       code: 'knowledge/unavailable', details: { reason: 'document-unavailable' },
     })
   })

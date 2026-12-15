@@ -370,7 +370,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-api-knowledge-controller`
 
 - `inject`: `agents` · `knowledge` · `typert`
-- `source`: [`packages/api/knowledge-controller/src/index.ts:122`](../packages/api/knowledge-controller/src/index.ts)
+- `source`: [`packages/api/knowledge-controller/src/index.ts:125`](../packages/api/knowledge-controller/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config for the browser-facing knowledge Remote. */

@@ -9,10 +9,12 @@ import {
   type KnowledgeBaseEntry, type KnowledgeDocumentContent, type KnowledgeDocumentPage,
   type KnowledgeDocumentRequest, type KnowledgeDocumentsRequest, type KnowledgeSearchRequest, type KnowledgeSearchResult,
 } from '@deepseek-ai/dsh-knowledge'
+import { excelFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/excel-fixture.ts'
 import { pdfFixture } from '../../../packages/client/ui-sidebar-documentpreview/tests/pdf-fixture.ts'
 import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { saveFailureShot } from './support.ts'
 
+const WORD = new URL('../../../packages/bundle/web-app/tests/fixtures/document-conversion.docx', import.meta.url)
 const OVERLAY = fileURLToPath(new URL('./knowledge-panels.overlay.yml', import.meta.url))
 const EXPECTED = new URL('./expected/knowledge-panels/documents.expected.md', import.meta.url)
 const ANCHORS = [fileURLToPath(new URL('../../../packages/bundle/team/package.json', import.meta.url))]
@@ -22,6 +24,8 @@ const NANCHANG = KnowledgeRef('weknora:prod:08f25606-8876-49cc-b509-70e84828db08
 
 /** Catalog, paged documents, and original files served by the test Control Plane. */
 class FixtureKnowledge extends Knowledge {
+  validOriginal = true
+
   catalog(): Promise<readonly KnowledgeBaseEntry[]> {
     return Promise.resolve([
       {
@@ -79,12 +83,21 @@ class FixtureKnowledge extends Knowledge {
         kind: 'bytes', docRef: request.docRef, fileName: '园区运维手册v3.pdf', contentType: 'application/pdf', bytes: pdfFixture(),
       })
     }
+    if (request.docRef.includes('/doc-4-')) {
+      return excelFixture().then(bytes => ({
+        kind: 'bytes', docRef: request.docRef, fileName: '门禁设备台账.xlsx',
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes,
+      }))
+    }
     if (request.docRef === `${NANCHANG}/doc-9`) {
       const fileName = '产线交接规范.docx'
       if (request.maxBytes === 0) {
         return Promise.resolve({ kind: 'text', docRef: request.docRef, fileName, text: 'Office preview ready', truncated: false })
       }
-      return readFile(new URL('../../../packages/bundle/web-app/tests/fixtures/document-conversion.docx', import.meta.url)).then(bytes => ({
+      if (!this.validOriginal) {
+        return Promise.resolve({ kind: 'bytes', docRef: request.docRef, fileName, contentType: 'application/octet-stream', bytes: new Uint8Array([0, 1, 2, 3]) })
+      }
+      return readFile(WORD).then(bytes => ({
         kind: 'bytes', docRef: request.docRef, fileName, contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', bytes,
       }))
     }
@@ -197,11 +210,11 @@ describe('web e2e: knowledge panels', () => {
     const manual = page.getByRole('dialog', { name: '园区运维手册 v3' })
     await manual.getByRole('img', { name: 'PDF 第 1 页', exact: true }).waitFor({ state: 'visible', timeout: 30_000 })
     expect(await manual.locator('[data-pdf-page]').count()).toBe(2)
-    // The pages scroll inside the zoom viewport, which fills the sheet down to
-    // the drawer's bottom inset, so its controls surface there, in view.
+    // The reader owns the full width and the bottom edge of the drawer.
     const drawerBox = (await manual.boundingBox())!
     const frameBox = (await manual.locator('[data-document-zoom-frame]').boundingBox())!
-    expect(drawerBox.y + drawerBox.height - (frameBox.y + frameBox.height)).toBeLessThanOrEqual(48)
+    expect(drawerBox.y + drawerBox.height - (frameBox.y + frameBox.height)).toBeLessThanOrEqual(1)
+    expect(drawerBox.width - frameBox.width).toBeLessThanOrEqual(2)
     await page.mouse.move(frameBox.x + frameBox.width / 2, frameBox.y + frameBox.height - 8)
     const zoomControls = manual.locator('[data-document-zoom-visible]')
     await zoomControls.waitFor()
@@ -210,6 +223,16 @@ describe('web e2e: knowledge panels', () => {
     expect(await manual.getByRole('button', { name: '复制内容' }).count()).toBe(0)
     await page.keyboard.press('Escape')
     await expect.poll(async () => await page.getByRole('dialog').count()).toBe(0)
+
+    await table.getByRole('button', { name: '门禁设备台账' }).click()
+    const workbook = page.getByRole('dialog', { name: '门禁设备台账' })
+    const excel = workbook.locator('[data-excel-preview]')
+    await excel.locator('.luckysheet-sheets-item-name').getByText('季度预算', { exact: true }).waitFor()
+    await excel.locator('.luckysheet-sheets-item-name').getByText('公式与格式', { exact: true }).click()
+    await excel.locator('.fortune-sheet-overlay').click({ position: { x: 140, y: 30 } })
+    await expect.poll(() => excel.locator('.fortune-fx-input').innerText()).toBe('46281')
+    await workbook.getByRole('button', { name: '关闭' }).click()
+    await workbook.waitFor({ state: 'hidden' })
 
     const query = region.getByRole('searchbox', { name: '标题或内容' })
     await query.fill('综合演练')
@@ -257,13 +280,28 @@ describe('web e2e: knowledge panels', () => {
     await pager.getByText('共 1 篇').waitFor()
     await table.getByRole('button', { name: '产线交接规范' }).click()
     const word = page.getByRole('dialog', { name: '产线交接规范' })
+    await word.getByRole('img', { name: 'PDF 第 1 页', exact: true }).waitFor({ timeout: 30_000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     await word.getByText('Office preview ready').waitFor()
-    await word.getByRole('button', { name: '复制内容' }).waitFor()
-    await word.getByRole('button', { name: '下载原文件' }).waitFor()
-    await compareOrRefreshGolden(fileURLToPath(new URL('parsed-document.expected.md', EXPECTED)), await word.ariaSnapshot(), webSnapshotMode())
+    const downloading = page.waitForEvent('download')
+    await word.getByRole('button', { name: '下载原文件' }).click()
+    const download = await downloading
+    expect(download.suggestedFilename()).toBe('产线交接规范.docx')
+    expect(await readFile(await download.path())).toEqual(await readFile(WORD))
+    await compareOrRefreshGolden(fileURLToPath(new URL('word-document.expected.md', EXPECTED)), await word.ariaSnapshot(), webSnapshotMode())
     await page.keyboard.press('Escape')
     await word.waitFor({ state: 'hidden' })
     expect(await folders.getByRole('button', { name: '生产规范' }).getAttribute('aria-current')).toBe('true')
+
+    // A corrupt original still has an independent source-text preview.
+    const fixture = scaffold.ctx.knowledge
+    if (!(fixture instanceof FixtureKnowledge)) throw new Error('Missing knowledge fixture')
+    fixture.validOriginal = false
+    await table.getByRole('button', { name: '产线交接规范' }).click()
+    await word.getByRole('button', { name: '复制内容' }).waitFor()
+    await compareOrRefreshGolden(fileURLToPath(new URL('parsed-document.expected.md', EXPECTED)), await word.ariaSnapshot(), webSnapshotMode())
+    await page.keyboard.press('Escape')
+    await word.waitFor({ state: 'hidden' })
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
   }, 120_000)

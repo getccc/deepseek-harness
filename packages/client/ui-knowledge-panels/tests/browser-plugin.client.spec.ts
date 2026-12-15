@@ -180,13 +180,13 @@ describe('ui-knowledge-panels browser apply', () => {
   it('reads one document\u2019s content through the Remote', async () => {
     const b = await bench()
     const face = faceOf(b)
-    await expect(face.content(`${REF_A}/doc-1`)).resolves.toMatchObject({ kind: 'text' })
+    await expect(face.content(`${REF_A}/doc-1`, new AbortController().signal)).resolves.toMatchObject({ kind: 'text' })
     await expect(face.parsedText!(`${REF_A}/doc-1`)).resolves.toEqual({ text: '交接流程', truncated: false })
     expect(b.recorded).toEqual([
       { call: 'documentContent', docRef: `${REF_A}/doc-1` }, { call: 'documentText', docRef: `${REF_A}/doc-1` },
     ])
     b.refuseNext('that document is not available')
-    await expect(face.content(`${REF_A}/doc-1`))
+    await expect(face.content(`${REF_A}/doc-1`, new AbortController().signal))
       .rejects.toThrow('that document is not available (knowledge/unavailable)')
     await b.fiber.dispose()
   })

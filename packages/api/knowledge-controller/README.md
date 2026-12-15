@@ -49,7 +49,7 @@ Mount it in a composition that already mounts a knowledge provider; it registers
 | `folders(knowledgeRef)` | The space’s folder paths, with each parent before its children | No |
 | `folderDocuments(knowledgeRef, path, page, keyword)` | Direct documents in the folder matching the title or file name. An empty keyword lists all direct documents. | No |
 | `documents(knowledgeRef, page?)` | One page of one knowledge base's documents, each named by a governed reference | No |
-| `documentContent(docRef)` | One document's original file as base64, or the parsed text standing in for it | No |
+| `documentContent(docRef, signal)` | Original file with an optional Word preview PDF, or bounded parsed text | No |
 | `documentText(docRef)` | The source’s parsed text and truncation flag, or `null` when it has no preview text | No |
 | `search(query, mode, knowledgeRefs?)` | The best passages of the `searchDocuments` most relevant documents, grouped by document, and the knowledge bases actually searched | No |
 
@@ -105,7 +105,7 @@ These limits define when the controller is incomplete on its own. They are curre
 
 - **A choice needs a live Session** — `scope` and `choose` resolve an agent by Session id and refuse when none is open, so a scope cannot be set for a conversation that is not running. `directory` and `search` need no Session.
 - **A member-run retrieval is not recorded anywhere** — `search` appends no Session event, and what the Control Plane audits is the retrieval, not which browser surface asked for it.
-- **A file crosses the boundary base64** — `documentContent` answers one whole file as text in JSON, which costs about a third again in transfer. The Control Plane's byte bound is what keeps that affordable; nothing here streams or caches.
+- **Document size and conversion.** The Controller encodes the original and optional PDF as base64. For DOC and DOCX, the Host Office converter rechecks access on a cache miss and verifies the source digest before rendering. Closing the drawer cancels the reader. If conversion is unavailable, the browser can request parsed text separately.
 - **No change notification** — a browser that has the picker open does not learn that a grant changed; it sees the narrowed directory the next time it opens.
 - **No per-choice audit** — recording a scope writes only the Session event. Which knowledge bases a member searched is audited by the Control Plane at search time, which is where the decision is.
 

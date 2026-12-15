@@ -18,6 +18,9 @@
       "path": "../../../vendor/schemastery"
     },
     {
+      "path": "../../document/office-kit"
+    },
+    {
       "path": "../../knowledge/knowledge"
     },
     {
