@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/web.md
 /web-access:
-  en: 40f08cdc6ba53754
-  zh: 920bcd2765b77a79
+  en: 7632e1b2a8760553
+  zh: e5aa7222ef7f95df
 /web-access/why-one-capability-has-two-operations:
   en: 380da3cd0aabd52b
   zh: 1317c26089c3ab07

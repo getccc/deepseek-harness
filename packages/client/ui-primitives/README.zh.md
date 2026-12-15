@@ -265,7 +265,7 @@ Markdown 链接图标保留完整图标框及内部留白。与前文的外间�
 - **产品图标通过当前文档的 sprite 渲染。** 主客户端由主题挂载。独立页面或 iframe 可在自身文档中挂载 `createIconSprite()` 返回的 SVG。
 - `@deepseek-ai/dsh-client-ui-primitives/chat-controls` 入口为嵌入对话提供 WeWork 标识、工具提示、图标 sprite 和对话操作图标。
 - **`StateDot` 没有 `Active` 变体**：支持的状态为 done、warning、ongoing、error 和 idle。
-- **面向用户的文案必须由渲染点提供**：这些原子组件是 zero-Cordis 的，拿不到 `ctx.locale`；各功能必须通过原子组件的带类型 prop 提供完整本地化 label（见[决策](../../../.agents/notes/implemented/architecture/2026-08-23-locale-owned-client-ui-copy.zh.md)）。
+- **面向用户的文案必须由渲染点提供**：这些原子组件是 zero-Cordis 的，拿不到 `ctx.locale`；各功能必须通过原子组件的带类型 prop 提供完整本地化 label。
 - **`TerminalBlock` 不是终端模拟器**：它渲染已结束或仍在运行的命令输出，而不是交互式会话：SGR 颜色、回车、退格、行内擦除、制表位与字符宽度会被遵循；绝对光标定位、清屏与备用屏幕序列会被剥离。
 
 <a id="dev-note"></a>

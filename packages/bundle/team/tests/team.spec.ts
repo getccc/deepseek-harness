@@ -136,30 +136,24 @@ describe('dsh-team bundle', () => {
     }
   })
 
-  it('adds every half of BI analysis: the provider, the tools, the Remote, and the control', () => {
-    const inserted = new Map(patchRows().flatMap(row => row.insert ?? [])
-      .map(row => [row.id as string, row.name as string]))
-    const manifest = JSON.parse(
-      readFileSync(resolve(root, 'package.json'), 'utf8'),
-    ) as { dependencies?: Record<string, string> }
-    for (const [id, name] of [
-      ['bi', '@deepseek-ai/dsh-bi-team'],
-      ['tool-bi', '@deepseek-ai/dsh-tool-bi'],
-      ['api-bi-controller', '@deepseek-ai/dsh-api-bi-controller'],
-      ['client-ui-bi', '@deepseek-ai/dsh-client-ui-bi'],
-    ] as const) {
-      expect(inserted.get(id), id).toBe(name)
-      expect(manifest.dependencies ?? {}, id).toHaveProperty(name)
+  it('leaves BI analysis to separately installed connectors', () => {
+    const rows = patchRows().flatMap(row => row.insert ?? [])
+    const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>
     }
-    // The bounds a model may ask for are deployment choices, written here so
-    // an installer patch changes them without a rebuild.
-    expect(patchRows().flatMap(row => row.insert ?? []).find(row => row.id === 'tool-bi')?.config)
-      .toEqual({ maxRows: 200, chartPageSize: 20, timeoutMs: 90000 })
+    for (const name of [
+      '@deepseek-ai/dsh-bi-team', '@deepseek-ai/dsh-tool-bi',
+      '@deepseek-ai/dsh-api-bi-controller', '@deepseek-ai/dsh-client-ui-bi',
+      '@wework/webi-charts',
+    ]) {
+      expect(rows, name).not.toContainEqual(expect.objectContaining({ name }))
+      expect(manifest.dependencies, name).not.toHaveProperty(name)
+    }
   })
 
-  it('adds every half of GMO supply-chain analysis: the provider, the tools, the Remote, and the control', () => {
+  it('keeps all four GMO modules available but inactive until the member enables the plugin', () => {
     const inserted = new Map(patchRows().flatMap(row => row.insert ?? [])
-      .map(row => [row.id as string, row.name as string]))
+      .map(row => [row.id, row]))
     const manifest = JSON.parse(
       readFileSync(resolve(root, 'package.json'), 'utf8'),
     ) as { dependencies?: Record<string, string> }
@@ -169,13 +163,11 @@ describe('dsh-team bundle', () => {
       ['api-gmo-controller', '@deepseek-ai/dsh-api-gmo-controller'],
       ['client-ui-gmo', '@deepseek-ai/dsh-client-ui-gmo'],
     ] as const) {
-      expect(inserted.get(id), id).toBe(name)
+      expect(inserted.get(id), id).toMatchObject({ name, disabled: true })
       expect(manifest.dependencies ?? {}, id).toHaveProperty(name)
     }
-    // The bounds a model may ask for are deployment choices, written here so
-    // an installer patch changes them without a rebuild.
-    expect(patchRows().flatMap(row => row.insert ?? []).find(row => row.id === 'tool-gmo')?.config)
-      .toEqual({ maxItems: 200, resultPageSize: 20, timeoutMs: 90000 })
+    expect(inserted.get('tool-gmo')?.config).toBeUndefined()
+    expect(manifest.dependencies).not.toHaveProperty('@wework/gmo-supply-chain')
   })
 
   it('opens a clean local login entry instead of a process-token URL', () => {

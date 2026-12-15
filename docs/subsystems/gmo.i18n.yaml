@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/gmo.md
 /gmo-supply-chain-analysis:
-  en: 1b12a107017097ee
-  zh: 04f9ad1b7df1a705
+  en: e5a51b03bdbd0949
+  zh: 4d354088d52fbd93
 /gmo-supply-chain-analysis/naming-a-category:
   en: 570f367d6ae2f634
   zh: 2c4a7deedb3cb3b1

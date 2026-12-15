@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-weontology",
   "description": "Read-only queries for WeOntology Studio models and assets",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },

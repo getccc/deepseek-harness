@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-team-cloud-worker",
   "description": "Session-owned cloud files and isolated document jobs for the Team cloud Host",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },

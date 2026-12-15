@@ -41,7 +41,7 @@ describe('Optional Office bundle', () => {
 })
 
 describe('Shipped profile templates', () => {
-  it('keeps the Team Control Plane and minimal SDK on standalone bundles', () => {
+  it('assigns each shipped profile its ordered bundles', () => {
     expect(PROFILE_TEMPLATES).toEqual({
       acp: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-acp-app'] },
       web: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] },
@@ -52,6 +52,14 @@ describe('Shipped profile templates', () => {
       'team-cloud-agent': { bundles: ['@deepseek-ai/dsh-team-cloud-agent'] },
       'sdk-preset': { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-sdk-app', '@deepseek-ai/dsh-sdk-preset'] },
       'sdk-minimal': { bundles: ['@deepseek-ai/dsh-sdk-minimal'] },
+      'cua-mcp': { bundles: ['@deepseek-ai/dsh-cua-mcp'] },
     })
+  })
+
+  it('keep every template bundle off the plugin manager page and out of the optional list', () => {
+    for (const name of Object.values(PROFILE_TEMPLATES).flatMap(template => template.bundles)) {
+      expect(HIDDEN_BUNDLES.has(name)).toBe(true)
+      expect(OPTIONAL_BUNDLES).not.toContain(name)
+    }
   })
 })

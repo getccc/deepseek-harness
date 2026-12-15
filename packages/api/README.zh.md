@@ -33,6 +33,9 @@ kind: "package-group"
 | [`session-controller/`](session-controller/README.zh.md) | 拥有会话命令、历史记录流、实时控制状态与 Agent/Session 身份策略。 | `ctx.sessionController` / `ctx.remote.session` |
 | [`web-access-controller/`](web-access-controller/README.zh.md) | 为 composer 徽章读取并设置一个会话的联网开关，记录 `web/access` 而不在对话记录里留下命令。 | `ctx.webAccessController` / `ctx.remote.webAccess` |
 | [`bi-controller/`](bi-controller/README.zh.md) | 仅 Team：读取成员可分析的 BI 项目，并把某个 Session 的项目选择记录为 `bi/scope`，供输入框控件使用。 | `ctx.biController` / `ctx.remote.bi` |
+| [`gmo-controller/`](gmo-controller/README.zh.md) | 列出授权的 GMO 分类并记录会话选择。 | `ctx.gmoController` / `ctx.remote.gmo` |
+| [`knowledge-controller/`](knowledge-controller/README.zh.md) | 提供知识库浏览、文档预览及检索功能。 | `ctx.knowledgeController` / `ctx.remote.knowledge` |
+| [`office-controller/`](office-controller/README.zh.md) | 读取和记录会话的办公交付物类型。 | `ctx.officeController` / `ctx.remote.office` |
 | [`settings-controller/`](settings-controller/README.zh.md) | 拥有 settings 域各 seam 之上的配置界面读写。 | `ctx.settingsController`、`ctx.credentialsController` / `ctx.remote.settings`、`ctx.remote.credentials` |
 | [`workspace-controller/`](workspace-controller/README.zh.md) | 拥有 Workspace 变更与完整 Client Workspace 投影。 | `ctx.workspaceController` / `ctx.remote.workspace` |
 | [`terminal-controller/`](terminal-controller/README.zh.md) | Session 拥有的交互式 shell、屏幕恢复和浏览器终端控制。 | `ctx.terminalController` / `ctx.remote.terminal` |

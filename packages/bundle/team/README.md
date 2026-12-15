@@ -35,6 +35,10 @@ dsh --profile team
 
 The profile composes `dsh-base`, then `dsh-web-app`, then this layer, and opens `http://127.0.0.1:3090/team/open`. A locked browser sees the local account form; it is never sent to the Control Plane administration origin.
 
+In WeWork, members use the `@wework/webi-charts` connector from Plugins to query WebI. The Team profile leaves BI project selection and chart queries to separately installed plugins.
+
+Install **GMO supply chain** (`@wework/gmo-supply-chain`) from **Plugins → Discover** to choose an authorized category in a work task. The Team profile ships the four GMO modules disabled. The plugin enables them together and sets the query limits. The deployment supplies the Control Plane address and trusted CA.
+
 A packaged carrier can supply `DSH_TEAM_PTC_NODE` and `DSH_TEAM_PTC_BOOTSTRAP` together to select a real Node executable and self-contained PTC process file. The `ptc-runtime` row passes them as its validated `launch` configuration; user profile edits retain precedence, including persistent execution settings. With neither variable set, the Node provider selects its normal local launch. An incomplete pair fails configuration validation.
 
 ### Running alongside `dsh web`
@@ -83,7 +87,7 @@ The package is a static patch-list carrier: it mounts no service, emits no event
 - [app-boot profile section](../../boot/app-boot/README.md) — how profiles resolve, layer, and reload.
 - [`dsh-web-app`](../web-app/README.md) — the browser surface this layer extends.
 - [Bundle package map](../README.md) — the other surfaces built on `dsh-base`.
-- [Generated composition graph](../../../apps/cli/composition.md) — the exact plugin set each shipped profile uses.
+- [CLI profiles](../../../apps/cli/README.md#profiles) — inspect the composed plugin tree with `--dump-config`.
 
 -----
 

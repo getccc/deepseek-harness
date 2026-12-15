@@ -31,7 +31,7 @@ pnpm --dir "$WEWORK_PLUGINS_ROOT" --filter @wework/company-plugins run build
 | `DSH_TEAM_PLUGIN_TREE` | 准备目标平台的完整插件目录，包含兼容的 `dsh-univer-office`、`@dsh-external/dsh-echarts` 和 `@wework/company-plugins`。在打包专用配置档安装指定的企业目录包。内网 npm 落后时，对选定且已构建的企业目录包执行 `npm pack`，用生成的包配备目录。入口会校验连接器所需最低版本，并比对工作树与待打包目录的版本、入口文件和 bundle 补丁内容。 |
 | `DSH_TEAM_CONTROL_PLANE_URL`、`DSH_TEAM_CONTROL_PLANE_CA` | 使用企业 HTTPS 地址及其 CA 证书。用该证书读取 `/team/plugins/index.json`，将 `WEWORK_WEBI_VERSION` 设为与运行时兼容、预期展示且 `versions[].pluginType` 为 `connector` 的已上架 WebI 版本。安装器内置企业目录入口。WebI 连接器与 EHS 普通插件均由成员自行安装。 |
 | `DSH_TEAM_TRAY_ICON`、`DSH_TEAM_PPT_TEMPLATE`、`DSH_TEAM_SKILLS` | 提供部署使用的 `trayTemplate.png` 及同目录的 `trayTemplate@2x.png`、Welinkin PPT 模板，以及含 `amec-ppt`、`office-word`、`office-excel` 的技能目录。WeWork 专用入口负责设置产品名、应用标识、主图标和技能名。 |
-| macOS 电脑操作助手 | 提供匹配的官方 `DSH_TEAM_CUA_HELPER`。本地测试也可通过 `WEWORK_LOCAL_CUA_DIRECTORY` 指向本地编译助手生成的含 `current.json` 的架构目录。正式分发须使用官方签名并公证的助手。[原生助手构建说明](../../packages/experimental/cua-macos/native/README.zh.md) |
+| macOS 电脑操作助手 | 提供匹配的官方 `DSH_TEAM_CUA_HELPER`。本地测试也可通过 `WEWORK_LOCAL_CUA_DIRECTORY` 指向本地编译助手生成的含 `current.json` 的架构目录。正式分发须使用官方签名并公证的助手。[原生助手构建说明](../../packages/computer-use/cua-macos/native/README.zh.md) |
 
 输入均使用绝对路径。上一版安装包中的固定部署资源经比对后可复用。Runner、Office 引擎和完整插件目录都要按本次源码、版本和架构重新构建或验证后再使用。[Team 桌面部署参数](../../apps/team-runner-desktop/README.zh.md#deployment-inputs)
 

@@ -200,38 +200,15 @@
         maxResults: 10
         timeoutMs: 60000
 
-    # BI analysis over the same Control Plane: the provider is one request per
-    # directory read, chart listing, or chart run, carrying the device token
-    # and a governed reference, never a BI address or credential.
-    - id: bi
-      name: '@deepseek-ai/dsh-bi-team'
-
-    # What a model sees of it: two tools and one prompt section, all folded
-    # from the Session log, and none present while the member has chosen no
-    # BI project for this conversation.
-    - id: tool-bi
-      name: '@deepseek-ai/dsh-tool-bi'
-      config:
-        maxRows: 200
-        chartPageSize: 20
-        timeoutMs: 90000
-
-    # GMO supply-chain analysis over the same Control Plane: one request per
-    # directory read, result listing, description, or question, carrying the
-    # device token and a governed reference, never an excel-tools address or
-    # credential. `controlPlaneUrl` is absent for the reason it is absent above.
+    # @wework/gmo-supply-chain enables these four entries together.
+    # The deployment supplies the provider address and trusted CA.
     - id: gmo
       name: '@deepseek-ai/dsh-gmo-team'
+      disabled: true
 
-    # What a model sees of it: five tools and one prompt section, all folded
-    # from the Session log, and none present while the member has chosen no
-    # GMO category for this conversation.
     - id: tool-gmo
       name: '@deepseek-ai/dsh-tool-gmo'
-      config:
-        maxItems: 200
-        resultPageSize: 20
-        timeoutMs: 90000
+      disabled: true
 
     # What the browser sees of it: the authorized directory the `/knowledge`
     # picker offers, and the choice it records. Team-only, so it is mounted
@@ -252,7 +229,7 @@
 
     # The office-deliverable choice: which document kind a conversation should
     # produce. The tool folds the choice into a prompt section; the controller
-    # records it from the browser; the client chip is the composer control.
+    # records selections from the format buttons above the work composer.
     # `welinkinTemplatePath` is absent in the bundle on purpose — only an
     # installer knows where the PowerPoint template it shipped landed, and
     # writes it in.
@@ -265,31 +242,16 @@
     - id: client-ui-office
       name: '@deepseek-ai/dsh-client-ui-office'
 
-    # The Remote the BI control calls: the projects a member may analyze and
-    # the one this conversation chose, recorded as the `bi/scope` event the
-    # tools and the prompt section fold.
-    - id: api-bi-controller
-      name: '@deepseek-ai/dsh-api-bi-controller'
-
-    # The BI-analysis control, to the right of the office chip in the work
-    # composer: a single-select over the authorized projects. The plugin
-    # carries no Host behavior; mounting it here is what puts its browser half
-    # in the boot graph, and only a Team build has a `bi` namespace to serve it.
-    - id: client-ui-bi
-      name: '@deepseek-ai/dsh-client-ui-bi'
-
     # The Remote the GMO control calls: the categories a member may analyze and
     # the one this conversation chose, recorded as the `gmo/scope` event the
     # tools and the prompt section fold.
     - id: api-gmo-controller
       name: '@deepseek-ai/dsh-api-gmo-controller'
+      disabled: true
 
-    # The GMO supply-chain control, to the right of the BI chip in the work
-    # composer: a single-select over the authorized categories. Like the BI
-    # control, it carries no Host behavior, and only a Team build has a `gmo`
-    # namespace to serve it.
     - id: client-ui-gmo
       name: '@deepseek-ai/dsh-client-ui-gmo'
+      disabled: true
 
     # The update control beside the member row at the sidebar foot. The plugin
     # carries no Host behavior; its browser half registers only when the page

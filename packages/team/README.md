@@ -27,6 +27,8 @@ Each package below names its deployment and service.
 | Package | Side | Role | ctx key |
 |---|---|---|---|
 | [`team-control-plane-http/`](team-control-plane-http/README.md) | Control Plane | Runner-facing account authentication and device-credential endpoints | — |
+| [`agent-team/`](agent-team/README.md) | Host | Coordinates subagents on a shared task board | `ctx.agentTeams` |
+| [`tool-agent-team/`](tool-agent-team/README.md) | Host | Registers task board tools for Agents | — |
 | [`team-account-client/`](team-account-client/README.md) | Runner | The device key, the credential, and the calls to the Control Plane | `ctx.teamAccountClient` |
 | [`team-local-login/`](team-local-login/README.md) | Runner | Default local member login, entry, and sign-out | — |
 | [`team-desktop-update/`](team-desktop-update/README.md) | Runner | The sidebar update control over the desktop shell's update bridge | — |

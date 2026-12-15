@@ -1,16 +1,13 @@
-/** `office` namespace dictionaries (the composer office-deliverable chip). */
+/** `office` namespace dictionaries (the office format buttons). */
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
-  'chip.label': '办公',
-  'chip.aria': '办公交付物：{state}',
-  'chip.title': '本次对话要生成的办公交付物',
-  'chip.none': '未选择',
-  'menu.failed': '未能保存这次更改',
-  'kind.word': 'Word',
-  'kind.excel': 'Excel',
-  'kind.ppt': 'PPT',
-  'kind.chart': '可视化',
+  'group.label': '办公交付物',
+  'choice.failed': '未能保存选择，请重试',
+  'kind.word': '创作文档',
+  'kind.ppt': '制作PPT',
+  'kind.excel': '输出Excel',
+  'kind.chart': '可视化数据',
 } satisfies Record<string, string>
 
 /** The office namespace key union. */
@@ -18,13 +15,10 @@ export type OfficeKey = keyof typeof zh
 
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
-  'chip.label': 'Office',
-  'chip.aria': 'Office deliverable: {state}',
-  'chip.title': 'The office deliverable this conversation should produce',
-  'chip.none': 'None',
-  'menu.failed': 'That change could not be saved',
-  'kind.word': 'Word',
-  'kind.excel': 'Excel',
-  'kind.ppt': 'PowerPoint',
-  'kind.chart': 'Visualization',
+  'group.label': 'Office deliverable',
+  'choice.failed': 'Could not save your selection. Try again.',
+  'kind.word': 'Write a document',
+  'kind.ppt': 'Create slides',
+  'kind.excel': 'Export to Excel',
+  'kind.chart': 'Visualize data',
 } satisfies Record<OfficeKey, string>

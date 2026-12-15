@@ -1,0 +1,7 @@
+- insert:
+    - id: office
+      name: '@deepseek-ai/dsh-tool-office'
+    - id: api-office-controller
+      name: '@deepseek-ai/dsh-api-office-controller'
+    - id: client-ui-office
+      name: '@deepseek-ai/dsh-client-ui-office'

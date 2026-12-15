@@ -16,6 +16,7 @@ describe('desktop deployment facts', () => {
     expect(manifest.dsh.profile.bundles).toContain('@wework/company-plugins')
     expect(manifest.dsh.profile.bundles).toContain('@deepseek-ai/dsh-experimental-plugin-market-bundle')
     expect(manifest.dsh.profile.bundles).not.toContain('@wework/ehs-environment-reports')
+    expect(manifest.dsh.profile.bundles).not.toContain('@wework/webi-charts')
     expect(profileManifest(true)).not.toContain('@wework/company-plugins')
     expect(profileManifest(false, true)).not.toContain('@wework/company-plugins')
   })
@@ -34,7 +35,6 @@ describe('desktop deployment facts', () => {
       // Knowledge takes the same origin from the same deployment fact: the
       // installer is the one place a build learns which company it belongs to.
       { id: 'knowledge', config: { controlPlaneUrl: 'https://control.acme.example' } },
-      { id: 'bi', config: { controlPlaneUrl: 'https://control.acme.example' } },
       { id: 'gmo', config: { controlPlaneUrl: 'https://control.acme.example' } },
       { id: 'web-search-team', config: { controlPlaneUrl: 'https://control.acme.example' } },
       { id: 'plugin-manager', config: { registry: 'https://control.acme.example/npm/', fallbackRegistries: [] } },
@@ -67,7 +67,7 @@ describe('desktop deployment facts', () => {
     }))) as { id: string; disabled?: boolean; config: Record<string, unknown> }[]
     const pinned = patch.filter(row => row.config['controlPlaneCa'] === '/opt/welinkin/control-plane-ca.crt')
     expect(pinned.map(row => row.id))
-      .toEqual(['team-account-client', 'team-update-source', 'llm-http-transport', 'knowledge', 'bi', 'gmo', 'web-search-team'])
+      .toEqual(['team-account-client', 'team-update-source', 'llm-http-transport', 'knowledge', 'gmo', 'web-search-team'])
     expect(patch[1]?.config).toMatchObject({ locale: 'zh-CN' })
   })
 

@@ -111,7 +111,7 @@ mkdir /absolute/path/to/cua-payload
 tar -xzf /absolute/path/to/cua-artifact/cua-helper.tgz -C /absolute/path/to/cua-payload
 ```
 
-Set `DSH_TEAM_CUA_HELPER` to that extracted directory. Packaging rejects missing, stale or altered artifacts, selects the matching CPU application, and stages it as `runner/cua/DSH Computer Use.app`. Electron signing excludes that application; a post-sign check verifies its bytes remain intact. The Runner receives its executable through `DSH_BUNDLED_CUA_HELPER`, which the optional Computer Use bundle reads only when enabled. Installed users need no Swift compiler or developer signing setup.
+Set `DSH_TEAM_CUA_HELPER` to that extracted directory. Packaging rejects missing, stale or altered artifacts, selects the matching CPU application, and stages it as `runner/cua/DSH Computer Use.app`. Electron signing excludes that application; a post-sign check verifies its bytes remain intact. The Runner receives its executable through `DSH_BUNDLED_CUA_HELPER`, which the built-in macOS provider uses when Computer Use is enabled. Installed users need no Swift compiler or developer signing setup.
 
 Computer Use requires macOS 14 or later and a PTC session. Enable it in Plugins, then use its permission page to grant Accessibility and Screen Recording to `DSH Computer Use.app`. These grants remain user-controlled. Voice input uses the WeWork microphone permission; the macOS shell declares its usage and carries the audio-input entitlement. Its models are prepared on first use. GitHub, Codex and Claude Code integrations still need their respective host tools and authentication.
 

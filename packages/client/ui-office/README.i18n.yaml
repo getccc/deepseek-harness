@@ -3,29 +3,29 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-office/README.md
 /:
-  en: 5ad5898746c1a525
-  zh: 67d0b92026c15050
+  en: 2c29ff34a88c8b4d
+  zh: 5430ecd6589639cc
 /deepseek-ai-dsh-client-ui-office:
   en: cdfd8692b42a2184
   zh: d387843fa2b5916e
 /deepseek-ai-dsh-client-ui-office/summary:
-  en: 170ae9c78ebb816e
-  zh: 6774caffd5d037bf
+  en: c0b5987a7bc73fa2
+  zh: 763dc0445648b881
 /deepseek-ai-dsh-client-ui-office/table-of-contents:
   en: 4e53164159b5ce41
   zh: 76842dc98a55a3d0
 /deepseek-ai-dsh-client-ui-office/use-this-package:
-  en: ffca10d17685117e
-  zh: 9d630665ff31931a
+  en: 8d58ef58fa77fc9d
+  zh: a01d105df7699df0
 /deepseek-ai-dsh-client-ui-office/model-experience:
-  en: 725efb65bd1dee9f
-  zh: 106cc763da1cacfe
+  en: a1d0dd923b42febe
+  zh: 58b1db0bfafb83a2
 /deepseek-ai-dsh-client-ui-office/model-experience/kv-cache-effect:
-  en: 63d041f039517f65
-  zh: c0a412065925715d
+  en: b549a46725da25db
+  zh: 5442293c4172e6c9
 /deepseek-ai-dsh-client-ui-office/known-limitations-and-deferred-work:
   en: 0a6ffd15e462b1ef
   zh: 1ceb4e2177e9c361
 /deepseek-ai-dsh-client-ui-office/known-limitations-and-deferred-work/dev-note:
-  en: ef9e36b3745ead5b
-  zh: 07da1c2a68607298
+  en: 2231423500d8fc5f
+  zh: c285065f527850f9
