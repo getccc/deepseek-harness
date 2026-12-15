@@ -45,7 +45,9 @@ Team 成员打开**知识库检索**后即可看到第一个有权访问的知�
 
 在左栏选择知识空间，中栏会显示该空间的文件夹。选择文件夹后，右栏列出直接存放在其中的文档，可按标题或文件名筛选。选择**全部文档**可按标题或内容检索整个空间。点击文档标题即可预览。
 
-抽屉通过 `document.view` 复用侧边栏的 Markdown、PDF 和电子表格查看器。Host 转换的 Word 页面与 PDF 原件共用缩放控件。Excel 工作簿显示只读单元格和工作表标签。下载始终保存原文件。抽屉直接显示其他文本和图片，文本可复制。文件超过 Control Plane 的大小限制时显示解析正文，正文截断时会提示。
+文档在列表右侧以标签页打开。拖动分隔线可调宽度，双击可复位。全屏时按 Esc 返回分栏，窄窗口下收起预览即可浏览列表。切换文件夹或标签页会保留已打开的文档。
+
+预览栏通过 `document.view` 复用侧边栏的 Markdown、PDF 和电子表格查看器。Host 转换的 Word 和 PowerPoint 页面与 PDF 原件共用缩放控件。Excel 工作簿显示只读单元格和工作表标签。下载始终保存原文件。预览栏直接显示其他文本和图片，文本可复制。文件超过 Control Plane 的大小限制时显示解析正文，正文截断时会提示。
 
 文档表格显示标题、检索状态、知识简介、附件和更新日期。简介默认显示两行，点开可查看全文。窄屏上，知识空间和文件夹并排显示在文档上方。
 
@@ -68,7 +70,8 @@ Team 成员打开**知识库检索**后即可看到第一个有权访问的知�
 | [`src/client/KnowledgeBasesPanel.tsx`](src/client/KnowledgeBasesPanel.tsx) | 已授权知识库目录、筛选和切换 |
 | [`src/client/KnowledgeDocuments.tsx`](src/client/KnowledgeDocuments.tsx) | 当前知识库的分页、检索和预览选择 |
 | [`src/client/DocumentTable.tsx`](src/client/DocumentTable.tsx) | 文档信息和按相关性排序的片段 |
-| [`src/client/DocumentDrawer.tsx`](src/client/DocumentDrawer.tsx) | 抽屉中的一份文档：它的读取、复制与下载控件，以及以抽屉自身绘制为兜底的 `document.view` 链 |
+| [`src/client/PreviewPane.tsx`](src/client/PreviewPane.tsx) | 文档标签、分栏宽度与全屏切换 |
+| [`src/client/DocumentPreview.tsx`](src/client/DocumentPreview.tsx) | 读取、刷新、复制、下载及查看器选择 |
 | [`src/client/SpaceBrowser.tsx`](src/client/SpaceBrowser.tsx) | 切换当前空间的文件夹 |
 | [`src/client/documents.ts`](src/client/documents.ts) | 格式化文档标题和日期 |
 | [`src/client/Pager.tsx`](src/client/Pager.tsx) | 文档列表的分页器 |
@@ -94,7 +97,7 @@ Team 成员打开**知识库检索**后即可看到第一个有权访问的知�
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Word 无法转换或没有匹配的查看器。** 抽屉请求知识源的解析正文供阅读和复制。即使正文读取失败，仍可下载原文件。
+- **Word 或 PowerPoint 无法转换或没有匹配的查看器。** 预览栏请求知识源的解析正文供阅读和复制。即使正文读取失败，仍可下载原文件。
 - **检索范围** —— 知识源对已编入索引的片段排序，结果数量上限作用于整个所选知识库。未附文档引用的片段可在结果中阅读。有文档引用时可打开原文。
 - **预览权限** —— 再次打开同一份文档时，会按成员当前的权限读取内容。
 - **没有变更通知** —— 一直开着的面板不会得知授权发生了变化；它会在下次打开时看到收窄后的目录。

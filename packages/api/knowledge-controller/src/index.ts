@@ -304,7 +304,7 @@ export class KnowledgeController extends TypertRemoteService {
   }
 
   /**
-   * Read the authorized original or bounded source text. Word files can include
+   * Read the authorized original or bounded source text. Word and PowerPoint files can include
    * a PDF rendered by the Host for the lifetime of the preview.
    * @param docRef - the document to read.
    * @param signal - cancels the read and releases the conversion reader.
@@ -319,8 +319,8 @@ export class KnowledgeController extends TypertRemoteService {
       if (content.kind === 'text') return content
       const { fileName, contentType, bytes } = content
       const extension = extname(fileName).slice(1).toLowerCase()
-      const previewPdf = extension === 'doc' || extension === 'docx'
-        ? await this.wordPreview(ref, extension, bytes.byteLength, createHash('sha256').update(bytes).digest('hex'), signal)
+      const previewPdf = extension === 'doc' || extension === 'docx' || extension === 'ppt' || extension === 'pptx'
+        ? await this.officePreview(ref, extension, bytes.byteLength, createHash('sha256').update(bytes).digest('hex'), signal)
         : undefined
       return {
         kind: 'bytes', docRef: content.docRef, fileName, contentType, base64: Buffer.from(bytes).toString('base64'),
@@ -333,8 +333,8 @@ export class KnowledgeController extends TypertRemoteService {
   }
 
   /** Queued conversions hold only metadata. Reauthorize on admission and render exactly the downloaded revision. */
-  private async wordPreview(
-    docRef: KnowledgeDocRef, extension: 'doc' | 'docx', bytes: number, version: string, signal: AbortSignal,
+  private async officePreview(
+    docRef: KnowledgeDocRef, extension: 'doc' | 'docx' | 'ppt' | 'pptx', bytes: number, version: string, signal: AbortSignal,
   ): Promise<string | undefined> {
     const kit = this.ctx.get('officeKit')
     if (!kit) return undefined

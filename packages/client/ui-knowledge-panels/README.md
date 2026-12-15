@@ -45,7 +45,9 @@ The **Knowledge base search** entry in `sidebar.panellist` opens the `knowledge`
 
 Choose a knowledge space on the left, then a folder in the middle. The list on the right shows the documents filed directly in that folder. Search a folder by title or file name, or select **All documents** to search the full space by title or content. Select a document title to open its preview.
 
-The drawer uses the Sidebar’s Markdown, PDF and spreadsheet viewers through `document.view`. Word pages rendered by the Host and original PDFs share the zoom controls. Excel workbooks open with read-only cells and sheet tabs. Download saves the original file. The drawer shows other text and images directly and offers copying for text. Files over the Control Plane limit appear as parsed text with a truncation notice when applicable.
+Documents open in tabs beside the list. Drag the divider to resize the preview or double-click to reset it. Full screen fills the window. Escape returns to the split view. Collapse the preview to browse on a narrow screen. Switching folders or tabs keeps open documents mounted.
+
+The pane uses the Sidebar’s Markdown, PDF and spreadsheet viewers through `document.view`. Word and PowerPoint pages rendered by the Host and original PDFs share the zoom controls. Excel workbooks open with read-only cells and sheet tabs. Download saves the original file. The pane shows other text and images directly and offers copying for text. Files over the Control Plane limit appear as parsed text with a truncation notice when applicable.
 
 The document table shows the title, retrieval status, summary, attachment, and last update. Select a summary to expand its two-line preview. Narrow panels place both navigation lists above the documents.
 
@@ -68,7 +70,8 @@ The selected base’s description, document count and creation date come from th
 | [`src/client/KnowledgeBasesPanel.tsx`](src/client/KnowledgeBasesPanel.tsx) | Authorized directory, filtering and base selection |
 | [`src/client/KnowledgeDocuments.tsx`](src/client/KnowledgeDocuments.tsx) | Pagination, search submission and preview selection for one base |
 | [`src/client/DocumentTable.tsx`](src/client/DocumentTable.tsx) | Document metadata and ranked passages |
-| [`src/client/DocumentDrawer.tsx`](src/client/DocumentDrawer.tsx) | One document in the drawer: its read, its copy and download controls, and the `document.view` chain with the drawer's own drawing as fallback |
+| [`src/client/PreviewPane.tsx`](src/client/PreviewPane.tsx) | Document tabs, split width and full screen |
+| [`src/client/DocumentPreview.tsx`](src/client/DocumentPreview.tsx) | Reads, refresh, copy, download and viewer selection |
 | [`src/client/SpaceBrowser.tsx`](src/client/SpaceBrowser.tsx) | Selects folders in the current space |
 | [`src/client/documents.ts`](src/client/documents.ts) | Formats document titles and dates |
 | [`src/client/Pager.tsx`](src/client/Pager.tsx) | The document list's pager |
@@ -94,7 +97,7 @@ Document reads do not affect the model’s KV cache.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Word conversion unavailable or no matching viewer.** The drawer requests the source’s parsed text for reading and copying. The original download remains available even if that request fails.
+- **Word or PowerPoint conversion unavailable or no matching viewer.** The pane requests the source’s parsed text for reading and copying. The original download remains available even if that request fails.
 - **Search coverage** — the source ranks indexed passages. The result limit applies across the selected base. A passage without a document reference can be read in the results. Opening the original requires a document reference.
 - **Preview access** — opening a document again reads it under the member’s current permissions.
 - **No change notification** — a panel left open does not learn that a grant changed; it sees the narrowed directory the next time it is opened.

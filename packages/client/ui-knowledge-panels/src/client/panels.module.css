@@ -1,13 +1,12 @@
-/* Knowledge directory, document table and preview drawer. */
+/* Knowledge directory, document table and preview tabs. */
 .panel {
-  container: knowledge / inline-size;
+  container: knowledge-panel / inline-size;
+  position: relative;
   box-sizing: border-box;
   display: flex;
-  flex-direction: column;
   height: 100%;
   min-height: 0;
   min-width: 0;
-  padding: 12px;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
@@ -502,7 +501,7 @@ button.documentTitle {
 
 .pagerStep:focus-visible,
 .pagerPage:focus-visible {
-  box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  box-shadow: inset 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
 }
 
 .pagerStep:disabled {
@@ -521,92 +520,187 @@ button.documentTitle {
   color: var(--dsw-alias-label-tertiary);
 }
 
-/* One document over the list: the drawer slides in from the panel's right
-   edge over a scrim that fades in, and both play in reverse on the way out.
-   The closing variants hold their last frame until the drawer is removed. */
-.scrim {
-  z-index: 2;
+.browser {
+  container: knowledge / inline-size;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 12px;
+}
+
+.documentTitle[aria-current='true'] {
+  color: var(--dsw-alias-state-business-primary);
+  font-weight: 500;
+}
+
+.divider {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 10px;
+  margin-inline: -5px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.divider::before {
   position: absolute;
-  inset: 0;
-  border: none;
-  background: var(--dsw-alias-bg-mask-1);
-  cursor: default;
-  animation: scrim-in var(--ds-transition-duration-slow) var(--ds-ease-in-out) both;
+  inset: 0 4px 0 5px;
+  content: '';
+  background: var(--dsw-alias-border-l2);
 }
 
-.scrimClosing {
-  animation-name: scrim-out;
+.divider:is(:hover, :active, :focus-visible)::before {
+  inset-inline: 4px;
+  background: var(--dsw-alias-state-business-primary);
 }
 
-.drawer {
-  z-index: 3;
+.preview,
+.tabBody {
   display: flex;
   flex-direction: column;
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  width: min(960px, 92%);
-  border-inline-start: 0.5px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-module-platform);
-  box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
-  animation: drawer-in var(--ds-transition-duration-slow) var(--ds-ease-in-out) both;
-  /* The drawer is an elevated surface and `.drawerBody` scrolls inside it; the
-     indirection inherits down to whichever descendant actually scrolls (see
-     ui-theme styles/scrollbar.css for the rebinding contract). */
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  min-height: 0;
+  min-width: 0;
+  background: var(--dsw-alias-bg-base);
 }
 
-.drawerClosing {
-  animation-name: drawer-out;
+.preview {
+  flex-shrink: 0;
+  min-width: min(360px, 50%);
+  max-width: calc(100% - 344px);
 }
 
-@keyframes scrim-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.preview[hidden],
+.tabBody[hidden] {
+  display: none;
 }
 
-@keyframes scrim-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
+.tabBody {
+  flex: 1 1 0;
 }
 
-@keyframes drawer-in {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+.preview.full {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  max-width: none;
 }
 
-@keyframes drawer-out {
-  from { transform: translateX(0); }
-  to { transform: translateX(100%); }
+.bar,
+.strip,
+.tab,
+.tabName,
+.tabClose,
+.restore {
+  display: flex;
+  align-items: center;
 }
 
-/* Removal waits for the drawer's `animationend`, so reduced motion shortens
-   the animations rather than dropping them. */
-@media (prefers-reduced-motion: reduce) {
-  .scrim,
-  .drawer {
-    animation-duration: 1ms;
-  }
+.bar {
+  flex: none;
+  padding: 8px 8px 0 12px;
+  gap: 2px;
 }
 
-/* The document's title on the drawer's own ground, with its controls at the
-   right: copy, download, close. */
+.strip {
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.tab {
+  flex: 0 1 auto;
+  min-width: min(112px, 100%);
+  max-width: min(192px, 100%);
+  height: 30px;
+  border-radius: var(--dsw-radius-sm);
+}
+
+.tab[data-selected='true'],
+.tab:hover,
+.tabClose:hover,
+.restore {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.tabName,
+.tabClose,
+.restore {
+  border: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  gap: 6px;
+  padding: 0;
+}
+
+.tabName,
+.tabClose {
+  background: transparent;
+  border-radius: var(--dsw-radius-sm);
+}
+
+.tabName {
+  min-width: 0;
+  height: 100%;
+  padding-inline-start: 9px;
+}
+
+.tabName > svg { flex: none; }
+
+.tabName span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabName[aria-selected='true'],
+.tabClose:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.tabClose {
+  justify-content: center;
+  flex: 0 0 24px;
+  height: 24px;
+  margin-inline: 2px;
+}
+
+.collapseIcon { transform: scaleX(-1); }
+
+.restore {
+  align-self: flex-end;
+  margin: 6px 12px 0;
+  padding: 6px 10px;
+  border-radius: var(--dsw-radius-sm);
+}
+
+.panel:has(.restore) { flex-direction: column-reverse; }
+
+@container knowledge-panel (max-width: 740px) {
+  .divider, .browser:has(~ .preview:not([hidden])) { display: none; }
+  .preview { flex-grow: 1; max-width: none; }
+}
+
 .drawerHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 16px 12px 24px;
+  padding: 2px 8px 4px 16px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
 }
 
 .drawerTitle {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 16px;
+  font-size: 12px;
   line-height: 24px;
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--dsw-alias-label-primary);
@@ -641,8 +735,11 @@ button.documentTitle {
   }
 }
 
+.tabName:focus-visible,
+.tabClose:focus-visible,
+.restore:focus-visible,
 .drawerAction:focus-visible {
-  box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  box-shadow: inset 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
 }
 
 /* The scrolling part: the document sits on a sheet inset from the drawer's
@@ -650,7 +747,8 @@ button.documentTitle {
 .drawerBody {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0 24px 24px;
+  padding: 16px;
+  background: var(--dsw-alias-interactive-bg-hover);
   overflow-y: auto;
 }
 

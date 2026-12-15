@@ -3,9 +3,8 @@ import { useCallback, useState } from 'react'
 import {
   Button, IconSearchOutlineRegular, Input,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { KnowledgeDocumentChoice } from '@deepseek-ai/dsh-api-knowledge-controller/types'
+import type { PreviewSelection } from './PreviewPane.tsx'
 import type { KnowledgeBasesPanelProps } from './KnowledgeBasesPanel.tsx'
-import { DocumentDrawer } from './DocumentDrawer.tsx'
 import { DocumentTable, SearchTable } from './DocumentTable.tsx'
 import { ListRead } from './ListRead.tsx'
 import { Pager } from './Pager.tsx'
@@ -16,14 +15,12 @@ import css from './panels.module.css'
  * @param props - The selected base, scoped reads, preview renderer and panel labels.
  * @returns The selected knowledge base's document browser.
  */
-export function KnowledgeDocuments({ knowledgeRef, path, documents, folderDocuments, search, content, parsedText, renderSlotChain, t }:
-  Pick<KnowledgeBasesPanelProps, 'documents' | 'folderDocuments' | 'search' | 'content' | 'parsedText' | 'renderSlotChain' | 't'>
+export function KnowledgeDocuments({ knowledgeRef, path, documents, folderDocuments, search, open, active, t }:
+  Pick<KnowledgeBasesPanelProps, 'documents' | 'folderDocuments' | 'search' | 't'> & PreviewSelection
   & { readonly knowledgeRef: string; readonly path: string | undefined }) {
   const [page, setPage] = useState(1)
   const [draft, setDraft] = useState('')
   const [query, setQuery] = useState('')
-  const [opened, setOpened] = useState<KnowledgeDocumentChoice>()
-  const [closing, setClosing] = useState(false)
   const readPage = useCallback(() => path === undefined
     ? documents(knowledgeRef, page)
     : folderDocuments(knowledgeRef, path, page, query), [knowledgeRef, path, page, query, documents, folderDocuments])
@@ -69,7 +66,7 @@ export function KnowledgeDocuments({ knowledgeRef, path, documents, folderDocume
             <>
               {answer.documents.length === 0
                 ? <p className={css.empty}>{t(answer.page > 1 ? 'docs.emptyPage' : query ? 'search.empty' : emptyMessage)}</p>
-                : <DocumentTable rows={answer.documents} open={setOpened} t={t} />}
+                : <DocumentTable rows={answer.documents} open={open} active={active} t={t} />}
               {(answer.documents.length > 0 || answer.page > 1) && (
                 <Pager page={answer.page} pageSize={answer.pageSize} total={answer.total}
                   shown={answer.documents.length} go={setPage} t={t} />
@@ -81,13 +78,8 @@ export function KnowledgeDocuments({ knowledgeRef, path, documents, folderDocume
         <ListRead key={`search:${query}`} load={readSearch} loading={t('search.loading')} failed={t('search.failed')} retry={t('bases.retry')}>
           {answer => answer.passages.length === 0
             ? <p className={css.empty} role="status">{t('search.empty')}</p>
-            : <SearchTable answer={answer} open={setOpened} t={t} />}
+            : <SearchTable answer={answer} open={open} active={active} t={t} />}
         </ListRead>
-      )}
-      {opened !== undefined && (
-        <DocumentDrawer key={opened.docRef} title={opened.title} docRef={opened.docRef} content={content} parsedText={parsedText}
-          closing={closing} close={() => { setClosing(true) }} closed={() => { setOpened(undefined); setClosing(false) }}
-          renderSlotChain={renderSlotChain} t={t} />
       )}
     </div>
   )

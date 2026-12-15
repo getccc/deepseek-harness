@@ -49,7 +49,7 @@ kind: "package-reference"
 | `folders(knowledgeRef)` | 空间内的文件夹路径，父目录排在子目录前 | 否 |
 | `folderDocuments(knowledgeRef, path, page, keyword)` | 按标题或文件名筛选该文件夹的直属文档，关键词为空时列出所有直属文档 | 否 |
 | `documents(knowledgeRef, page?)` | 某个知识库中文档的一页，每份都由受治理引用命名 | 否 |
-| `documentContent(docRef, signal)` | 原文件及可选的 Word 预览 PDF，或有长度限制的解析正文 | 否 |
+| `documentContent(docRef, signal)` | 原文件及可选的 Word 或 PowerPoint 预览 PDF，或有长度限制的解析正文 | 否 |
 | `documentText(docRef)` | 源提供的解析文本与截断标记，无预览文本时返回 `null` | 否 |
 | `search(query, mode, knowledgeRefs?)` | 相关度最高的 `searchDocuments` 份文档中的最佳段落（按文档分组），以及实际被检索的知识库 | 否 |
 
@@ -105,7 +105,7 @@ kind: "package-reference"
 
 - **选择需要一个活跃会话** —— `scope` 与 `choose` 按会话 id 解析 agent，没有活跃 agent 时拒绝，因此无法为一个没在运行的会话设置范围。`directory` 与 `search` 不需要会话。
 - **成员自行运行的检索不被记录在任何地方** —— `search` 不追加会话事件，而 Control Plane 审计的是这次检索本身，不是哪个浏览器界面发起了它。
-- **文档大小与转换。** Controller 将原文件和可选的 PDF 编码为 base64。转换 DOC 和 DOCX 时，Host 的 Office 转换器在缓存未命中时重新核验权限，并在渲染前校验原文件摘要。关闭抽屉会取消读取。无法转换时，浏览器可单独请求解析正文。
+- **文档大小与转换。** Controller 将原文件和可选的 PDF 编码为 base64。转换 DOC、DOCX、PPT 和 PPTX 时，Host 的 Office 转换器在缓存未命中时重新核验权限，并在渲染前校验原文件摘要。关闭标签页会取消读取。无法转换时，浏览器可单独请求解析正文。
 - **没有变更通知** —— 已打开选择器的浏览器不会得知授权发生了变化；它在下次打开时看到收窄后的目录。
 - **没有逐次选择的审计** —— 记录范围只写会话事件。成员检索了哪些知识库由 Control Plane 在检索时审计，判定发生在那里。
 

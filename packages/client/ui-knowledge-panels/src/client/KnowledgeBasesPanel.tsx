@@ -12,14 +12,14 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
-import type { DocumentDrawerProps } from './DocumentDrawer.tsx'
+import { PreviewPane, type PreviewReads } from './PreviewPane.tsx'
 import { SpaceBrowser } from './SpaceBrowser.tsx'
 import { ListRead } from './ListRead.tsx'
 import type { Translate } from './locales.ts'
 import css from './panels.module.css'
 
 /** Reads authorized knowledge for the member browsing the panel. */
-export interface KnowledgeBasesInjected extends Pick<DocumentDrawerProps, 'parsedText'> {
+export interface KnowledgeBasesInjected extends Pick<PreviewReads, 'parsedText'> {
   /** The knowledge bases this member may search right now. */
   directory: () => Promise<readonly KnowledgeChoice[]>
   /** Folder paths in one authorized knowledge space, ordered with parents first. */
@@ -52,25 +52,31 @@ export function KnowledgeBasesPanel({
   const [selected, setSelected] = useState<string>()
   return (
     <section className={css.panel} aria-label={t('bases.title')}>
-      <div className={css.workspace}>
-        <header className={css.pageHead}>
-          <IconDataOutlineRegular size={18} />
-          <h1 className={css.title}>{t('bases.title')}</h1>
-        </header>
-        <ListRead load={directory} loading={t('bases.loading')} failed={t('bases.failed')} retry={t('bases.retry')}>
-          {(entries) => {
-            const base = entries.find(entry => entry.knowledgeRef === selected) ?? entries[0]
-            if (!base) return <p className={css.empty}>{t('bases.empty')}</p>
-            return (
-              <>
-                <Directory entries={entries} selected={base.knowledgeRef} choose={setSelected} t={t} />
-                <SpaceBrowser key={base.knowledgeRef} base={base} folders={folders} folderDocuments={folderDocuments}
-                  documents={documents} search={search} content={content} parsedText={parsedText} renderSlotChain={renderSlotChain} t={t} />
-              </>
-            )
-          }}
-        </ListRead>
-      </div>
+      <PreviewPane content={content} parsedText={parsedText} renderSlotChain={renderSlotChain} t={t}>
+        {(open, active) => (
+          <div className={css.browser}>
+            <div className={css.workspace}>
+              <header className={css.pageHead}>
+                <IconDataOutlineRegular size={18} />
+                <h1 className={css.title}>{t('bases.title')}</h1>
+              </header>
+              <ListRead load={directory} loading={t('bases.loading')} failed={t('bases.failed')} retry={t('bases.retry')}>
+                {(entries) => {
+                  const base = entries.find(entry => entry.knowledgeRef === selected) ?? entries[0]
+                  if (!base) return <p className={css.empty}>{t('bases.empty')}</p>
+                  return (
+                    <>
+                      <Directory entries={entries} selected={base.knowledgeRef} choose={setSelected} t={t} />
+                      <SpaceBrowser key={base.knowledgeRef} base={base} folders={folders} folderDocuments={folderDocuments}
+                        documents={documents} search={search} open={open} active={active} t={t} />
+                    </>
+                  )
+                }}
+              </ListRead>
+            </div>
+          </div>
+        )}
+      </PreviewPane>
     </section>
   )
 }

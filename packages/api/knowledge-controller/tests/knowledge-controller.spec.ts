@@ -479,8 +479,9 @@ describe('what a member opens', () => {
       contentType: 'application/pdf',
       bytes: new Uint8Array([1, 2, 3]),
     }
-    const view = await mounted.controller.documentContent(`${REF_A}/doc-1`, new AbortController().signal)
-    expect(mounted.read).toEqual([{ docRef: `${REF_A}/doc-1`, signal: expect.any(AbortSignal) }])
+    const signal = new AbortController().signal
+    const view = await mounted.controller.documentContent(`${REF_A}/doc-1`, signal)
+    expect(mounted.read).toEqual([{ docRef: `${REF_A}/doc-1`, signal }])
     expect(view).toEqual({
       kind: 'bytes',
       docRef: `${REF_A}/doc-1`,
@@ -490,7 +491,7 @@ describe('what a member opens', () => {
     })
   })
 
-  it.each(['doc', 'DOCX'])('renders %s after admission and retains the authorized original', async (extension) => {
+  it.each(['doc', 'DOCX', 'ppt', 'PPTX'])('renders %s after admission and retains the authorized original', async (extension) => {
     const mounted = await mount(false)
     const docRef = KnowledgeDocRef(`${REF_A}/doc-1`)
     const fileName = '报告.' + extension

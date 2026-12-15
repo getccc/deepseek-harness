@@ -40,7 +40,7 @@ kind: "package-reference"
 
 `loading: 'text-pages'` 和 `'bytes-complete'` 使用共享文件读取器。选择 `'renderer'` 时，所选正文在读取任何字节前挂载，并接收 `content: { kind: 'renderer', revision, loaded, failed, reload }`。其注入 face 负责内容加载、错误、store 更新和取消。`loaded(version)` 记录已展示的源版本并结束加载。`failed()` 结束加载但不记录成功版本，使后续文件变化可以重试；已被替换的 revision 所发出的报告会被忽略。`reload()` 增加 revision，正文据此取消并替换当前请求。正文也在卸载和 tab 关闭时取消请求，将已完成内容保留在自己声明的 tab store 中，并在 tab 结束时释放。[Office 预览](#office-preview) 使用此模式，转换后的字节和字体元数据不会进入共享文件 store。
 
-知识库抽屉在 Sidebar 标签页之外声明根作用域的 `document.view` 链，并调用 `renderSlotChain('document.view', { fileName, content }, { fallback })`。选择器匹配 Markdown 文本（`.md`、`.markdown`）、PDF 字节（`.pdf`）和工作簿字节（`.xls`、`.xlsx`）。PDF 阅读器在挂载期间保留缩放比例。工作簿与 Sidebar 共用解析限制和只读表格。条目通过 `ctx.slots.inject` 等待链可用。未匹配的文档由调用方提供兜底视图。
+知识库预览栏在 Sidebar 标签页之外声明根作用域的 `document.view` 链，并调用 `renderSlotChain('document.view', { fileName, content }, { fallback })`。选择器匹配 Markdown 文本（`.md`、`.markdown`）、PDF 字节（`.pdf`）和工作簿字节（`.xls`、`.xlsx`）。PDF 阅读器在挂载期间保留缩放比例。工作簿与 Sidebar 共用解析限制和只读表格。条目通过 `ctx.slots.inject` 等待链可用。未匹配的文档由调用方提供兜底视图。
 
 <a id="addresses"></a>
 ## 地址
@@ -150,7 +150,7 @@ Office Remote 通过 Connection 的 multipart 二进制传输返回原生 `Uint8
 - **预览而非编辑。** 查看器不提供文件编辑或共享搜索接口；目录地址以 `not-regular-file` 失败。未知扩展名使用纯文本读取，仍受其 UTF-8/NUL 检查限制。
 - **Office 转换限制。** 预览不启动原生 Office 编辑器，也不下载引擎。二进制 `.doc` 和 `.ppt` 文件不返回缺失字体诊断。转换保真度与资源限制由 [LibreOffice 提供方](../../document/office-kit/README.zh.md)负责。
 - **文本顺序分页，完整文件受限。** 定位到较深处的源码行需要先加载此前各页；PDF、HTML 和图片必须取得 Host `maxFileBytes` 上限内的完整结果。
-- **Word 需要转换后的页面。** 预览 Word 时，`document.view` 的调用方提供转换后的 PDF 字节和 PDF 文件名。查看器无需工作区路径或 Session。
+- **Word 和 PowerPoint 需要转换后的页面。** 预览 Word 或 PowerPoint 时，`document.view` 的调用方提供转换后的 PDF 字节和 PDF 文件名。查看器无需工作区路径或 Session。
 - **PDF 栅格分配有上限。** 每页位图最多为 16,777,216 像素；超大页面或高像素密度屏幕上的高比例缩放仍可能低于设备分辨率。
 - **字节视图不恢复滚动位置。** PDF、HTML 与图片的渲染器重新挂载或重新载入时可能回到顶部；固定 PDF 与图片缩放可产生横向滚动，HTML iframe 的滚动属于其不透明浏览上下文。
 - **本地 HTML 依赖集合有限。** 只打包直接引用的经典 `.js` 脚本和 `.css` 样式表。浏览器解析的资源仍受浏览器源与网络规则限制；iframe 不获得运行时文件读取桥接。

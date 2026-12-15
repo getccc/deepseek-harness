@@ -98,7 +98,7 @@ export type KnowledgeDocumentContentView =
     readonly fileName: string
     readonly contentType: string
     readonly base64: string
-    /** Base64 PDF for a Word preview. The original file remains in base64 for download. */
+    /** Base64 PDF for a Word or PowerPoint preview. The original file remains in base64 for download. */
     readonly previewPdf?: string
   }
   | {

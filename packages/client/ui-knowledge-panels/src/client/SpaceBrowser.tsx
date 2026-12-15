@@ -4,6 +4,7 @@ import {
   IconDataOutlineRegular, IconFolderCloseRegular, IconFolderOpenOutlineRegular, IconSearchOutlineRegular, Input,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { KnowledgeChoice } from '@deepseek-ai/dsh-api-knowledge-controller/types'
+import type { PreviewSelection } from './PreviewPane.tsx'
 import type { KnowledgeBasesPanelProps } from './KnowledgeBasesPanel.tsx'
 import { KnowledgeDocuments } from './KnowledgeDocuments.tsx'
 import { dayText } from './documents.ts'
@@ -16,7 +17,7 @@ import css from './panels.module.css'
  * @returns The space header, folder navigation and documents for the current selection.
  */
 export function SpaceBrowser({ base, folders, t, ...reads }:
-  Pick<KnowledgeBasesPanelProps, 'folders' | 'folderDocuments' | 'documents' | 'search' | 'content' | 'parsedText' | 'renderSlotChain' | 't'>
+  Pick<KnowledgeBasesPanelProps, 'folders' | 'folderDocuments' | 'documents' | 'search' | 't'> & PreviewSelection
   & { readonly base: KnowledgeChoice }) {
   const [path, setPath] = useState<string>()
   const [filter, setFilter] = useState('')

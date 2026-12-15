@@ -1,8 +1,8 @@
-- dialog "产线交接规范":
-  - heading "产线交接规范" [level=2]
+- tabpanel "产线交接规范":
+  - text: 产线交接规范.docx
   - button "复制内容"
   - button "下载原文件"
-  - button "关闭"
+  - button "重新读取文件"
   - article:
     - paragraph: 解析正文
     - text: Office preview ready

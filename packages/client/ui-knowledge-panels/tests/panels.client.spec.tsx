@@ -258,7 +258,7 @@ describe('the documents in one knowledge base', () => {
     const bases = renderBases(() => Promise.resolve(BASES))
     const table = await screen.findByRole('table', { name: '文档列表' })
     expect(bases.documents).toHaveBeenCalledExactlyOnceWith(REF_A, 1)
-    const row = within(table).getByRole('row', { name: /运维手册/u })
+    const row = within(table).getByRole('row', { name: /^运维手册/u })
     for (const value of ['运维手册', '可检索', '园区设备的检修与保养', 'pdf', '20KB', '2025-09-03']) {
       expect(within(row).getByText(value)).toBeTruthy()
     }
@@ -441,7 +441,7 @@ describe('searching the selected knowledge base', () => {
     expect(screen.getByText('仅显示排名靠前的匹配片段')).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: '文档分页' })).toBeNull()
     fireEvent.click(matches.getByRole('button', { name: '应急预案' }))
-    expect(await screen.findByRole('dialog', { name: '应急预案' })).toBeTruthy()
+    expect(await screen.findByRole('tabpanel', { name: '应急预案' })).toBeTruthy()
     expect(bases.content).toHaveBeenCalledExactlyOnceWith(hit.docRef, expect.any(AbortSignal))
   })
 
@@ -479,18 +479,10 @@ describe('searching the selected knowledge base', () => {
   })
 })
 
-describe('one document in the drawer', () => {
+describe('document preview tabs', () => {
   /** Open the first document. */
   async function open(): Promise<void> {
-    fireEvent.click(await screen.findByRole('button', { name: /运维手册/u }))
-  }
-
-  /**
-   * End an animation on an element the way React hears it here: jsdom has no
-   * `AnimationEvent`, so React DOM listens for the prefixed event name.
-   */
-  function endAnimation(element: Element): void {
-    fireEvent(element, new Event('webkitAnimationEnd', { bubbles: true }))
+    fireEvent.click(await screen.findByRole('button', { name: '运维手册' }))
   }
 
   /** Every document the view chain was offered, in order. */
@@ -537,34 +529,53 @@ describe('one document in the drawer', () => {
     expect(bases.content).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['the close control', () => { fireEvent.click(screen.getByRole('button', { name: '关闭' })) }],
-    ['a click beside it', () => { fireEvent.click(screen.getByTestId('knowledge-drawer-scrim')) }],
-    ['the Escape key', () => { fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }) }],
-  ])('plays its exit on %s, and is gone only when the exit ends', async (_label, act) => {
-    renderBases(() => Promise.resolve(BASES))
+  it('keeps the directory usable and reuses a tab across folder and space navigation', async () => {
+    const bases = renderBases(() => Promise.resolve(BASES))
     await open()
     await screen.findByText('一级故障 30 分钟内响应。')
-    // The end of the entrance closes nothing.
-    endAnimation(screen.getByRole('dialog'))
-    expect(screen.getByRole('dialog')).toBeTruthy()
-    act()
-    const leaving = screen.getByRole('dialog')
-    // An animation ending inside the document is not the drawer's own.
-    endAnimation(screen.getByText('一级故障 30 分钟内响应。'))
-    expect(screen.getByRole('dialog')).toBe(leaving)
-    endAnimation(leaving)
+    await open()
+    expect(screen.getAllByRole('tab')).toHaveLength(1)
+    expect(bases.content).toHaveBeenCalledOnce()
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.queryByTestId('knowledge-drawer-scrim')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '收起预览' }))
+    expect(screen.queryByRole('tabpanel')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /展开预览/u }))
+    expect(bases.content).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole('button', { name: '关闭 运维手册' }))
+    expect(screen.queryByRole('tablist')).toBeNull()
   })
 
-  it('stays open on a key that is not Escape', async () => {
+  it('switches and closes independently by document reference, including equal titles', async () => {
+    const bases = renderBases(() => Promise.resolve(BASES), () => Promise.resolve(documentPage({
+      documents: [document(), document({ docRef: `${REF_A}/doc-2` })],
+    })))
+    const buttons = await screen.findAllByRole('button', { name: '运维手册' })
+    fireEvent.click(buttons[0]!)
+    fireEvent.click(buttons[1]!)
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs).toHaveLength(2)
+    fireEvent.keyDown(tabs[1]!, { key: 'ArrowLeft' })
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(tabs[0]!, { key: 'Delete' })
+    expect(bases.content.mock.calls[0]![1].aborted).toBe(true)
+    expect(bases.content.mock.calls[1]![1].aborted).toBe(false)
+    fireEvent.keyDown(screen.getByRole('tab'), { key: 'Escape' })
+    expect(screen.queryByRole('tablist')).toBeNull()
+  })
+
+  it('resizes by keyboard and restores the split before closing the active tab', async () => {
     renderBases(() => Promise.resolve(BASES))
     await open()
-    await screen.findByText('一级故障 30 分钟内响应。')
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'a' })
-    endAnimation(screen.getByRole('dialog'))
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    const divider = screen.getByRole('separator')
+    fireEvent.keyDown(divider, { key: 'ArrowRight' })
+    expect(divider.getAttribute('aria-valuenow')).toBe('48')
+    fireEvent.doubleClick(divider)
+    expect(divider.getAttribute('aria-valuenow')).toBe('46')
+    fireEvent.click(screen.getByRole('button', { name: '全屏' }))
+    expect(screen.queryByRole('separator')).toBeNull()
+    fireEvent.keyDown(screen.getByRole('tab'), { key: 'Escape' })
+    expect(screen.getByRole('separator')).toBeTruthy()
+    expect(screen.getByRole('tabpanel')).toBeTruthy()
   })
 
   it('draws parsed text itself, says when it was cut, and offers no file to save', async () => {
@@ -752,12 +763,12 @@ describe('one document in the drawer', () => {
     expect(screen.queryByRole('button', { name: '下载原文件' })).toBeNull()
   })
 
-  it('forgets the open document when another knowledge base is opened', async () => {
+  it('keeps the open document when another knowledge base is opened', async () => {
     renderBases(() => Promise.resolve(BASES))
     await open()
     await screen.findByText('一级故障 30 分钟内响应。')
     await choose('南昌知识库')
-    await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+    expect(screen.getByRole('tabpanel')).toBeTruthy()
   })
 
   it.each([

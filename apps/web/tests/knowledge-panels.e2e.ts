@@ -14,6 +14,7 @@ import { pdfFixture } from '../../../packages/client/ui-sidebar-documentpreview/
 import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { saveFailureShot } from './support.ts'
 
+const SLIDES = new URL('./fixtures/office/preview.ppt', import.meta.url)
 const WORD = new URL('../../../packages/bundle/web-app/tests/fixtures/document-conversion.docx', import.meta.url)
 const OVERLAY = fileURLToPath(new URL('./knowledge-panels.overlay.yml', import.meta.url))
 const EXPECTED = new URL('./expected/knowledge-panels/documents.expected.md', import.meta.url)
@@ -53,6 +54,9 @@ class FixtureKnowledge extends Knowledge {
     const rows = request.ref === LINGANG
       ? first.map(row => ({ ...row, id: `${row.id}-p${String(request.page ?? 1)}` }))
       : [{ id: 'doc-9', path: '生产规范', title: '产线交接规范', description: '南昌基地产线换班时的设备状态确认、异常记录与责任交接流程。', fileName: '产线交接规范.docx', fileType: 'docx', byteSize: 54_000, state: 'ready' as const, day: '2026-09-11T02:00:00Z' }]
+    if (request.page === 2 && request.ref === LINGANG) {
+      rows.push({ ...first[0]!, id: 'doc-5-p2', title: '培训课件', fileName: '培训课件.ppt', fileType: 'ppt' })
+    }
     const folder = request.folder
     const matching = folder === undefined ? rows : rows.filter(row => row.path === folder.path &&
       (row.title.includes(folder.keyword ?? '') || row.fileName.includes(folder.keyword ?? '')))
@@ -82,6 +86,11 @@ class FixtureKnowledge extends Knowledge {
       return Promise.resolve({
         kind: 'bytes', docRef: request.docRef, fileName: '园区运维手册v3.pdf', contentType: 'application/pdf', bytes: pdfFixture(),
       })
+    }
+    if (request.docRef.includes('/doc-5-')) {
+      return readFile(SLIDES).then(bytes => ({
+        kind: 'bytes', docRef: request.docRef, fileName: '培训课件.ppt', contentType: 'application/vnd.ms-powerpoint', bytes,
+      }))
     }
     if (request.docRef.includes('/doc-4-')) {
       return excelFixture().then(bytes => ({
@@ -193,56 +202,80 @@ describe('web e2e: knowledge panels', () => {
     await pager.getByRole('button', { name: '第 1 页' }).click()
     await expect.poll(async () => await pager.getByRole('button', { name: '第 1 页' }).getAttribute('aria-current')).toBe('page')
 
-    // A document opens in the drawer beside the list, drawn by the renderer
+    // A document opens in the pane beside the list, drawn by the renderer
     // registered for its kind: Markdown as a document, a PDF as its pages.
     await page.getByRole('button', { name: /2026 年度应急演练实施方案/u }).click()
-    const drawer = page.getByRole('dialog', { name: '2026 年度应急演练实施方案' })
-    const markdown = drawer.locator('[data-document-markdown]')
+    const plan = page.getByRole('tabpanel', { name: '2026 年度应急演练实施方案' })
+    const markdown = plan.locator('[data-document-markdown]')
     await markdown.getByRole('heading', { name: '2026 年度应急演练实施方案' }).waitFor({ timeout: 15_000 })
     await markdown.locator('blockquote', { hasText: '每季度至少组织一次综合演练。' }).waitFor()
-    await drawer.getByRole('button', { name: '复制内容' }).waitFor()
-    await drawer.getByRole('button', { name: '下载原文件' }).waitFor()
-    // The drawer leaves once its exit has played.
-    await drawer.getByRole('button', { name: '关闭' }).click()
-    await expect.poll(async () => await page.getByRole('dialog').count()).toBe(0)
+    await plan.getByRole('button', { name: '复制内容' }).waitFor()
+    await plan.getByRole('button', { name: '下载原文件' }).waitFor()
 
     await page.getByRole('button', { name: /园区运维手册 v3/u }).click()
-    const manual = page.getByRole('dialog', { name: '园区运维手册 v3' })
+    const manual = page.getByRole('tabpanel', { name: '园区运维手册 v3' })
     await manual.getByRole('img', { name: 'PDF 第 1 页', exact: true }).waitFor({ state: 'visible', timeout: 30_000 })
     expect(await manual.locator('[data-pdf-page]').count()).toBe(2)
-    // The reader owns the full width and the bottom edge of the drawer.
-    const drawerBox = (await manual.boundingBox())!
+    // The reader owns the full width and the bottom edge of the pane.
+    const panelBox = (await manual.boundingBox())!
     const frameBox = (await manual.locator('[data-document-zoom-frame]').boundingBox())!
-    expect(drawerBox.y + drawerBox.height - (frameBox.y + frameBox.height)).toBeLessThanOrEqual(1)
-    expect(drawerBox.width - frameBox.width).toBeLessThanOrEqual(2)
+    expect(panelBox.y + panelBox.height - (frameBox.y + frameBox.height)).toBeLessThanOrEqual(1)
+    expect(panelBox.width - frameBox.width).toBeLessThanOrEqual(2)
     await page.mouse.move(frameBox.x + frameBox.width / 2, frameBox.y + frameBox.height - 8)
     const zoomControls = manual.locator('[data-document-zoom-visible]')
     await zoomControls.waitFor()
-    const controlsBox = (await zoomControls.boundingBox())!
-    expect(controlsBox.y + controlsBox.height).toBeLessThanOrEqual(drawerBox.y + drawerBox.height)
+    await expect.poll(async () => {
+      const controlsBox = (await zoomControls.boundingBox())!
+      return controlsBox.y + controlsBox.height
+    }).toBeLessThanOrEqual(panelBox.y + panelBox.height)
     expect(await manual.getByRole('button', { name: '复制内容' }).count()).toBe(0)
-    await page.keyboard.press('Escape')
-    await expect.poll(async () => await page.getByRole('dialog').count()).toBe(0)
 
     await table.getByRole('button', { name: '门禁设备台账' }).click()
-    const workbook = page.getByRole('dialog', { name: '门禁设备台账' })
+    const workbook = page.getByRole('tabpanel', { name: '门禁设备台账' })
     const excel = workbook.locator('[data-excel-preview]')
     await excel.locator('.luckysheet-sheets-item-name').getByText('季度预算', { exact: true }).waitFor()
     await excel.locator('.luckysheet-sheets-item-name').getByText('公式与格式', { exact: true }).click()
     await excel.locator('.fortune-sheet-overlay').click({ position: { x: 140, y: 30 } })
     await expect.poll(() => excel.locator('.fortune-fx-input').innerText()).toBe('46281')
-    await workbook.getByRole('button', { name: '关闭' }).click()
+    const pane = page.getByRole('complementary', { name: '文档预览' })
+    const divider = page.getByRole('separator', { name: '调整预览宽度' })
+    const edge = (await divider.boundingBox())!
+    const start = (await pane.boundingBox())!
+    await page.mouse.move(edge.x + edge.width / 2, edge.y + 100)
+    await page.mouse.down()
+    await page.mouse.move(edge.x - 80, edge.y + 100, { steps: 6 })
+    await page.mouse.up()
+    expect((await pane.boundingBox())!.width).toBeGreaterThan(start.width + 60)
+    await table.getByRole('button', { name: '园区运维手册 v3' }).click()
+    await manual.waitFor()
+    expect(await pane.getByRole('tab').count()).toBe(3)
+    await pane.getByRole('tab', { name: '门禁设备台账' }).click()
+    await pane.getByRole('button', { name: '全屏', exact: true }).click()
+    expect(await pane.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() })
+    await page.keyboard.press('Escape')
+    await divider.waitFor()
+    await pane.getByRole('button', { name: '收起预览' }).click()
+    await page.getByRole('button', { name: /展开预览/u }).click()
+    expect(await excel.locator('.fortune-fx-input').innerText()).toBe('46281')
+    for (const title of ['门禁设备台账', '园区运维手册 v3', '2026 年度应急演练实施方案']) {
+      await pane.getByRole('button', { name: '关闭 ' + title }).click()
+    }
     await workbook.waitFor({ state: 'hidden' })
 
+    await pager.getByRole('button', { name: '第 2 页' }).click()
+    await table.getByRole('button', { name: '培训课件' }).click()
+    await pane.getByRole('img', { name: 'PDF 第 1 页', exact: true }).waitFor({ timeout: 30_000 })
+    await pane.getByRole('tab', { name: '培训课件' }).press('Delete')
+    await pager.getByRole('button', { name: '第 1 页' }).click()
     const query = region.getByRole('searchbox', { name: '标题或内容' })
     await query.fill('综合演练')
     await query.press('Enter')
     const matches = region.getByRole('table', { name: '匹配片段' })
     await matches.getByText('每季度至少组织一次综合演练。').waitFor()
     await matches.getByRole('button', { name: '2026 年度应急演练实施方案' }).click()
-    await drawer.getByRole('heading', { name: '2026 年度应急演练实施方案', level: 1 }).waitFor()
+    await plan.getByRole('heading', { name: '2026 年度应急演练实施方案', level: 1 }).waitFor()
     await page.keyboard.press('Escape')
-    await drawer.waitFor({ state: 'hidden' })
+    await plan.waitFor({ state: 'hidden' })
     await region.getByRole('button', { name: '返回文档列表' }).click()
     await table.waitFor()
 
@@ -279,7 +312,7 @@ describe('web e2e: knowledge panels', () => {
     await folders.getByRole('button', { name: '生产规范' }).click()
     await pager.getByText('共 1 篇').waitFor()
     await table.getByRole('button', { name: '产线交接规范' }).click()
-    const word = page.getByRole('dialog', { name: '产线交接规范' })
+    const word = page.getByRole('tabpanel', { name: '产线交接规范' })
     await word.getByRole('img', { name: 'PDF 第 1 页', exact: true }).waitFor({ timeout: 30_000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     await word.getByText('Office preview ready').waitFor()
