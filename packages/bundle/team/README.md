@@ -83,7 +83,7 @@ The package is a static patch-list carrier: it mounts no service, emits no event
 - [app-boot profile section](../../boot/app-boot/README.md) — how profiles resolve, layer, and reload.
 - [`dsh-web-app`](../web-app/README.md) — the browser surface this layer extends.
 - [Bundle package map](../README.md) — the other surfaces built on `dsh-base`.
-- [Generated composition graph](../../../apps/cli/composition.md) — the exact plugin set each shipped profile uses.
+- [CLI profiles](../../../apps/cli/README.md#profiles) — inspect the composed plugin tree with `--dump-config`.
 
 -----
 

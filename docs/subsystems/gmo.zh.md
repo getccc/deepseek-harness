@@ -2,7 +2,7 @@
 
 [English](gmo.md) | 中文
 
-GMO供应链分析接缝——一个横跨**四个操作**（分类目录、结果列表、结果描述与提问）、位于同一个 `ctx.gmo` 服务上的[能力接缝](../../.agents/notes/implemented/architecture/2026-06-13-capability-seams.zh.md)。Service Definition 是 [dsh-gmo](../../packages/gmo/gmo)；它的 Team 提供方是 [dsh-gmo-team](../../packages/gmo/gmo-team)，面向模型的工具是 [dsh-tool-gmo](../../packages/gmo/tool-gmo)，两者都在 [Control Plane GMO 能力](../../.agents/notes/proposed/feature/2026-10-16-team-gmo-supply-chain-through-the-control-plane.zh.md)中设计。GMO 分析是**一个可选能力**，不属于 agent-loop 主干，因此它的词汇在这里，而不在 [core.zh.md](core.zh.md)。
+GMO供应链分析接缝——一个横跨**四个操作**（分类目录、结果列表、结果描述与提问）、位于同一个 `ctx.gmo` 服务上的[能力接缝](../glossary.zh.md#capability-seam)。Service Definition 是 [dsh-gmo](../../packages/gmo/gmo)；它的 Team 提供方是 [dsh-gmo-team](../../packages/gmo/gmo-team)，面向模型的工具是 [dsh-tool-gmo](../../packages/gmo/tool-gmo)，两者都在 [Control Plane GMO 能力](../../.agents/notes/proposed/feature/2026-10-16-team-gmo-supply-chain-through-the-control-plane.zh.md)中设计。GMO 分析是**一个可选能力**，不属于 agent-loop 主干，因此它的词汇在这里，而不在 [core.zh.md](core.zh.md)。
 
 接缝命名产品操作，绝不命名上游操作。持有 `ctx.gmo` 的 Runner 无法指名地址、令牌、自己的语句或上游分类与结果 id，因为没有任何操作为它们留下位置。正是这一点，使受治理的部署能够把每一个 GMO 判定——哪位成员、哪台设备、哪个分类、此时此刻——放在成员自己的进程绕不过去的服务背后。
 

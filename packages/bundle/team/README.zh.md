@@ -83,7 +83,7 @@ patch 会替换目标行的整个 `config`，因此这里的 `webserver` 与 `we
 - [app-boot 的 profile 章节](../../boot/app-boot/README.zh.md)——profile 如何解析、分层与重载。
 - [`dsh-web-app`](../web-app/README.zh.md)——本层扩展的浏览器表层。
 - [Bundle 包地图](../README.zh.md)——构建在 `dsh-base` 之上的其他表层。
-- [生成的组合图](../../../apps/cli/composition.md)——每个随附 profile 实际使用的插件集合。
+- [CLI 配置](../../../apps/cli/README.zh.md#profiles)中的 `--dump-config` 可查看组合后的插件树。
 
 -----
 

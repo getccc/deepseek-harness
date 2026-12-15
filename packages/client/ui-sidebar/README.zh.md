@@ -97,7 +97,7 @@ root 作用域的 `sidebar.session.action` HOC 层包裹「新工作任务」控
 - [ui-settings](../ui-settings/README.zh.md)——在 `sidebar.settings` 注册触发行与设置面板的设置领域底座。
 - [ui-layout](../ui-layout/README.zh.md)——折叠所使用轨道与栏状态的布局 owner。
 - [ui-theme](../ui-theme/README.zh.md)——外壳所重新绑定的滚动条 token 间接层。
-- [slot 系统标准](../../../.agents/notes/implemented/architecture/2026-07-22-slot-type-chain-implementation.zh.md)——席位背后的组合模型。
+- [Web Client Slots](../../../docs/subsystems/slots.zh.md)——席位背后的组合模型。
 
 -----
 

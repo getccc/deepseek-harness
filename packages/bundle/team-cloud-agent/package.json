@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-team-cloud-agent",
   "description": "Cloud runtime for organization members and published application Agents",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },

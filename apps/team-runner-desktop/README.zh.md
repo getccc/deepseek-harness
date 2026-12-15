@@ -111,7 +111,7 @@ mkdir /absolute/path/to/cua-payload
 tar -xzf /absolute/path/to/cua-artifact/cua-helper.tgz -C /absolute/path/to/cua-payload
 ```
 
-把 `DSH_TEAM_CUA_HELPER` 指向解压后的目录。打包会拒绝缺失、源码不匹配或文件被改动的产物，选择对应 CPU 的应用，并随附为 `runner/cua/DSH Computer Use.app`。Electron 签名排除该辅助应用，签名后再次校验其文件未变。Runner 通过 `DSH_BUNDLED_CUA_HELPER` 接收可执行文件路径，可选 Computer Use 组合包仅在启用时读取它。安装版用户不需要 Swift 编译器或开发者签名配置。
+把 `DSH_TEAM_CUA_HELPER` 指向解压后的目录。打包会拒绝缺失、源码不匹配或文件被改动的产物，选择对应 CPU 的应用，并随附为 `runner/cua/DSH Computer Use.app`。Electron 签名排除该辅助应用，签名后再次校验其文件未变。Runner 通过 `DSH_BUNDLED_CUA_HELPER` 接收可执行文件路径，启用自动电脑操作后，内置的 macOS 提供方会使用该路径。安装版用户不需要 Swift 编译器或开发者签名配置。
 
 Computer Use 要求 macOS 14 或更高版本及 PTC 会话。在插件页启用后，通过其权限页为 `DSH Computer Use.app` 授予辅助功能和屏幕录制权限。这些权限由用户决定。语音输入使用 WeWork 的麦克风权限，macOS 外壳声明了用途并带有 audio-input 权限，模型在首次使用时准备。GitHub、Codex 和 Claude Code 集成仍需相应宿主工具及认证。
 

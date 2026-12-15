@@ -9,7 +9,7 @@ kind: "package-group"
 
 ## 概述
 
-harness 由 `packages/` 下按能力分组的 npm 包组装而成。每个分组的 README 列出组内的包及其职责。Harness 包名采用 `@deepseek-ai/dsh-*` 格式。
+各分组 README 按能力列出 npm 包及其职责。包名采用 `@deepseek-ai/dsh-*` 格式。
 
 ## 目录
 
@@ -36,7 +36,7 @@ harness 由 `packages/` 下按能力分组的 npm 包组装而成。每个分组
 | [`feedback/`](feedback/README.zh.md) | 人类反馈的采集与命令 |
 | [`account/`](account/README.zh.md) | Team Edition 身份：组织、成员账户与登录状态 |
 | [`access/`](access/README.zh.md) | Team Edition 治理：权限目录、角色、授权、受治理资源与审计 |
-| [`team/`](team/README.zh.md) | 团队版控制平面绑定、Runner 账号托管和浏览器本地地址 |
+| [`team/`](team/README.zh.md) | 团队版控制平面绑定、Runner 账号托管、本地浏览器地址、共享任务板和任务工具 |
 | [`telemetry/`](telemetry/README.zh.md) | 共享 Cordis OTel 上报通道 |
 | [`identity/`](identity/README.zh.md) | 共享匿名身份 |
 | [`llm/`](llm/README.zh.md) | LLM（大语言模型）能力系列：抽象服务 + 提供方适配器 |
@@ -45,7 +45,7 @@ harness 由 `packages/` 下按能力分组的 npm 包组装而成。每个分组
 | [`shell/`](shell/README.zh.md) | Bash 能力系列：执行器 seam、本地实现、面向模型的工具 |
 | [`terminal/`](terminal/README.zh.md) | 持久 PTY 服务：限定所有者范围的会话与本地 shell 后端 |
 | [`ptc-runtime/`](ptc-runtime/README.zh.md) | PTC 执行能力族：Service Definition + 沙箱 Node 提供方 + PTC mode Consumer |
-| [`computer-use/`](computer-use/README.zh.md) | 按名称独占注册桌面提供方 |
+| [`computer-use/`](computer-use/README.zh.md) | macOS 和 Windows 原生电脑操作、窗口预览及独立 MCP 服务 |
 | [`browser-use/`](browser-use/README.zh.md) | 按名称独占注册浏览器提供方 |
 | [`sandbox/`](sandbox/README.zh.md) | 进程限制 seam；bwrap、Landlock、Seatbelt 后端 |
 | [`deliverables/`](deliverables/README.zh.md) | 轮次交付物：显式文件交付与记录的工作区改动 |
@@ -56,7 +56,6 @@ harness 由 `packages/` 下按能力分组的 npm 包组装而成。每个分组
 | [`compaction/`](compaction/README.zh.md) | 压缩（compaction）能力系列：Service Definition + 基础提供方 + 命令 Consumer |
 | [`context/`](context/README.zh.md) | 模型可见请求上下文：workspace 指令、时间上下文、引用 |
 | [`subagent/`](subagent/README.zh.md) | subagent 能力系列：提供方注册表约定和面向模型的委托工具 |
-| [`team/`](team/README.zh.md) | Team 协调：共享任务板与面向模型的任务工具 |
 | [`jobs/`](jobs/README.zh.md) | 通用后台任务运行时和面向模型的作业控制工具 |
 | [`experimental/`](experimental/README.zh.md) | 仍在评估中的能力；[状态与支持策略](experimental/README.zh.md#status) |
 | [`workflow/`](workflow/README.zh.md) | 工作流 seam、PTC 进程引擎、面向模型的 `workflow` 工具 |
@@ -86,7 +85,7 @@ harness 由 `packages/` 下按能力分组的 npm 包组装而成。每个分组
 | [`acp/`](acp/README.zh.md) | 仅面向自动化的 ACP（Agent Client Protocol）服务器 |
 | [`interaction/`](interaction/README.zh.md) | 人机协作平面：批准／交互 seam、权限预设、命令、询问用户的工具 |
 | [`boot/`](boot/README.zh.md) | 共享的 app bin 启动粘合层 |
-| [`shared-texture/`](shared-texture/README.zh.md) | 抽象的 Host 共享纹理服务、Client 桥接插件及渲染器桥接类型 |
+| [`shared-texture/`](shared-texture/README.zh.md) | GPU 纹理共享及向 Desktop 转发原生画面 |
 | [`host/`](host/README.zh.md) | Web GUI 宿主服务、目录选择、应用启动、插件清单和产品遥测 |
 | [`client/`](client/README.zh.md) | web GUI 浏览器半侧：shell、协议层、对象服务、slot、`ui-*` 插件 |
 | [`test-support/`](test-support/README.zh.md) | 测试基础设施（testkit、回放、Loader 冒烟测试） |
@@ -104,9 +103,9 @@ harness 由 `packages/` 下按能力分组的 npm 包组装而成。每个分组
 <a id="dependencies"></a>
 ## 依赖
 
-依赖图由工具生成：[docs/module-graph.md](../docs/module-graph.zh.md)（`pnpm run gen-module-graph`，CI 中有新鲜度门禁）。
+可按需运行 `pnpm run gen-module-graph` 生成 peer 依赖关系图（传入 `--out <path>` 可写入文件）。
 
-**扩展插件依赖 Service Definition，绝不依赖具体提供方。** `dsh-agent-loop` 可替换；UI、钩子和工具插件使用 `dsh-agent`。组合包可以依赖主干插件。能力在需要独立演进时分离 Service Definition／Service Provider／Consumer 角色；详见[能力 seam](../.agents/notes/implemented/architecture/2026-06-13-capability-seams.zh.md)。
+**扩展插件依赖 Service Definition，绝不依赖具体提供方。** `dsh-agent-loop` 可替换；UI、钩子和工具插件使用 `dsh-agent`。组合包可以依赖主干插件。能力在需要独立演进时分离 Service Definition／Service Provider／Consumer 角色；详见[能力 seam](../docs/glossary.zh.md#capability-seam)。
 
 -----
 

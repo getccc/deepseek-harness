@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/bi.md
 /bi-analysis:
-  en: 299cebe35438b91f
-  zh: d713eb57a81cf0a8
+  en: e905c1b94b46bffd
+  zh: 22c22f40c3b7b8d3
 /bi-analysis/naming-a-project:
   en: 10c3e3de9138cc35
   zh: 901d4747962bdd4c

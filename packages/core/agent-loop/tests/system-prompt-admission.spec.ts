@@ -628,7 +628,10 @@ describe('prepared-route prompt admission', () => {
     await send(h.agent, 'reject the changed effort')
     expect(adapter.requests).toEqual([])
     const events = h.agent.session.snapshotEvents()
-    expect(events.filter(event => ['request/header', 'user/message', 'system/message'].includes(event.type))).toEqual([])
+    expect(events.filter(event => ['request/header', 'user/message', 'system/message'].includes(event.type))).toMatchObject([
+      { type: 'system/message', data: { message: { content: [] } } },
+      { type: 'user/message', data: { content: [{ type: 'text', text: 'reject the changed effort' }] } },
+    ])
     expect(events.at(-1)).toMatchObject({
       type: 'turn/end', data: { reason: { kind: 'error', error: {
         message: `agent "admission": agent/request proposed reasoning effort "${proposed ?? 'adapter default'}" after step preparation fixed "${selected ?? 'adapter default'}"; use agent.model.select() before step preparation`,

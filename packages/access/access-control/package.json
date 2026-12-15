@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-access-control",
   "description": "Access-control Service Definition and the code-seeded permission catalog: default-deny authorization over roles, grants, and governed resources",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },

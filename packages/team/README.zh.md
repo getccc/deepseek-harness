@@ -27,6 +27,8 @@ Team 包将本地 Runner 和独立部署的云端对话服务接入组织资源�
 | 包 | 所在侧 | 作用 | ctx key |
 |---|---|---|---|
 | [`team-control-plane-http/`](team-control-plane-http/README.zh.md) | Control Plane | 面向 Runner 的账户认证与设备凭据端点 | — |
+| [`agent-team/`](agent-team/README.zh.md) | Host | 通过共享任务板协调子代理 | `ctx.agentTeams` |
+| [`tool-agent-team/`](tool-agent-team/README.zh.md) | Host | 为智能体注册任务板工具 | — |
 | [`team-account-client/`](team-account-client/README.zh.md) | Runner | 设备密钥、凭据，以及对 Control Plane 的调用 | `ctx.teamAccountClient` |
 | [`team-local-login/`](team-local-login/README.zh.md) | Runner | 默认本地成员登录、入口与退出 | — |
 | [`team-desktop-update/`](team-desktop-update/README.zh.md) | Runner | 桌面外壳更新桥之上的侧边栏更新控件 | — |

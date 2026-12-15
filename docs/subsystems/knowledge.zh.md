@@ -2,7 +2,7 @@
 
 [English](knowledge.md) | 中文
 
-私有知识接缝——一个横跨**四个操作**（目录、文档列表、文档内容与检索）、位于同一个 `ctx.knowledge` 服务上的[能力接缝](../../.agents/notes/implemented/architecture/2026-06-13-capability-seams.zh.md)。Service Definition 是 [dsh-knowledge](../../packages/knowledge/knowledge)；它的 Team 提供方和面向模型的工具随 [Control Plane 知识能力](../../.agents/notes/proposed/feature/2026-09-01-team-private-knowledge-control-plane.zh.md)一起到来。知识是**一个可选能力**，不属于 agent-loop 主干，因此它的词汇在这里，而不在 [core.zh.md](core.zh.md)。
+私有知识接缝——一个横跨**四个操作**（目录、文档列表、文档内容与检索）、位于同一个 `ctx.knowledge` 服务上的[能力接缝](../glossary.zh.md#capability-seam)。Service Definition 是 [dsh-knowledge](../../packages/knowledge/knowledge)；它的 Team 提供方和面向模型的工具随 [Control Plane 知识能力](../../.agents/notes/proposed/feature/2026-09-01-team-private-knowledge-control-plane.zh.md)一起到来。知识是**一个可选能力**，不属于 agent-loop 主干，因此它的词汇在这里，而不在 [core.zh.md](core.zh.md)。
 
 接缝命名产品操作，绝不命名上游操作。持有 `ctx.knowledge` 的 Runner 无法指名地址、租户、凭据或上游文档 id，因为没有任何操作为它们留下位置。正是这一点，使受治理的部署能够把每一个知识判定——哪位成员、哪台设备、哪些知识库、此时此刻——放在成员自己的进程绕不过去的服务背后。
 

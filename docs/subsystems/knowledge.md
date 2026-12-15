@@ -2,7 +2,7 @@
 
 English | [中文](knowledge.zh.md)
 
-The private-knowledge seam — a [capability seam](../../.agents/notes/implemented/architecture/2026-06-13-capability-seams.md) spanning **four operations** (directory, document listing, document content, and search) on one `ctx.knowledge` service. The Service Definition is [dsh-knowledge](../../packages/knowledge/knowledge); its Team providers and the model-facing tool arrive with the [Control Plane knowledge capability](../../.agents/notes/proposed/feature/2026-09-01-team-private-knowledge-control-plane.md). Knowledge is **one optional capability**, not part of the agent-loop spine, so its vocabulary lives here rather than in [core.md](core.md).
+The private-knowledge seam — a [capability seam](../glossary.md#capability-seam) spanning **four operations** (directory, document listing, document content, and search) on one `ctx.knowledge` service. The Service Definition is [dsh-knowledge](../../packages/knowledge/knowledge); its Team providers and the model-facing tool arrive with the [Control Plane knowledge capability](../../.agents/notes/proposed/feature/2026-09-01-team-private-knowledge-control-plane.md). Knowledge is **one optional capability**, not part of the agent-loop spine, so its vocabulary lives here rather than in [core.md](core.md).
 
 The seam names product operations, never upstream ones. A Runner holding `ctx.knowledge` cannot name an address, a tenant, a credential, or an upstream document id, because no operation has a place for one. That is what lets a governed deployment put every knowledge decision — which member, which device, which knowledge bases, right now — behind a service the member's own process cannot bypass.
 
