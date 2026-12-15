@@ -9,8 +9,8 @@
   en: b7174eab3476579d
   zh: 5ddab967320e3cff
 /dsh-cli-help/contents:
-  en: 3b557217bffa541d
-  zh: 8c39cda3b7b22fe0
+  en: 14c7bf9f757661c9
+  zh: b64504e9c0711634
 /dsh-cli-help/dsh:
   en: e0695abcf7d8b521
   zh: 712c23b3c8a115ca
@@ -27,8 +27,11 @@
   en: 701f239c5157dedb
   zh: ee11be2932b05ce4
 /dsh-cli-help/dsh-sdk-minimal:
-  en: 8a52cbae88118144
-  zh: ea52bf1cc77284c2
+  en: ee007f3fc95d1813
+  zh: 4e42ef72c9df4c44
+/dsh-cli-help/dsh-sdk-preset:
+  en: ce59cd7a505fb6f4
+  zh: a2971cf3c0387e9f
 /dsh-cli-help/dsh-team:
   en: b557ea6dc9bdcb15
   zh: a3ff8f773165539c

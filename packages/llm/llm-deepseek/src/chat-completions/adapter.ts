@@ -331,6 +331,7 @@ export class ChatCompletionsAdapter extends LlmAdapter {
         countQuantum: connection.imageOffloadCountQuantum,
       }, connection.defaults)
     const extensions = await prepareRequestExtensions(body as Readonly<Record<string, DeepSeekLlmApiJson>>, {
+      hostname: transport.destinationHostname,
       signal,
       ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
       ...options.purpose === undefined ? {} : { purpose: options.purpose },

@@ -7,6 +7,7 @@ import { Readable } from 'node:stream'
 import { Context } from '@deepseek-ai/cordis'
 import LlmRuntime from '@deepseek-ai/dsh-llm'
 import type { FinishReason, LlmProviderInfo } from '@deepseek-ai/dsh-llm'
+import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
 import { CredentialProvider, credentialRef } from '@deepseek-ai/dsh-credentials'
 import type {
   CredentialInfo, CredentialRecord, CredentialRecordEntry, CredentialRecordInfo, CredentialRef, ResolvedCredential,
@@ -21,7 +22,7 @@ const KEY_REF = credentialRef('DEEPSEEK_API_KEY')
 const MEMBER: LlmProviderInfo = { id: 'deepseek-official', name: 'DeepSeek' }
 const BUILT_IN: LlmProviderInfo = { id: 'built-in', name: 'Built-in Models', category: 'built-in' }
 /** Without a Loader entry the settings namespace is the plugin name. */
-const DECLARED = { provider: 'deepseek-official', displayName: 'DeepSeek', settingsNs: 'llm-deepseek-api-key', settingsPath: [] }
+const DECLARED = { provider: 'deepseek-official', displayName: 'DeepSeek API', settingsNs: 'llm-deepseek-api-key', settingsPath: [] }
 const COMPANY_MODEL: TransportModel = { id: 'company-v4', name: 'Company V4', inputModalities: ['text'] }
 const CONFIGURED: CredentialInfo = { configured: true, source: 'memory', writable: true }
 const UNCONFIGURED: CredentialInfo = { configured: false, writable: true }
@@ -97,6 +98,7 @@ interface TransportScript {
 
 /** A mounted transport listing a scripted catalog and answering every request with one text generation. */
 class ScriptedTransport extends LlmHttpTransport {
+  readonly destinationHostname = 'company.example.test'
   readonly requests: TransportRequest[] = []
 
   constructor(ctx: Context, private readonly script: TransportScript) {
@@ -129,6 +131,7 @@ async function runtime(): Promise<Context> {
   const ctx = new Context()
   contexts.push(ctx)
   await ctx.plugin(LlmRuntime)
+  await ctx.plugin(DeepSeekAuth)
   return ctx
 }
 

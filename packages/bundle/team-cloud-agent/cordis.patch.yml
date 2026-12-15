@@ -51,7 +51,7 @@
       inject: [teamCloudStartup]
 
     - id: session
-      name: '@deepseek-ai/dsh-session'
+      name: '@deepseek-ai/dsh-session-store'
       inject: [teamCloudStartup]
 
     - id: sessions
@@ -59,6 +59,10 @@
       inject: [teamCloudStartup]
       config:
         root: !!js dshHomePath('cloud', 'sessions')
+
+    - id: session-data-persisted
+      name: '@deepseek-ai/dsh-session-data-persisted'
+      inject: [teamCloudStartup]
 
     - id: projection
       name: '@deepseek-ai/dsh-session-projection'
@@ -146,8 +150,6 @@
     - id: agent-loop
       name: '@deepseek-ai/dsh-agent-loop'
       inject: [teamCloudStartup]
-      config:
-        agents: []
 
     - id: cloud-presets
       name: '@deepseek-ai/dsh-agent-preset-registry'
@@ -206,8 +208,6 @@
     - id: session-controller
       name: '@deepseek-ai/dsh-api-session-controller'
       inject: [teamCloudStartup]
-      config:
-        nativeOpen: false
 
     - id: cloud-listener
       name: cordis:group

@@ -63,7 +63,7 @@ async function mount(config: Partial<login.Config>): Promise<void> {
   })
   ctx.provide('browserSession', {
     isAuthenticated: () => authenticated,
-    issueSession: (_req: unknown, res: ServerResponse, destination: string) => {
+    issueSession: async (_req: unknown, res: ServerResponse, destination: string) => {
       res.writeHead(200, { 'set-cookie': 'runner=session', 'content-type': 'text/html' })
       res.end(`<a href="${destination}">Continue</a>`)
       return true

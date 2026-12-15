@@ -137,7 +137,7 @@ export function apply(ctx: Context, config: Config): void {
       }
       // Bound but locked: the computer is already this member's, so the session
       // is re-issued without another pairing code.
-      ctx.browserSession.issueSession(req, res, destination)
+      await ctx.browserSession.issueSession(req, res, destination)
     },
   }
 
@@ -180,7 +180,7 @@ export function apply(ctx: Context, config: Config): void {
       // withholds a SameSite=Strict cookie from every request in a cross-site
       // navigation chain. The session issuer answers 200 with a page that
       // navigates itself, which is same-site and therefore carries the cookie.
-      ctx.browserSession.issueSession(req, res, destination)
+      await ctx.browserSession.issueSession(req, res, destination)
     },
   }
 

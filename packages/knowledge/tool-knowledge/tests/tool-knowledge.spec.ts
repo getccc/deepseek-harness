@@ -12,6 +12,7 @@ import * as NativeExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { createScope, type ScopeKey } from '@deepseek-ai/dsh-scope'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt, { type SystemPrompt as SystemPromptRegistry } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime, { type ToolResult } from '@deepseek-ai/dsh-tools'
@@ -79,6 +80,7 @@ async function mountTool(
   config: ToolKnowledge.Config = {},
 ): Promise<Mounted> {
   const ctx = new Context()
+  await ctx.plugin(PersistedSessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -110,7 +112,7 @@ async function mountTool(
   const scoped = await new Promise<ReturnType<typeof createScope>>((resolve) => {
     ctx.inject(['tools'], (inner) => { resolve(createScope(inner, key)) })
   })
-  const agent = { session: { id: 'session-1', events, snapshotEvents: () => events }, ctx: scoped.ctx }
+  const agent = { session: { id: 'session-1', events, snapshotEvents: () => events, readonlyView() { return this } }, ctx: scoped.ctx }
   state.agentCtx = scoped.ctx
   state.agent = agent
   state.events = events

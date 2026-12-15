@@ -86,6 +86,7 @@ type Answer = (request: TransportRequest) => Promise<TransportResponse>
 
 /** A mounted transport whose catalog and answers a test scripts; it records every carried request. */
 class ScriptedTransport extends LlmHttpTransport {
+  readonly destinationHostname = 'company.example.test'
   readonly requests: TransportRequest[] = []
   listings = 0
 
@@ -206,6 +207,7 @@ describe('ChatCompletionsAdapter on the built-in route', () => {
     })))
 
     expect(prepare).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      hostname: 'company.example.test',
       purpose: 'session-title',
       sessionId: 'session-1',
       signal: expect.any(AbortSignal) as AbortSignal,
