@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/team-gmo-plugin/guide.md
+/:
+  en: 2351b4be23fd48dc
+  zh: f4908a60ff68d63f
+/enable-gmo-supply-chain-in-wework:
+  en: f9db4c7454a9eab9
+  zh: 3f8adf41d3179dc1
+/enable-gmo-supply-chain-in-wework/change:
+  en: 91be36d09ea8549e
+  zh: 9560a4902b6ef3a0
+/enable-gmo-supply-chain-in-wework/migration:
+  en: 74314e993af080b6
+  zh: 52978a7e600a7fc3

@@ -45,12 +45,9 @@
     "@deepseek-ai/cordis-plugin-loader": "workspace:~"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-api-bi-controller": "workspace:*",
     "@deepseek-ai/dsh-api-gmo-controller": "workspace:*",
     "@deepseek-ai/dsh-api-knowledge-controller": "workspace:*",
     "@deepseek-ai/dsh-api-office-controller": "workspace:*",
-    "@deepseek-ai/dsh-bi-team": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-bi": "workspace:*",
     "@deepseek-ai/dsh-client-ui-gmo": "workspace:*",
     "@deepseek-ai/dsh-client-ui-knowledge": "workspace:*",
     "@deepseek-ai/dsh-client-ui-knowledge-panels": "workspace:*",
@@ -63,7 +60,6 @@
     "@deepseek-ai/dsh-team-desktop-update": "workspace:*",
     "@deepseek-ai/dsh-team-local-login": "workspace:*",
     "@deepseek-ai/dsh-team-update-source": "workspace:*",
-    "@deepseek-ai/dsh-tool-bi": "workspace:*",
     "@deepseek-ai/dsh-tool-gmo": "workspace:*",
     "@deepseek-ai/dsh-tool-knowledge": "workspace:*",
     "@deepseek-ai/dsh-tool-office": "workspace:*",

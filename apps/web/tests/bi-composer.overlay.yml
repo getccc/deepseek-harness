@@ -1,6 +1,4 @@
-# Local look-at-it composition: the Team BI rows over the scaffold's stable
-# base, with the Control Plane provider left out — the test process mounts a
-# fixture `ctx.bi` instead.
+# This fixture explicitly mounts the optional BI plugins over a test `ctx.bi`.
 - insert:
     - id: tool-bi
       name: '@deepseek-ai/dsh-tool-bi'

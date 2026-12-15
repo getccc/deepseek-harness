@@ -35,6 +35,10 @@ dsh --profile team
 
 该 profile 依次组合 `dsh-base`、`dsh-web-app` 与本层，并打开 `http://127.0.0.1:3090/team/open`。未解锁的浏览器会看到本地账户表单，绝不会被送到 Control Plane 管理端源。
 
+在 WeWork 中，成员通过「插件空间」的 `@wework/webi-charts` 连接器查询 WebI。Team 默认配置将 BI 项目选择和图表查询交给单独安装的插件。
+
+从**插件空间 → 发现**安装 **GMO供应链**（`@wework/gmo-supply-chain`）后，成员可以在工作任务中选择已授权的分类。Team 随附的四个 GMO 模块默认停用。插件统一启用这些模块并设置查询上限，部署配置提供 Control Plane 地址和受信任的 CA 证书。
+
 打包载体可同时提供 `DSH_TEAM_PTC_NODE` 和 `DSH_TEAM_PTC_BOOTSTRAP`，指定真实 Node 可执行文件和自包含的 PTC 进程文件。`ptc-runtime` 行将其作为经过验证的 `launch` 配置，用户 profile 中的修改仍然优先，包括持久化执行设置。两项变量都未设置时，Node 提供方选择正常的本地启动方式。只提供其中一项会导致配置验证失败。
 
 ### 与 `dsh web` 并行运行

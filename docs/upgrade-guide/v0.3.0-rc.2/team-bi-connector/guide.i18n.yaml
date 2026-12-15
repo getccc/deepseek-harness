@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/team-bi-connector/guide.md
+/:
+  en: 12daddb196af3a2c
+  zh: 31e516678cd20f37
+/use-the-webi-connector-in-wework:
+  en: b8ca823ab2824a90
+  zh: cccd2586067b0be1
+/use-the-webi-connector-in-wework/change:
+  en: 94f98e54bcb1dd9a
+  zh: 7bcc1ecad58e7d38
+/use-the-webi-connector-in-wework/migration:
+  en: b2d94ee0c8c65e26
+  zh: 570c31ec3780a285

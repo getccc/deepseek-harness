@@ -72,8 +72,6 @@ function registerUi(ctx: ClientContext): void {
   ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
     name: 'conversation.input.left',
     id: NS,
-    // After the BI chip at 120: GMO supply-chain analysis is the next choice a
-    // Team deployment adds to the work composer, to the right of BI分析.
     order: 130,
     locale: NS,
     inject: (sessionId: SessionId): GmoSelectInjected => ({

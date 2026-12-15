@@ -85,7 +85,7 @@ describe('what the plugin installs', () => {
     expect(() => { nodeApply() }).not.toThrow()
   })
 
-  it('mounts the gmo namespace and seats the control after the BI chip, and gives both back', async () => {
+  it('mounts the gmo namespace and registers the composer control, and gives both back', async () => {
     const b = await bench()
     expect(b.mounts()).toBe(1)
     const seat = b.slots.entries('conversation.input.left')[0]!

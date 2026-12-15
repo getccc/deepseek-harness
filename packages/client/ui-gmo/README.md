@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-client-ui-gmo` is the work composer's GMO supply-chain control, seated to the right of the BI chip: a single-select over the categories the member may analyze, recording the choice as a `gmo/scope` event through the Team-only `gmo` Remote and reading the projection of that same event. Nothing about the choice is kept in the browser, so a second browser, a reload, and the model all see the same category. The plugin carries no Host behavior; mounting it is what puts its browser half in the boot graph.
+`dsh-client-ui-gmo` is the work composer's GMO supply-chain control. It lets members select one authorized category and records the choice as a `gmo/scope` event through the Team-only `gmo` Remote. It reads the projection of that same event. Nothing about the choice is kept in the browser, so a second browser, a reload, and the model all see the same category. The plugin carries no Host behavior; mounting it is what puts its browser half in the boot graph.
 
 ## Table of Contents
 

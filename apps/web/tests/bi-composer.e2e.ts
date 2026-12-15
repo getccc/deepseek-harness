@@ -18,7 +18,8 @@ import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts
 import { connectFreshWorkspaceZh, saveFailureShot } from './support.ts'
 
 const OVERLAY = fileURLToPath(new URL('./bi-composer.overlay.yml', import.meta.url))
-const ANCHORS = [fileURLToPath(new URL('../../../packages/bundle/team/package.json', import.meta.url))]
+const ANCHORS = ['bi/tool-bi', 'api/bi-controller', 'client/ui-bi']
+  .map(dir => fileURLToPath(new URL(`../../../packages/${dir}/package.json`, import.meta.url)))
 
 const DEMO = BiProjectRef('webi:prod:690c0727-1af5-4b7a-8465-ebd2845f2266')
 const SALES = BiProjectRef('webi:prod:08f25606-8876-49cc-b509-70e84828db08')

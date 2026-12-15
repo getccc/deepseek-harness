@@ -139,7 +139,6 @@ export function deploymentPatch(deployment: DesktopDeployment): string {
     { id: 'team-update-source', config: address },
     { id: 'llm-http-transport', config: address },
     { id: 'knowledge', config: address },
-    { id: 'bi', config: address },
     { id: 'gmo', config: address },
     { id: 'web-search-team', config: address },
     { id: 'plugin-manager', config: { registry: new URL('/npm/', deployment.controlPlaneUrl).href, fallbackRegistries: [] } },

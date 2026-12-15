@@ -4346,9 +4346,6 @@ importers:
 
   packages/bundle/team:
     dependencies:
-      '@deepseek-ai/dsh-api-bi-controller':
-        specifier: workspace:*
-        version: link:../../api/bi-controller
       '@deepseek-ai/dsh-api-gmo-controller':
         specifier: workspace:*
         version: link:../../api/gmo-controller
@@ -4358,12 +4355,6 @@ importers:
       '@deepseek-ai/dsh-api-office-controller':
         specifier: workspace:*
         version: link:../../api/office-controller
-      '@deepseek-ai/dsh-bi-team':
-        specifier: workspace:*
-        version: link:../../bi/bi-team
-      '@deepseek-ai/dsh-client-ui-bi':
-        specifier: workspace:*
-        version: link:../../client/ui-bi
       '@deepseek-ai/dsh-client-ui-gmo':
         specifier: workspace:*
         version: link:../../client/ui-gmo
@@ -4400,9 +4391,6 @@ importers:
       '@deepseek-ai/dsh-team-update-source':
         specifier: workspace:*
         version: link:../../team/team-update-source
-      '@deepseek-ai/dsh-tool-bi':
-        specifier: workspace:*
-        version: link:../../bi/tool-bi
       '@deepseek-ai/dsh-tool-gmo':
         specifier: workspace:*
         version: link:../../gmo/tool-gmo
