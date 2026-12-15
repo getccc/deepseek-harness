@@ -39,7 +39,9 @@ class FixtureKnowledge extends Knowledge {
   }
 
   folders(ref: KnowledgeRef): Promise<readonly string[]> {
-    return Promise.resolve(ref === LINGANG ? ['运维资料', '运维资料/应急预案', '设备管理', '归档'] : ['生产规范'])
+    return Promise.resolve(ref === LINGANG
+      ? ['运维资料', '运维资料/应急预案', '设备管理', '归档']
+      : ['生产规范', ...Array.from({ length: 124 }, (_, index) => `归档资料${index + 1}`)])
   }
 
   documents(request: KnowledgeDocumentsRequest): Promise<KnowledgeDocumentPage> {
@@ -316,6 +318,24 @@ describe('web e2e: knowledge panels', () => {
     await word.getByRole('img', { name: 'PDF 第 1 页', exact: true }).waitFor({ timeout: 30_000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     await word.getByText('Office preview ready').waitFor()
+    // Long folder lists must scroll inside the directory after the preview collapses.
+    for (const width of [390, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 820 })
+      await pane.getByRole('button', { name: '收起预览' }).click()
+      const restore = region.getByRole('button', { name: /展开预览/u })
+      await restore.waitFor()
+      const list = folders.getByRole('list')
+      expect(await list.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true)
+      for (const item of [restore, directory, folders, table.getByRole('button', { name: '产线交接规范' }), pager]) {
+        const box = (await item.boundingBox())!
+        expect(box.height).toBeGreaterThan(0)
+        expect(box.y).toBeGreaterThanOrEqual(0)
+        expect(box.y + box.height).toBeLessThanOrEqual(820)
+      }
+      await restore.click()
+      await word.getByRole('img', { name: 'PDF 第 1 页', exact: true }).waitFor()
+    }
+    await page.setViewportSize({ width: 390, height: 844 })
     const downloading = page.waitForEvent('download')
     await word.getByRole('button', { name: '下载原文件' }).click()
     const download = await downloading
