@@ -1,5 +1,5 @@
 ---
-description: "选择本次对话应生成哪种办公交付物的编辑器芯片：Word、Excel、PowerPoint 或图表。"
+description: "在工作任务输入框上方选择 Word、Excel、PPT 或可视化。"
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-client-ui-office` 是成员用来指定一次对话应生成哪种办公文档的编辑器芯片。它是单选——Word、Excel、PowerPoint 或图表，每行各带自己的图标——再次点击已选类型即清除。芯片从 `office` 投影读取已选类型，并通过仅限 Team 的 `office` Remote 记录一次点击，因此重载或第二个浏览器显示相同选择，而模型通过 `dsh-tool-office` 拥有的提示词分节读取它。
+`dsh-client-ui-office` 在新任务的工作区选择器上方显示「创作文档」「制作PPT」「输出Excel」「可视化数据」四个按钮。进入已有工作会话后，按钮位于输入框上方。点击一个按钮即可指定本次会话的输出格式。点击另一个按钮可切换格式，再次点击已选按钮可取消选择。按钮从 `office` 投影读取当前选择，刷新页面或在其他浏览器中打开同一会话时，选中状态保持一致。
 
 ## 目录
 
@@ -23,18 +23,18 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-在 Team 浏览器组合中挂载；它在编辑器左区安置一个控件，并挂载它调用的 `office` Remote 命名空间。它无需配置。Host 不折叠任何办公选择的构建不渲染任何内容，聊天 Session（经标准套件的 `useSessions` 读取 `kind`）同样不渲染，因为其无工具的 preset 不生成文档。编辑器控件行窄于 460px 时芯片只显示图标，与权限控件一致；它的无障碍名称仍说明已选类型。
+在 Team 中随 `office` Remote 挂载此插件。插件将格式按钮注册到 `conversation.input.shortcuts`，无需额外配置。普通对话和未提供办公格式投影的 Host 不显示这组按钮。空间不足时按钮会换行。保存失败时保留原有选择，用户可再次点击重试。
 
 -----
 
 <a id="model-experience"></a>
 ## Model Experience
 
-间接地，通过芯片记录的 `office/kind` 事件：`dsh-tool-office` 把该事件变成命名文档类型的提示词分节。此包中没有文本进入请求。
+`office` Remote 将选择记录为 `office/kind` 事件。`dsh-tool-office` 根据该事件在提示词中告诉模型应生成哪种格式。
 
 #### KV Cache effect
 
-每次选择都会改变 `dsh-tool-office` 拥有的 `office:kind` 系统提示词分节，因此下一次请求的前缀从该分节起不同；在点击某个类型之前，打开芯片不产生任何代价。
+切换选择会改变系统提示词中的 `office:kind` 段落，下一次请求的前缀从该段落起发生变化。
 
 ## 已知限制与后续工作
 
@@ -49,8 +49,8 @@ kind: "package-reference"
 <details>
 <summary>面向维护者的工作背景——点击展开</summary>
 
-芯片从一个本地常量列出四种类型，而非导入词汇的 `OFFICE_KINDS`，因为客户端 bundle 不得跨插件导入运行时值；类型仍来自 `@deepseek-ai/dsh-office`。
+按钮在本地列出四种格式，并从 `@deepseek-ai/dsh-office` 导入 `OfficeKind` 类型。客户端插件不能从其他功能插件导入运行时值。
 
 </details>
 
-**运行时不变量：**不发布伴随文件：一个 composer 座位，其释放由 HMR 安全测试证明；它通过 Host 读取 Session 的办公文档选择，不发出 cordis 事件，也不拥有跨插件可变状态。
+**运行时不变量：** Host 保存选择。卸载插件时，按钮和 Remote 注册一并移除，会话记录保持不变。

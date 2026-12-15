@@ -1,6 +1,6 @@
 /**
  * The browser half on a real cordis Context with fake Remote and slot faces:
- * the plugin mounts the Team-only `office` namespace, seats the composer chip,
+ * the plugin mounts the Team-only `office` namespace, seats the format buttons above the composer,
  * records a chosen kind, and gives both back on teardown (HMR safety).
  */
 import { Context } from '@deepseek-ai/cordis'
@@ -44,7 +44,7 @@ async function bench(refuse?: string) {
   const slots = ctx.get('slots') as SlotRegistry
   slots.register({
     name: 'root',
-    children: { 'conversation.input.left': { kind: 'list', scope: 'session' } },
+    children: { 'conversation.input.shortcuts': { kind: 'list', scope: 'session' } },
   } as never, () => null)
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('zh')
@@ -58,7 +58,7 @@ async function bench(refuse?: string) {
 
 /** The control's injected face for one Session. */
 function face(b: Awaited<ReturnType<typeof bench>>): OfficeSelectInjected {
-  const seat = b.slots.entries('conversation.input.left')[0]!
+  const seat = b.slots.entries('conversation.input.shortcuts')[0]!
   return (seat.inject as unknown as (id: SessionId) => OfficeSelectInjected)(SID)
 }
 
@@ -71,15 +71,15 @@ describe('what the plugin installs', () => {
     expect(() => { nodeApply() }).not.toThrow()
   })
 
-  it('mounts the office namespace and seats the composer chip, and gives both back', async () => {
+  it('mounts the office namespace and seats the format buttons above the composer, and gives both back', async () => {
     const b = await bench()
     expect(b.mounts()).toBe(1)
-    const seat = b.slots.entries('conversation.input.left')[0]!
-    expect(seat).toMatchObject({ locale: 'office', options: { id: 'office', order: 110 } })
+    const seat = b.slots.entries('conversation.input.shortcuts')[0]!
+    expect(seat).toMatchObject({ locale: 'office', options: { id: 'office', order: 0 } })
     expect(seat.component).toBe(OfficeSelect)
     await b.fiber.dispose()
     expect(b.mounts()).toBe(0)
-    expect(b.slots.entries('conversation.input.left')).toHaveLength(0)
+    expect(b.slots.entries('conversation.input.shortcuts')).toHaveLength(0)
   })
 
 })

@@ -203,6 +203,7 @@ export function ConversationContent(props: ConversationContentProps) {
   const composerBar = (
     <div className={clsx(css.composerStack, hero && css.composerHero, hero && chat && css.composerHeroChat)}>
       {hero && <HeroShell t={t} renderSlot={renderSlot} headline={props.headline} />}
+      {zone !== undefined && !chat && renderSlot('conversation.input.shortcuts', {})}
       {hero && heroWorkspaceRow}
       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
       {inputBar}

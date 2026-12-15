@@ -1,8 +1,7 @@
 /**
- * Office deliverable plugin, browser half — the composer chip choosing which
- * office document this conversation should produce.
+ * Office deliverable plugin, browser half — the buttons for choosing an office format.
  *
- * The chip sits over one Host fold: it writes an `office/kind` event through
+ * The control sits over one Host fold: it writes an `office/kind` event through
  * the Team-only `office` Remote, and reads the projection of that same event.
  * Nothing about the choice is kept here, so a second browser, a reload, and
  * the model all see the same choice.
@@ -19,7 +18,7 @@ import type { OfficeKind } from '@deepseek-ai/dsh-office'
 // Type-only: the assembled Client Remote face this plugin extends.
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-api-office-controller/remote'
-// Type-only: pulls the ui-conversation SlotMap merge (the composer left zone).
+// Type-only: pulls the ui-conversation SlotMap merge (the shortcuts above the composer).
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@deepseek-ai/dsh-client-locale/client'
@@ -32,7 +31,7 @@ export type { OfficeKey } from './locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
-    /** The composer office-deliverable chip's copy. */
+    /** Labels and save errors for office format buttons. */
     office: OfficeKey
   }
 }
@@ -40,12 +39,11 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 /** Dictionary namespace owned by this plugin. */
 const NS = 'office'
 
-/** Required services: the chip's slot registry, locale, the Remote mount, and the produced-files vocabulary. */
+/** Required services: the control's slot registry, locale and Remote mount. */
 export const inject = ['locale', 'remote', 'slots']
 
 /**
- * Client plugin body: mount the office Remote namespace, teach the
- * produced-files row the office export, then register the composer chip.
+ * Client plugin body: mount the office Remote and register the format buttons.
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
@@ -53,16 +51,14 @@ export function apply(ctx: ClientContext): void {
   ctx.inject(['locale', 'remote.office', 'slots'], registerUi)
 }
 
-/** Register the composer chip over a live `office` namespace. */
+/** Register the composer buttons over a live `office` namespace. */
 function registerUi(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-office: dictionaries')
 
-  ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
-    name: 'conversation.input.left',
+  ctx.slots.inject('conversation.input.shortcuts', () => ctx.slots.register({
+    name: 'conversation.input.shortcuts',
     id: NS,
-    // After the shipped composer controls and the knowledge chip; office is
-    // another choice a deployment adds.
-    order: 110,
+    order: 0,
     locale: NS,
     inject: (sessionId: SessionId): OfficeSelectInjected => ({
       apply: async (kind: OfficeKind) => {

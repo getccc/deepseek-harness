@@ -267,6 +267,7 @@ Factory: conversation.content [ConversationContent]
 │  ├─ conversation.composer.dock
 │  ├─ conversation.input.left
 │  └─ conversation.input.right
+├─ conversation.input.shortcuts
 ├─ conversation.input.dock
 │  └─ id=queue [QueueDock]
 │     └─ calls Factory: conversation.user.text

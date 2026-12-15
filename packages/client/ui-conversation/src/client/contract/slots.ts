@@ -300,6 +300,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     'conversation.hero.agentPreset': { kind: 'single'; scope: 'session-maybe'; owner: HeroAgentPresetOwnerProps }
     /** Compact options right-aligned in the New Session row after the workspace and preset controls; rendered only with a Session. */
     'conversation.hero.options': { kind: 'list'; scope: 'session' }
+    /** Quick choices above the workspace row on new tasks and above dock panels on existing tasks. */
+    'conversation.input.shortcuts': { kind: 'list'; scope: 'session' }
     /**
      * Full-width entries above the composer card; fixed overlays must portal to the document body
      * because the docked composer contains them.
@@ -389,6 +391,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
         'conversation.session': { kind: 'single'; scope: 'session' }
         'conversation.composer': { kind: 'chain'; scope: 'session' }
         'conversation.composer.bar': { kind: 'single'; scope: 'session-maybe' }
+        'conversation.input.shortcuts': { kind: 'list'; scope: 'session' }
         'conversation.input.dock': { kind: 'list'; scope: 'session' }
         'conversation.hero.headline': { kind: 'single'; scope: 'root' }
         'conversation.hero.workspace': { kind: 'single'; scope: 'root' }
