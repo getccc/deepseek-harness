@@ -31,6 +31,8 @@ The signed bytes name both the transaction and the code, so a signature captured
 
 Redemption opens a family and mints its first refresh and access token. Refreshing spends one refresh token and mints the next.
 
+The device inventory shows the last `runnerVersion` reported when binding or obtaining new credentials. Refresh requests that omit the version, refused requests and acknowledgements of earlier rotations leave it unchanged. The version is self-reported and carries no authority.
+
 **Presenting a spent refresh token for a different exchange revokes the whole family.** When the device repeats a signed rotation with the same successor digest, the Control Plane confirms that the rotation committed. The acknowledgement carries only the successor's expiry, so a caller needs the successor plaintext and the device key to obtain another access token.
 
 ## Revocation reaches every family

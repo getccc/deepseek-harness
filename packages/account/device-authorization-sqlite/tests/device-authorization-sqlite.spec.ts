@@ -323,6 +323,24 @@ describe('redeeming', () => {
 })
 
 describe('refreshing', () => {
+  it('keeps the last reported Runner version across older clients and retries', async () => {
+    const { credential } = await bind()
+    const next = await auth.refresh({
+      familyId: credential.familyId,
+      refreshToken: credential.refreshToken,
+      deviceSignature: device.signer(refreshSigningInput(credential.familyId, credential.refreshToken)),
+      runnerVersion: '2.5.0',
+    })
+    const request = rotation(next)
+    await auth.rotateRefresh(request)
+    const devices = await auth.listDevices(orgId)
+    expect(devices).toMatchObject([{ id: credential.deviceId, runnerVersion: '2.5.0' }])
+
+    const retry = { ...request, runnerVersion: '2.6.0' }
+    await expect(auth.rotateRefresh(retry)).resolves.toMatchObject({ kind: 'committed' })
+    expect(await auth.listDevices(orgId)).toEqual(devices)
+  })
+
   it('rotates the refresh token and keeps the family', async () => {
     const { credential } = await bind()
     const next = await auth.refresh({
@@ -385,7 +403,9 @@ describe('refreshing', () => {
       familyId: credential.familyId,
       refreshToken: credential.refreshToken,
       deviceSignature: impostor.signer(refreshSigningInput(credential.familyId, credential.refreshToken)),
+      runnerVersion: '2.5.0',
     })).rejects.toBeInstanceOf(CredentialRefusedError)
+    expect(await auth.listDevices(orgId)).toMatchObject([{ runnerVersion: '2.4.1' }])
   })
 
   it('refuses a malformed signature without crashing', async () => {

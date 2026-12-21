@@ -39,6 +39,8 @@ plugins:
 
 `/refresh/rotate` 要求后继令牌的 SHA-256 摘要采用规范的 base64url 编码，并且该摘要和 Refresh Token 一并签名。设备授权的[轮换结果](../../../docs/subsystems/device-authorization.zh.md#refresh-token-families)区分首次提交与提交确认。`/refresh` 服务于使用服务端生成后继令牌的 Runner。
 
+两个刷新接口都接受可选的字符串字段 `runnerVersion`。省略该字段时保留已记录的版本。传入非字符串或空白字符串时，接口返回 HTTP 400。
+
 `/password` 需要 `Authorization: Bearer <访问 Token>`，请求体为 `currentSecret` 与 `newSecret`。Token 说明是哪个账户、哪台设备在请求；当前密码经 `accountAuth.authenticate` 再次校验，说明持有 Runner 的人就是该账户的主人。缺失、过期、已吊销或属于其他组织的 Token 回答 401；当前密码错误回答 403 `current-secret-incorrect`；新旧密码相同回答 400 `secret-unchanged`；不满足部署策略的新密码回答 400 `weak-secret`，并携带 `policy`（`minLength`、`requiredClasses`），让 Runner 用自己的语言陈述规则。成功后，该账户的 Control Plane 浏览器 Session 全部结束，该账户其余所有有效设备被吊销，发起请求的设备保持绑定。每次尝试都以 `member.password.change` 记入审计，允许或拒绝皆记。输错当前密码与登录失败共用同一个锁定计数。
 
 -----

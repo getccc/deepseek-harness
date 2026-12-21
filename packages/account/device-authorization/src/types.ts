@@ -27,6 +27,7 @@ export interface Device {
   readonly publicKey: string
   /** What a person compares between the pairing page and the confirmation page. */
   readonly publicKeyDigest: string
+  /** Last version reported at binding or a successful refresh. */
   readonly runnerVersion: string
   readonly status: DeviceStatus
   readonly createdAt: number
@@ -99,6 +100,8 @@ export interface RedeemRequest {
 export interface RefreshRequest {
   readonly familyId: FamilyId
   readonly refreshToken: string
+  /** Update the device version when issuing new credentials. Omission preserves the previous report. */
+  readonly runnerVersion?: string
   /** Signature over {@link refreshSigningInput}, proving the device still holds its key. */
   readonly deviceSignature: string
 }

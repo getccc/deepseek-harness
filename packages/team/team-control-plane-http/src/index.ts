@@ -195,10 +195,13 @@ function parseRedeem(body: Record<string, unknown>): RedeemRequest {
 
 /** Parse a request to exchange a refresh token. */
 function parseRefresh(body: Record<string, unknown>): RefreshRequest {
+  const runnerVersion = body.runnerVersion === undefined ? undefined : str(body, 'runnerVersion').trim()
+  if (runnerVersion === '') throw new MalformedBodyError('runnerVersion')
   return {
     familyId: FamilyId(str(body, 'familyId')),
     refreshToken: str(body, 'refreshToken'),
     deviceSignature: str(body, 'deviceSignature'),
+    ...(runnerVersion === undefined ? {} : { runnerVersion }),
   }
 }
 

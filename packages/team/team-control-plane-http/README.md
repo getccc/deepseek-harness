@@ -39,6 +39,8 @@ The POST paths under `pathPrefix` are `/start`, `/login`, `/redeem`, `/refresh`,
 
 `/refresh/rotate` requires a SHA-256 successor digest in canonical base64url, signed together with the refresh token. The device-authorization [rotation result](../../../docs/subsystems/device-authorization.md#refresh-token-families) distinguishes first commits from acknowledgements. `/refresh` serves Runners using server-generated successor tokens.
 
+Both refresh endpoints accept an optional `runnerVersion` string. A missing field preserves the recorded version. A non-string or blank value returns HTTP 400.
+
 `/password` takes `Authorization: Bearer <access token>` and a body of `currentSecret` and `newSecret`. The token says which account and device is asking; the current password, checked again through `accountAuth.authenticate`, says the person holding the Runner is that account's holder. A missing, lapsed, revoked, or other-organization token answers 401; a wrong current password answers 403 `current-secret-incorrect`; an unchanged password answers 400 `secret-unchanged`; a password the deployment's policy refuses answers 400 `weak-secret` with `policy` (`minLength`, `requiredClasses`) so the Runner states the rules in its own language. On success the account's Control Plane browser sessions end and every other active device of that account is revoked; the requesting device stays bound. The attempt is audited as `member.password.change`, allowed or denied. Wrong-password attempts count toward the same lock as a failed sign-in.
 
 -----

@@ -50,7 +50,7 @@ plugins:
 
 ### 已消费的行被保留
 
-已消费的 Refresh Token 留在表里，供查询识别重放。Provider 在同一个 SQLite 事务中记录消费状态、插入后继令牌，并为 Runner 预备的轮换记录后继摘要。Schema 3 原地迁移 Schema 2，保留已有凭据。
+已消费的 Refresh Token 留在表里，供查询识别重放。Provider 在同一个 SQLite 事务中记录消费状态、插入后继令牌，并为 Runner 预备的轮换记录后继摘要。同一事务还会更新设备最近出现的时间，并在 Runner 上报版本时更新版本号。Schema 3 原地迁移 Schema 2，保留已有凭据。
 
 ### 撤销是一次操作
 

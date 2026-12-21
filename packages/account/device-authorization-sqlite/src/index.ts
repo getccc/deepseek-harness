@@ -241,7 +241,7 @@ export class SqliteDeviceAuthorization extends DeviceAuthorization {
       if (grant instanceof CredentialRefusedError) return grant
       const refreshToken = newSecret()
       const tokens = this.mint(request.familyId, hashSecret(refreshToken), now)
-      this.consumeRefresh(grant.token, grant.device, now, null)
+      this.consumeRefresh(grant.token, grant.device, now, null, request.runnerVersion)
       return { deviceId: DeviceId(grant.device.id), familyId: request.familyId, refreshToken, ...tokens }
     })
   }
@@ -258,7 +258,7 @@ export class SqliteDeviceAuthorization extends DeviceAuthorization {
         return { kind: 'committed', refreshExpiresAt: successor.expires_at }
       }
       const tokens = this.mint(request.familyId, hash, now)
-      this.consumeRefresh(grant.token, grant.device, now, hash)
+      this.consumeRefresh(grant.token, grant.device, now, hash, request.runnerVersion)
       return { kind: 'rotated', ...tokens }
     })
   }
@@ -302,10 +302,13 @@ export class SqliteDeviceAuthorization extends DeviceAuthorization {
   }
 
   /** Record the spend together with the digest an exact retry may acknowledge. */
-  private consumeRefresh(token: RefreshRow, device: DeviceRow, now: number, successorHash: string | null): void {
+  private consumeRefresh(
+    token: RefreshRow, device: DeviceRow, now: number, successorHash: string | null, runnerVersion: string | undefined,
+  ): void {
     this.db.prepare('UPDATE refresh_token SET consumed_at = ?, successor_hash = ? WHERE id = ?')
       .run(now, successorHash, token.id)
-    this.db.prepare('UPDATE device SET last_seen_at = ? WHERE id = ?').run(now, device.id)
+    this.db.prepare('UPDATE device SET last_seen_at = ?, runner_version = ? WHERE id = ?')
+      .run(now, runnerVersion ?? device.runner_version, device.id)
   }
 
   verifyAccessToken(token: string): Promise<AccessTokenClaims | undefined> {

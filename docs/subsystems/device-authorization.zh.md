@@ -31,6 +31,8 @@ Code 只以哈希存放，且除非 PKCE Verifier 哈希后等于开启该 Trans
 
 兑换开启一个 Family 并铸出它的第一对 Refresh 与 Access Token。刷新消费一个 Refresh Token 并铸出下一个。
 
+设备清单显示 Runner 在绑定或取得新凭据时最近一次上报的 `runnerVersion`。刷新请求未提供版本、请求遭拒或仅确认先前的轮换时，记录的版本保持不变。版本由 Runner 自行上报，不作为授权依据。
+
 **用已消费的 Refresh Token 发起另一笔兑换会吊销整个 Family。** 设备重复提交同一个后继摘要和有效签名时，Control Plane 确认该次轮换已提交。确认只包含后继令牌的到期时间，因此调用者仍需持有后继令牌明文及设备密钥才能取得新的 Access Token。
 
 ## 撤销触及每一个 Family

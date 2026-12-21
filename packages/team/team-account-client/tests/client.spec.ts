@@ -177,6 +177,29 @@ describe('binding', () => {
 })
 
 describe('holding the credential', () => {
+  it('reports an upgrade on the first refresh without signing in again', async () => {
+    const binding = await client.signIn('alice', PASSWORD)
+    const first = await client.accessToken()
+    const claims = await auth.verifyAccessToken(first)
+    expect.assert(claims)
+    await runner.fiber.dispose()
+    runner = await bootRunner(cp, { runnerVersion: '2.5.0' })
+    client = runner.teamAccountClient
+
+    const now = vi.spyOn(Date, 'now').mockReturnValue(claims.expiresAt - 60_001)
+    try {
+      expect(await client.accessToken()).toBe(first)
+      expect(await auth.listDevices(orgId)).toMatchObject([{ id: binding.deviceId, runnerVersion: '2.4.1' }])
+      now.mockReturnValue(claims.expiresAt - 60_000)
+      expect(await client.accessToken()).not.toBe(first)
+      expect(await auth.listDevices(orgId)).toMatchObject([{
+        id: binding.deviceId, runnerVersion: '2.5.0', lastSeenAt: Date.now(),
+      }])
+    } finally {
+      now.mockRestore()
+    }
+  })
+
   it('serves the stored access token while it has time left', async () => {
     await bind()
     const first = await client.accessToken()

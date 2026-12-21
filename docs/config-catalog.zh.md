@@ -5936,7 +5936,7 @@ export interface Config {
   controlPlaneUrl: string
   /** The fixed loopback address the Control Plane sends the browser back to. */
   callbackUri: string
-  /** The version this Runner reports when it binds. */
+  /** The version this Runner reports at binding and on each credential refresh. */
   runnerVersion: string
   /**
    * Refresh the access token once it is within this many milliseconds of

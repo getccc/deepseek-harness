@@ -50,7 +50,7 @@ Redemption looks the code up by its own hash and then checks that the row is the
 
 ### Spent rows are kept
 
-A consumed refresh token stays in the table so a lookup can detect reuse. The provider records consumption, inserts the next tokens, and records the successor digest for a Runner-prepared rotation in one SQLite transaction. Schema 3 migrates schema 2 in place and preserves existing credentials.
+A consumed refresh token stays in the table so a lookup can detect reuse. The provider records consumption, inserts the next tokens, and records the successor digest for a Runner-prepared rotation in one SQLite transaction. The same transaction updates the device’s last-seen time and any reported Runner version. Schema 3 migrates schema 2 in place and preserves existing credentials.
 
 ### Revocation is one operation
 

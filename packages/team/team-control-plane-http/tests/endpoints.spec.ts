@@ -238,6 +238,20 @@ describe('opening a transaction', () => {
 })
 
 describe('rotating a refresh token', () => {
+  it('accepts an omitted Runner version and rejects invalid reports on both refresh paths', async () => {
+    const request = {
+      familyId: 'family', refreshToken: 'token', deviceSignature: 'proof', nextRefreshTokenHash: pkceChallenge(newSecret()),
+    }
+    for (const path of [REFRESH_PATH, ROTATE_REFRESH_PATH]) {
+      await expect(post(path, request)).resolves.toMatchObject({ status: 403, answer: { reason: 'unknown' } })
+      for (const runnerVersion of [null, 42, '', '   ']) {
+        await expect(post(path, { ...request, runnerVersion })).resolves.toMatchObject({
+          status: 400, answer: { reason: 'malformed-body' },
+        })
+      }
+    }
+  })
+
   it('rejects a missing or noncanonical successor digest at the HTTP request', async () => {
     const request = { familyId: 'family', refreshToken: 'token', deviceSignature: 'proof' }
     for (const nextRefreshTokenHash of [undefined, 'invalid', `${pkceChallenge(newSecret())}=`]) {

@@ -13373,7 +13373,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'RefreshRequest',
-    declaration: 'export interface RefreshRequest {\n    readonly familyId: FamilyId;\n    readonly refreshToken: string;\n    readonly deviceSignature: string;\n}',
+    declaration: 'export interface RefreshRequest {\n    readonly familyId: FamilyId;\n    readonly refreshToken: string;\n    readonly runnerVersion?: string;\n    readonly deviceSignature: string;\n}',
   },
   {
     name: 'RefreshRotationRequest',

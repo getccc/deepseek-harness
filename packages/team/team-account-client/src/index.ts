@@ -138,7 +138,7 @@ export interface Config {
   controlPlaneUrl: string
   /** The fixed loopback address the Control Plane sends the browser back to. */
   callbackUri: string
-  /** The version this Runner reports when it binds. */
+  /** The version this Runner reports at binding and on each credential refresh. */
   runnerVersion: string
   /**
    * Refresh the access token once it is within this many milliseconds of
@@ -363,6 +363,7 @@ export class TeamAccountClient extends Service {
         reply = await this.requestRotation({
           familyId: stored.familyId,
           refreshToken: stored.refreshToken,
+          runnerVersion: this.config.runnerVersion,
           nextRefreshTokenHash,
           deviceSignature: sign(
             null,

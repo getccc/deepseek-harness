@@ -54,6 +54,8 @@ const signature = sign(redeemSigningInput(started.transactionId, issued.code))
 
 `start` 刻意不携带账户：在成员从一个已认证会话确认之前，Transaction 不属于任何人，因此打开一个 Transaction 的未认证调用方，只能学到它自己已经提供的东西。
 
+`listDevices` 返回每台设备[最近上报的 Runner 版本](../../../docs/subsystems/device-authorization.zh.md#refresh-token-families)。
+
 `revokeUserDevices(orgId, userId)` 在一个提供方事务中撤销关联到该账户的所有凭据族。设备清单行仍可供管理员查看，但它们的刷新 token 与访问 token 此后都无法通过验证。密码替换使用这项账户级操作；撤销一台设备仍是范围更窄的成员支持操作。
 
 ### 导出共享值
