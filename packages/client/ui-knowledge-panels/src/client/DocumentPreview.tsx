@@ -25,6 +25,8 @@ export interface DocumentPreviewProps extends Pick<PropsRenderSlots<'document.vi
   readonly content: (docRef: string, signal: AbortSignal) => Promise<KnowledgeDocumentContentView>
   /** Read source-parsed text when no viewer claims the original file. */
   readonly parsedText?: ((docRef: string) => Promise<KnowledgeDocumentTextView | null>) | undefined
+  /** Optional passage to locate in a PDF and to retain when the original is unavailable. */
+  readonly citation?: { readonly quote: string; readonly excerpt: ReactNode }
   /** The panel's bound translate. */
   readonly t: Translate
 }
@@ -105,7 +107,7 @@ export function prepareDocument(answer: KnowledgeDocumentContentView): PreparedD
  * @param props - Document identity, reads, viewer and locale.
  * @returns The file toolbar and preview surface.
  */
-export function DocumentPreview({ title, docRef, content, parsedText, renderSlotChain, t }: DocumentPreviewProps) {
+export function DocumentPreview({ title, docRef, content, parsedText, citation, renderSlotChain, t }: DocumentPreviewProps) {
   const [revision, setRevision] = useState(0)
   const [phase, setPhase] = useState<Phase>('loading')
   const [prepared, setPrepared] = useState<PreparedDocument | undefined>(undefined)
@@ -153,7 +155,7 @@ export function DocumentPreview({ title, docRef, content, parsedText, renderSlot
     anchor.click()
   }
 
-  const copyText = prepared?.text ?? parsedCopy
+  const copyText = citation ? undefined : prepared?.text ?? parsedCopy
   const copyLabel = copied ? t('drawer.copied') : t('drawer.copy')
 
   return (
@@ -197,11 +199,18 @@ export function DocumentPreview({ title, docRef, content, parsedText, renderSlot
         <article className={css.sheet}>
           {phase === 'loading' && <p className={css.notice}>{t('preview.loading')}</p>}
           {phase === 'failed' && <p className={css.notice}><span className={css.failed}>{t('preview.failed')}</span></p>}
-          {phase === 'ready' && prepared !== undefined && (
-            <>
+          {phase === 'failed' && citation?.excerpt}
+          {phase === 'ready' && prepared !== undefined && (citation && prepared.view.kind === 'text'
+            ? citation.excerpt
+            : <>
               {prepared.truncated && <p className={css.sheetNote}>{t('preview.truncated')}</p>}
-              {renderSlotChain('document.view', { fileName: prepared.previewName ?? prepared.fileName, content: prepared.view }, {
-                fallback: <OwnDrawing prepared={prepared} fileUrl={fileUrl} loadText={loadText} onText={setParsedCopy} t={t} />,
+              {renderSlotChain('document.view', {
+                fileName: prepared.previewName ?? prepared.fileName, content: prepared.view,
+                ...citation && { highlight: citation.quote },
+              }, {
+                fallback: citation?.excerpt ?? (
+                  <OwnDrawing prepared={prepared} fileUrl={fileUrl} loadText={loadText} onText={setParsedCopy} t={t} />
+                ),
               })}
             </>
           )}

@@ -28,12 +28,14 @@ export function localPathMediaUrl(base: string, value: string): string | undefin
 }
 
 export interface AssistantMarkdownProps extends
-  Pick<PropsRenderSlots<'conversation.chat.reasoning.body' | 'conversation.chat.message.images'>, 'renderSlot'>,
+  Pick<PropsRenderSlots<'conversation.chat.markdown.body' | 'conversation.chat.reasoning.body' | 'conversation.chat.message.images'>, 'renderSlot'>,
   Pick<ChatNodeOwnerProps, 'loadImage'> {
   /** Render only the requested business portion, preserving original block indexes. */
   groupPart?: string | undefined
   /** Stable Hook forwarded to each independently expandable reasoning block. */
   useDisclosure: UseDisclosure
+  turn?: number | undefined
+  seq?: number | undefined
   blocks: readonly AssistantBlock[]
   streaming: boolean
   /** Only finalized durable Assistant messages supply selection sources. */
@@ -56,7 +58,7 @@ export interface AssistantMarkdownProps extends
 
 /** Renders non-blank reasoning blocks as independent disclosures alongside the response. */
 export const AssistantMarkdown = memo(function AssistantMarkdown({
-  blocks, streaming, textInteractionSource = false, interrupted, loadImage, groupPart, useDisclosure,
+  blocks, turn, seq, streaming, textInteractionSource = false, interrupted, loadImage, groupPart, useDisclosure,
   reasoningHidden = false, usePresentation, revealProcess, mentions, renderSlot, useGroupAction, t,
 }: AssistantMarkdownProps) {
   // Stable per locale revision (t identity changes on switch): a fresh object
@@ -82,20 +84,21 @@ export const AssistantMarkdown = memo(function AssistantMarkdown({
     if (groupPart === 'reasoning' && block.kind !== 'reasoning') continue
     if (groupPart === 'response' && block.kind === 'reasoning') continue
     switch (block.kind) {
-      case 'text':
+      case 'text': {
+        const markdown = {
+          text: block.text, codeBlockTag: 'echarts', streaming, labels, fileMentions: mentions,
+          pathImages, textInteractionSource,
+        }
+        const body = <MarkdownText {...markdown} />
         rendered.push(
-          <MarkdownText
-            key={i}
-            text={block.text}
-            codeBlockTag="echarts"
-            streaming={streaming}
-            labels={labels}
-            fileMentions={mentions}
-            pathImages={pathImages}
-            textInteractionSource={textInteractionSource}
-          />,
+          <Fragment key={i}>
+            {turn === undefined || seq === undefined || streaming
+              ? body
+              : renderSlot('conversation.chat.markdown.body', { turn, seq, markdown }, { children: body })}
+          </Fragment>,
         )
         break
+      }
       case 'reasoning':
         if (block.text.trim() === '') break
         rendered.push(

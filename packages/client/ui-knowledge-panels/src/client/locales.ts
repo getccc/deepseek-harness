@@ -2,6 +2,19 @@
 
 /** Simplified Chinese dictionary and source of the locale keys. */
 export const zh = {
+  'source.title': '引用来源',
+  'source.label': '引用 {number} · {title}',
+  'source.docs': '引用了 {count} 篇文档',
+  'source.fragments': '引用了 {count} 个片段',
+  'source.unverified': '〔引用无法核实〕',
+  'source.expired': '请点击回答中的引用重新打开',
+  'source.back': '全部引用',
+  'source.excerpt': '检索时的片段',
+  'source.original': '查看原文件',
+  'source.return': '引用片段',
+  'source.missing': '当前正文中无法唯一定位这段内容，以下展示检索时的片段',
+  'source.noFile': '该片段没有可打开的文档',
+  'source.readFailed': '无法读取当前正文，仍可查看检索时的片段',
   'bases.title': '知识库检索',
   'bases.resize': '调整知识库宽度',
   'bases.resizePair': '调整知识库和文件夹宽度',
@@ -82,6 +95,19 @@ export type Translate = (key: KnowledgePanelsKey, params?: Record<string, unknow
 
 /** English labels for the same controls and reads. */
 export const en = {
+  'source.title': 'Sources',
+  'source.label': 'Source {number} · {title}',
+  'source.docs': 'Documents cited · {count}',
+  'source.fragments': 'Passages cited · {count}',
+  'source.unverified': '[Unverified citation]',
+  'source.expired': 'Select a citation in the answer to reopen it.',
+  'source.back': 'All sources',
+  'source.excerpt': 'Retrieved passage',
+  'source.original': 'View original file',
+  'source.return': 'View passage',
+  'source.missing': 'No unique match in the current text. Showing the retrieved passage.',
+  'source.noFile': 'No document is available for this passage.',
+  'source.readFailed': 'Could not read the current document. The retrieved passage is still available.',
   'bases.title': 'Knowledge base search',
   'bases.resize': 'Resize knowledge base column',
   'bases.resizePair': 'Resize knowledge base and folder columns',

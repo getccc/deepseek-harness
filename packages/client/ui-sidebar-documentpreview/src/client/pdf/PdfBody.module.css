@@ -145,3 +145,7 @@
 .body .status {
   color: var(--dsw-alias-label-document-preview);
 }
+
+.text :global(::highlight(dsh-pdf-passage)) {
+  background-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 22%, transparent);
+}

@@ -66,6 +66,8 @@ dsh --profile team --port 8080
 
 patch 会替换目标行的整个 `config`，因此这里的 `webserver` 与 `web-runtime` 覆盖会重述各自拥有的每一个键。Runtime 入口为 `/team/open`，它刻意不接收独立 Web 的进程 Token，因为 Team 解锁由本地账户认证负责。本层还关闭 `dsh-base` 默认启用的 `session-log-deepseek` 贡献，因此模型请求（包括 Control Plane 转发给公司提供方的请求）从不附带 Session 日志。
 
+Team 开启 `tool-knowledge.citations`，回答可以引用同一轮多次知识库检索中的具体片段。点击角标即可在对话中查看出处。
+
 输入框隐藏联网开关，新对话保留预设默认开启的联网功能。成员使用公司路由和 Team 账号入口。本层禁用 DeepSeek 账号服务、路由、Remote 与设置分区。成员可从侧边栏打开「知识库检索」和「插件空间」。业务插件可以把入口加入共用的「更多」菜单。本层将面向开发者的欢迎声明标记为已确认。
 
 ### 源码地图

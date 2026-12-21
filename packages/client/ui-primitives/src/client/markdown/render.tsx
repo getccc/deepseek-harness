@@ -237,6 +237,8 @@ export interface MarkdownRenderContext {
   readonly omitHtml: boolean
   /** Inside an anchor's children: interactive mentions must not nest there. */
   readonly inLink?: boolean
+  /** A settled pass may decorate prose outside links, leaving code and destinations untouched. */
+  readonly prose?: ((value: string) => ReactNode) | undefined
   /** Reference targets visible to this pass. */
   readonly targets: ReferenceTargets
   /** Footnote identifiers in first-reference order; a footnote's number is its 1-based index here. */
@@ -315,6 +317,7 @@ function renderChildren(
 function renderNode(node: Md.RootContent, key: Key, context: MarkdownRenderContext): ReactNode {
   switch (node.type) {
     case 'text':
+      if (context.prose && !context.inLink) return <Fragment key={key}>{context.prose(node.value)}</Fragment>
       return node.value
     case 'paragraph':
       return <p key={key}>{renderChildren(node.children, context)}</p>

@@ -8,6 +8,7 @@ import type {
   KnowledgeChoice, KnowledgeDocumentContentView, KnowledgeDocumentView, KnowledgeDocumentsView, KnowledgeSearchView,
 } from '@deepseek-ai/dsh-api-knowledge-controller/types'
 import type { DocumentViewOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
+import { DocumentPreview, type DocumentPreviewProps } from '../src/client/DocumentPreview.tsx'
 import { KnowledgeBasesGlyph } from '../src/client/Glyphs.tsx'
 import { KnowledgeBasesPanel, type KnowledgeBasesPanelProps } from '../src/client/KnowledgeBasesPanel.tsx'
 import { zh } from '../src/client/locales.ts'
@@ -60,14 +61,14 @@ function textContent(patch: Partial<Extract<KnowledgeDocumentContentView, { kind
 }
 
 /** A view chain with no renderer registered: every document is the owner's to draw. */
-const unclaimed = ((_key: string, _owner: unknown, opts?: { fallback?: ReactNode }) => opts?.fallback) as KnowledgeBasesPanelProps['renderSlotChain']
+const unclaimed = ((_key: string, _owner: unknown, opts?: { fallback?: ReactNode }) => opts?.fallback) as DocumentPreviewProps['renderSlotChain']
 
 /** Render the knowledge-base list over scripted faces. */
 function renderBases(
   directory: () => Promise<readonly KnowledgeChoice[]>,
   documents: (knowledgeRef: string, page: number) => Promise<KnowledgeDocumentsView> = () => Promise.resolve(documentPage()),
   content: KnowledgeBasesPanelProps['content'] = () => Promise.resolve(textContent()),
-  renderSlotChain: KnowledgeBasesPanelProps['renderSlotChain'] = unclaimed,
+  renderSlotChain: DocumentPreviewProps['renderSlotChain'] = unclaimed,
   search: KnowledgeBasesPanelProps['search'] = (_ref, query) => Promise.resolve({ query, searched: BASES, passages: [], truncated: false }),
   folderReads: Pick<KnowledgeBasesPanelProps, 'folders' | 'folderDocuments'> = {
     folders: () => Promise.resolve([]), folderDocuments: () => Promise.resolve(documentPage()),
@@ -77,7 +78,9 @@ function renderBases(
   const listed = vi.fn(documents)
   const read = vi.fn(content)
   const props = {
-    directory, ...folderReads, parsedText, documents: listed, content: read, search, renderSlotChain, t,
+    directory, ...folderReads, parsedText, documents: listed, content: read, search, t,
+    renderFactorySlot: (_name: string, input: Omit<DocumentPreviewProps, 'renderSlotChain' | 't'>) =>
+      <DocumentPreview {...input} renderSlotChain={renderSlotChain} t={t} />,
   } as KnowledgeBasesPanelProps
   return { documents: listed, content: read, view: render(<KnowledgeBasesPanel {...props} />) }
 }
@@ -544,10 +547,10 @@ describe('document preview tabs', () => {
     if (content.kind === 'text' && fileName.endsWith('.md')) return <div data-testid="rendered">{`markdown: ${content.text}`}</div>
     if (content.kind === 'bytes' && fileName.endsWith('.pdf')) return <div data-testid="rendered">{`pdf: ${String(content.data.length)} bytes`}</div>
     return opts?.fallback
-  }) as KnowledgeBasesPanelProps['renderSlotChain']
+  }) as DocumentPreviewProps['renderSlotChain']
 
   /** A byte answer for the first document. */
-  function bytesContent(fileName: string, contentType: string, base64 = 'AQID'): KnowledgeDocumentContentView {
+  function bytesContent(fileName: string, contentType: string, base64 = 'AQID'): Extract<KnowledgeDocumentContentView, { kind: 'bytes' }> {
     return { kind: 'bytes', docRef: `${REF_A}/doc-1`, fileName, contentType, base64 }
   }
 
@@ -697,6 +700,20 @@ describe('document preview tabs', () => {
     await screen.findByTestId('rendered')
     expect(offered.at(-1)).toEqual({ fileName: '报告.doc.pdf', content: { kind: 'bytes', data: new Uint8Array([4, 5, 6]) } })
     expect(urls.created).toEqual(['blob:0#application/msword'])
+  })
+
+  it('shows the recorded citation on failure and locates it in the converted Word file after retry', async () => {
+    const urls = objectUrls()
+    const content = vi.fn<DocumentPreviewProps['content']>().mockRejectedValueOnce(new Error('Unavailable'))
+      .mockResolvedValue({ ...bytesContent('报告.doc', 'application/msword'), previewPdf: 'BAUG' })
+    render(<DocumentPreview title="报告.doc" docRef={`${REF_A}/doc-1`} content={content} t={t}
+      citation={{ quote: 'Example', excerpt: <span>Recorded passage</span> }} renderSlotChain={chain} />)
+    expect(await screen.findByText('Recorded passage')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '重新读取文件' }))
+    await screen.findByTestId('rendered')
+    expect(offered.at(-1)).toMatchObject({ fileName: '报告.doc.pdf', highlight: 'Example' })
+    expect(urls.created).toEqual(['blob:0#application/msword'])
+    expect(screen.queryByText('Recorded passage')).toBeNull()
   })
 
   it('draws an image itself from an object URL, and revokes it with the drawer', async () => {

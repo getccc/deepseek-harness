@@ -508,6 +508,28 @@ describe('the text a model reads back', () => {
     expect(text).toContain('More passages matched than were returned.')
   })
 
+  it('keeps a passage marker across repeated searches and distinguishes same-title documents', async () => {
+    const mounted = await mountTool(undefined, { citations: true })
+    const first = { ...result().passages[0]!, docRef: KnowledgeDocRef(DOC_A), text: '双台机 🔎' }
+    const second = { ...first, docRef: KnowledgeDocRef(DOC_B) }
+    mounted.knowledgeAnswer = result({ passages: [first, second] })
+    const answer = await runTool(mounted, { query: '设备' })
+    const block = answer.content[0]
+    if (block?.type !== 'text') throw new Error('Expected search text')
+    const markers = block.text.match(/【K[a-f0-9]{10}】/gu) ?? []
+    expect(new Set(markers).size).toBe(2)
+    expect(answer.meta).toMatchObject({
+      textLength: block.text.length,
+      sources: [DOC_A, DOC_B].map((docRef, index) => ({
+        title: first.title, docRef, marker: markers[index], base: '临港知识库',
+        length: first.text.length, start: block.text.indexOf(first.text, block.text.indexOf(markers[index]!)),
+      })),
+    })
+    mounted.knowledgeAnswer = result({ passages: [second, first] })
+    const replay = await renderTool(mounted, { query: '双台机' })
+    expect(replay.match(/【K[a-f0-9]{10}】/gu)).toEqual(markers.reverse())
+  })
+
   it('says plainly when nothing matched', async () => {
     const mounted = await mountTool()
     mounted.knowledgeAnswer = result({ passages: [] })

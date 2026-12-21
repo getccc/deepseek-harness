@@ -43,6 +43,8 @@ The **Knowledge base search** entry in `sidebar.panellist` opens the `knowledge`
 
 ### How a member moves through it
 
+Hover over a citation number in a completed answer to read the retrieved passage. Select it to open the source in the right sidebar, or select the answer’s source count to browse all cited passages. Repeated references share a number. Word, PowerPoint, Excel and PDF sources open in the same viewer as the knowledge browser. Select **View passage** to check the parsed context or the recorded excerpt if the text has changed or occurs more than once.
+
 Choose a knowledge space on the left, then a folder in the middle. The list on the right shows the documents filed directly in that folder. Search a folder by title or file name, or select **All documents** to search the full space by title or content. Select a document title to open its preview.
 
 Drag the right edge of either navigation column to resize it. In narrow panels, the lists share a divider above the documents. Use the arrow keys on a focused divider to adjust it or double-click to reset it. Hover over a clipped name to see the full name or folder path.

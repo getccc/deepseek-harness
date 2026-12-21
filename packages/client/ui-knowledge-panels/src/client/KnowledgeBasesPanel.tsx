@@ -1,9 +1,9 @@
 /** Searchable directory of the Team member's authorized knowledge bases. */
-import { useMemo, useState } from 'react'
+import { type ChangeEvent, useCallback, useMemo, useState } from 'react'
 import {
   IconDatabaseOutlineRegular, IconDataOutlineRegular, IconSearchOutlineRegular, Input,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   KnowledgeChoice, KnowledgeDocumentContentView, KnowledgeDocumentsView, KnowledgeSearchView,
 } from '@deepseek-ai/dsh-api-knowledge-controller/types'
@@ -39,7 +39,7 @@ export interface KnowledgeBasesInjected extends Pick<PreviewReads, 'parsedText'>
 export type KnowledgeBasesPanelProps =
   PropsRuntime<'main'>
   & InjectFace<KnowledgeBasesInjected>
-  & PropsRenderSlots<'document.view'>
+  & PropsRenderFactories
   & PropsLocale<'knowledgePanels'>
 
 /**
@@ -48,12 +48,12 @@ export type KnowledgeBasesPanelProps =
  * @returns The knowledge directory and selected document list.
  */
 export function KnowledgeBasesPanel({
-  directory, folders, folderDocuments, documents, search, content, parsedText, renderSlotChain, t,
+  directory, folders, folderDocuments, documents, search, content, parsedText, renderFactorySlot, t,
 }: KnowledgeBasesPanelProps) {
   const [selected, setSelected] = useState<string>()
   return (
     <section className={css.panel} aria-label={t('bases.title')}>
-      <PreviewPane content={content} parsedText={parsedText} renderSlotChain={renderSlotChain} t={t}>
+      <PreviewPane content={content} parsedText={parsedText} renderFactorySlot={renderFactorySlot} t={t}>
         {(open, active) => (
           <div className={css.browser}>
             <BrowserGrid t={t}>
@@ -94,11 +94,12 @@ function Directory({ entries, selected, choose, t }: {
     fuzzy: [entry.displayName], substring: [entry.description, entry.knowledgeRef],
   })), [entries])
   const visible = index.search(filter)
+  const changeFilter = useCallback((event: ChangeEvent<HTMLInputElement>) => { setFilter(event.currentTarget.value) }, [])
   return (
     <nav className={css.directory} aria-label={t('bases.space')}>
       <Input className={css.directorySearch as string} type="search" icon={<IconSearchOutlineRegular size={15} />}
         aria-label={t('bases.filter')} placeholder={t('bases.filter')} value={filter}
-        onChange={(event) => { setFilter(event.currentTarget.value) }} />
+        onChange={changeFilter} />
       <div className={css.directoryGroup}>
         <IconDataOutlineRegular size={15} />
         {t('bases.space')}

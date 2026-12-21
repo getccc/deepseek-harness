@@ -40,6 +40,7 @@ kind: "package-reference"
 |---|---|---|
 | `maxResults` | `10` | 一次调用最多可请求的段落数 |
 | `timeoutMs` | `60000` | 一次检索可用的时长 |
+| `citations` | `false` | 返回稳定的片段标记与引用元数据 |
 
 ### 会话从没有知识开始
 
@@ -118,7 +119,7 @@ Private company knowledge is available through knowledge_search, limited for thi
 
 #### 模型看到什么
 
-`Searched <被检索的知识库>.`，随后是编号段落，每条为 `[<n>] <标题>`——数据源不提供标题时只有 `[<n>]`——及其正文。被提供方上界截断的段落以 `…passage truncated` 结尾。匹配数多于返回数时，结果以 `More passages matched than were returned.` 结尾。没有任何匹配时，整个结果是 `No passages in <被检索的知识库> matched.`
+`Searched <被检索的知识库>.`，随后是编号段落，每条为 `[<n>] <标题>`——数据源不提供标题时只有 `[<n>]`——及其正文。被提供方上界截断的段落以 `…passage truncated` 结尾。匹配数多于返回数时，结果以 `More passages matched than were returned.` 结尾。没有任何匹配时，整个结果是 `No passages in <被检索的知识库> matched.`开启 `citations` 后，每个编号换成稳定的 `【K…】` 标记。工具要求模型在 PTC 筛选时保留标记，并将其复制到有依据的结论或表格行末。结果元数据记录片段在工具正文中的偏移量和长度，以及可用的文档引用。
 
 #### Token 影响
 
@@ -151,7 +152,7 @@ Private company knowledge is available through knowledge_search, limited for thi
 - **没有文档阅读** —— 接缝只有检索，因此需要的不只是一个段落的模型无从索取。
 - **模型可能持有陈旧 schema** —— 在两次请求之间关闭知识，已经读过工具列表的模型仍可能调用它。该调用会在本地被拒，这是兜底而不是机制本身。
 - **范围不是工具参数** —— 模型无法把一次检索收窄到某一个知识库。范围是成员的选择，让模型扩大或收窄它，等于把一个授权形状的判定交到模型手里。
-- **暂无 Web 卡片** —— 展示载荷已被投影并持久化，读取它的浏览器渲染器随 `/knowledge` 指令一起到来。
+- **引用需要已记录的标记。** 只有回答中带有本轮先前检索返回的标记，才能打开对应片段。
 
 <a id="dev-note"></a>
 ### 开发备注

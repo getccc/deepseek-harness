@@ -16,6 +16,8 @@ export interface DocumentViewOwnerProps {
   /** The document's file name; its suffix is what an entry's selector matches. */
   readonly fileName: string
   readonly content: DocumentViewContent
+  /** Quoted text that a capable viewer may locate in the current file. */
+  readonly highlight?: string
 }
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {

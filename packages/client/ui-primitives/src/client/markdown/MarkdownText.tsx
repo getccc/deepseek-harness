@@ -36,6 +36,12 @@ function taggedCode(node: RootContent, tag: string | undefined): RootContent {
   return { type: 'code', lang: tag, value: lines.slice(1, -1).join('\n') }
 }
 
+/** A fresh visitor per parse keeps inline references and their summary in document order. */
+type DecorateProse = () => {
+  text: (value: string) => ReactNode
+  header: () => ReactNode
+}
+
 /** One settled full render: parse with math, resolve references, append the footnote section. */
 function renderSettled(
   text: string,
@@ -44,12 +50,15 @@ function renderSettled(
   pathImages: MarkdownPathImages | undefined,
   omitHtml: boolean,
   codeBlockTag: string | undefined,
+  decorate: DecorateProse | undefined,
 ): ReactNode[] {
+  const visitor = decorate?.()
   const root = parseGfmWithMath(text)
   const targets = createReferenceTargets()
   collectReferenceTargets(root.children, targets)
   const context: MarkdownRenderContext = {
     streaming: false,
+    prose: visitor?.text,
     labels,
     fileMentions,
     pathImages,
@@ -67,6 +76,8 @@ function renderSettled(
     false,
   )
   const section = renderFootnoteSection(context)
+  const header = visitor?.header()
+  if (header != null) blocks.unshift(header)
   return section === null ? blocks : [...blocks, '\n', section]
 }
 
@@ -200,7 +211,7 @@ class StreamingRenderer {
  */
 export const MarkdownText = memo(function MarkdownText({
   text, streaming = false, labels, fileMentions, pathImages, variant = 'body', omitHtml = false,
-  codeBlockTag, textInteractionSource = false,
+  codeBlockTag, textInteractionSource = false, decorate,
 }: {
   text: string
   streaming?: boolean
@@ -211,20 +222,22 @@ export const MarkdownText = memo(function MarkdownText({
   omitHtml?: boolean
   codeBlockTag?: string
   textInteractionSource?: boolean
+  /** Build inline content and a leading summary from settled prose only. */
+  decorate?: DecorateProse
 }) {
   const streamRef = useRef<StreamingRenderer | null>(null)
   const streamLabelsRef = useRef<MarkdownLabels>(labels)
   const children = useMemo(() => {
     if (!streaming) {
       streamRef.current = null
-      return renderSettled(text, labels, fileMentions, pathImages, omitHtml, codeBlockTag)
+      return renderSettled(text, labels, fileMentions, pathImages, omitHtml, codeBlockTag, decorate)
     }
     if (streamRef.current === null || streamLabelsRef.current !== labels || streamRef.current.omitHtml !== omitHtml) {
       streamRef.current = new StreamingRenderer(labels, omitHtml)
       streamLabelsRef.current = labels
     }
     return streamRef.current.render(text)
-  }, [text, streaming, labels, fileMentions, pathImages, omitHtml, codeBlockTag])
+  }, [text, streaming, labels, fileMentions, pathImages, omitHtml, codeBlockTag, decorate])
   return <div className={clsx(css.markdown, variant === 'compact' && css.compact)}
     data-text-interaction-source={textInteractionSource ? '' : undefined}
     data-markdown-variant={variant === 'compact' ? variant : undefined}

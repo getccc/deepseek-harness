@@ -5,7 +5,8 @@ import {
   FileTypeIcon, IconCloseOutlineRegular, IconPanelLeftOutlineRegular, Tooltip, classifyFileType, useModalLayer,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { KnowledgeDocumentChoice } from '@deepseek-ai/dsh-api-knowledge-controller/types'
-import { DocumentPreview, type DocumentPreviewProps } from './DocumentPreview.tsx'
+import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { DocumentPreviewProps } from './DocumentPreview.tsx'
 import css from './panels.module.css'
 
 type PreviewFile = KnowledgeDocumentChoice & { readonly fileName: string }
@@ -17,7 +18,7 @@ export interface PreviewSelection {
 }
 
 /** Authorized reads and renderers shared by all tabs. */
-export type PreviewReads = Pick<DocumentPreviewProps, 'content' | 'parsedText' | 'renderSlotChain' | 't'>
+export type PreviewReads = Pick<DocumentPreviewProps, 'content' | 'parsedText' | 't'> & Pick<PropsRenderFactories, 'renderFactorySlot'>
 
 function FullscreenIcon({ full }: { readonly full: boolean }) {
   return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -158,7 +159,11 @@ export function PreviewPane({ children, ...reads }: PreviewReads & {
             {tabs.map((file, index) => (
               <div key={file.docRef} id={`${prefix}-panel-${index}`} aria-labelledby={`${prefix}-tab-${index}`}
                 role="tabpanel" className={css.tabBody} hidden={active !== file.docRef}>
-                <DocumentPreview {...reads} title={file.title} docRef={file.docRef} />
+                {
+                  reads.renderFactorySlot('knowledge.document', {
+                    content: reads.content, parsedText: reads.parsedText, title: file.title, docRef: file.docRef,
+                  })
+                }
               </div>
             ))}
           </aside>

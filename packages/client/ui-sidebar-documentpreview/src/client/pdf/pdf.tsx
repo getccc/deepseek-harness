@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type CSSP
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
+import type { DocumentViewOwnerProps } from '../document/view.ts'
+import { highlightPassage, locatePassage, type PageMatch } from './passage.ts'
 import type { DocumentPreviewProps } from '../document/contract.ts'
 import type { PdfStore, PdfView as PdfViewState } from './store.ts'
 import { renderPdfPage, type PdfDocument } from './document.ts'
@@ -35,11 +37,10 @@ export interface PdfBodyInjected extends PdfZoomInjected {
 /** Standard document props plus the PDF entry's locale, viewing store, and lifetime callback. */
 export type PdfBodyProps = DocumentPreviewProps & PropsLocale<'sidebarPdf'> & PropsStore<PdfStore> & PdfBodyInjected
 
-/**
- * The `document.view` entry props the PDF view reads: the claimed bytes and
- * the PDF entry's locale. The chain's owner props also arrive and stay unread.
- */
-export type PdfViewProps = { readonly matched: Uint8Array<ArrayBuffer> } & PropsLocale<'sidebarPdf'>
+/** The PDF view accepts an optional quote alongside the selected bytes. */
+export type PdfViewProps = Pick<DocumentViewOwnerProps, 'highlight'> & {
+  readonly matched: Uint8Array<ArrayBuffer>
+} & PropsLocale<'sidebarPdf'>
 
 type LoadState =
   | { readonly kind: 'loaded'; readonly data: Uint8Array<ArrayBuffer>; readonly document: PdfDocument }
@@ -90,7 +91,7 @@ const VIEW_LIFETIME = new AbortController().signal
  */
 export function PdfView(props: PdfViewProps & PdfZoomInjected & { readonly loading: ReactNode }): ReactNode {
   const [preference, setPreference] = useState<ZoomPreference>(FIT_WIDTH)
-  return <PdfReader data={props.matched} lifetime={VIEW_LIFETIME} page={1} onVisible={forgetPage}
+  return <PdfReader data={props.matched} highlight={props.highlight} lifetime={VIEW_LIFETIME} page={1} onVisible={forgetPage}
     preference={preference} onPreference={setPreference} scrollportRef={detachedScrollport}
     loading={props.loading} ZoomViewport={props.ZoomViewport} zoomSurfaceClass={props.zoomSurfaceClass} t={props.t} />
 }
@@ -105,9 +106,10 @@ export function PdfView(props: PdfViewProps & PdfZoomInjected & { readonly loadi
  * @returns the loading state, a retryable failure, or the page sequence.
  */
 function PdfReader({
-  data, lifetime, page, onVisible, preference, onPreference, scrollportRef, loading, ZoomViewport, zoomSurfaceClass, t,
+  data, highlight, lifetime, page, onVisible, preference, onPreference, scrollportRef, loading, ZoomViewport, zoomSurfaceClass, t,
 }: {
   readonly data: Uint8Array<ArrayBuffer>
+  readonly highlight?: string | undefined
   readonly lifetime: AbortSignal
   readonly page: number
   readonly onVisible: (page: number) => void
@@ -143,6 +145,18 @@ function PdfReader({
       void session.dispose()
     }
   }, [data, lifetime, attempt])
+  const [matches, setMatches] = useState<Map<number, PageMatch>>()
+  useEffect(() => {
+    setMatches(undefined)
+    if (!highlight || load?.kind !== 'loaded' || load.data !== data) return
+    const controller = new AbortController()
+    const signal = AbortSignal.any([controller.signal, lifetime])
+    void locatePassage(load.document, highlight, signal).then(
+      (result) => { if (!signal.aborted) setMatches(result) },
+      () => { /* A missing text layer leaves the PDF and the original quotation available. */ },
+    )
+    return () => { controller.abort() }
+  }, [load, data, lifetime, highlight])
   if (load?.data !== data) return loading
   if (load.kind === 'failed') {
     return <div className={css.status} role="alert">
@@ -152,7 +166,7 @@ function PdfReader({
   }
   const pages = <section className={css.body} data-pdf-preview>
     {Array.from({ length: load.document.numPages }, (_, index) => (
-      <PdfPage key={index} document={load.document} page={index + 1}
+      <PdfPage key={index} document={load.document} page={index + 1} match={matches?.get(index + 1)}
         requested={index === 0 || page === index + 1} onVisible={onVisible} signal={lifetime}
         onWidth={index === 0 ? setPageWidth : undefined} zoom={renderZoom} zoomSurfaceClass={zoomSurfaceClass} t={t} />
     ))}
@@ -163,9 +177,10 @@ function PdfReader({
   </ZoomViewport>
 }
 
-function PdfPage({ document, page, requested: initiallyRequested, onVisible, signal, onWidth, zoom, zoomSurfaceClass, t }: {
+function PdfPage({ document, page, match, requested: initiallyRequested, onVisible, signal, onWidth, zoom, zoomSurfaceClass, t }: {
   readonly document: PdfDocument
   readonly page: number
+  readonly match: PageMatch | undefined
   readonly requested: boolean
   readonly onVisible: (page: number) => void
   readonly signal: AbortSignal
@@ -210,6 +225,11 @@ function PdfPage({ document, page, requested: initiallyRequested, onVisible, sig
       observer.disconnect()
     }
   }, [page, onVisible, state])
+  useEffect(() => {
+    if (!match) return
+    if (state === 'ready' && text.current) return highlightPassage(text.current, match)
+    setRequested(true)
+  }, [match, state])
   useEffect(() => () => { textTask.current?.cancel() }, [])
   useEffect(() => {
     if (!requested) return

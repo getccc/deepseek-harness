@@ -21,6 +21,12 @@
       "path": "../locale/tsconfig.client.json"
     },
     {
+      "path": "../ui-chat/tsconfig.client.json"
+    },
+    {
+      "path": "../ui-sidebar-right"
+    },
+    {
       "path": "../ui-knowledge"
     },
     {

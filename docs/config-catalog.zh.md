@@ -6938,6 +6938,8 @@ export type CompletionDelivery = 'quiet' | 'wakeup'
 export interface Config {
   /** The most passages one call may request; the deployment's own bound still applies. */
   maxResults?: number
+  /** Include passage references when the answer surface supports inline citations. */
+  citations?: boolean
   /** How long one search may take before it is abandoned. */
   timeoutMs?: number
 }

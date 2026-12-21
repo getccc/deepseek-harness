@@ -31,9 +31,9 @@ describe('AssistantMarkdown reasoning blocks', () => {
     const texts = ['', ' \t\r\n', text, '']
     const blocks = Object.freeze(texts.map(text => Object.freeze({ kind: 'reasoning' as const, text })))
     const calls = vi.fn()
-    const extension: AssistantMarkdownProps['renderSlot'] = (key, owner, options) => {
+    const extension: AssistantMarkdownProps['renderSlot'] = (key: string, owner: object) => {
       calls(key, owner)
-      return renderSlot(key, owner, options)
+      return renderSlot(key, owner)
     }
     const view = render(<AssistantMarkdown {...props} renderSlot={extension} blocks={blocks} streaming={streaming} />)
     expect(view.getAllByRole('button')).toHaveLength(1)
@@ -136,9 +136,9 @@ describe('AssistantMarkdown reasoning blocks', () => {
 describe('ReasoningRow', () => {
   it('offers original and display text after expansion', () => {
     const calls = vi.fn()
-    const extension: AssistantMarkdownProps['renderSlot'] = (key, owner, options) => {
+    const extension: AssistantMarkdownProps['renderSlot'] = (key: string, owner: object) => {
       calls(key, owner)
-      return renderSlot(key, owner, options)
+      return renderSlot(key, owner)
     }
     const view = render(<ReasoningRow useDisclosure={useDisclosure} text="Original thought" running={false}
       usePresentation={useDetailedPresentation} renderSlot={extension} t={t} />)

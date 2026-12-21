@@ -17,6 +17,11 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 // Type-only: pulls the document preview SlotMap merge (the `document.view` chain).
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+import { CitationBody, type CitationActions, type SourceList } from './CitationBody.tsx'
+import { SourcePanel, SourceTitle } from './SourcePanel.tsx'
+import { DocumentPreview, type DocumentPreviewProps } from './DocumentPreview.tsx'
 import { KnowledgeBasesGlyph } from './Glyphs.tsx'
 import { KnowledgeBasesPanel, type KnowledgeBasesInjected } from './KnowledgeBasesPanel.tsx'
 import { en, zh, type KnowledgePanelsKey } from './locales.ts'
@@ -28,9 +33,25 @@ export type { KnowledgeBasesInjected, KnowledgeBasesPanelProps } from './Knowled
 export type { KnowledgePanelsKey, Translate } from './locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface SlotFactoryMap {
+    /** One authorized document preview, shared by search results and answer sources. */
+    'knowledge.document': {
+      scope: 'root'
+      props: Omit<DocumentPreviewProps, 'renderSlotChain' | 't'>
+      locale: 'knowledgePanels'
+      children: { 'document.view': { kind: 'chain'; scope: 'root' } }
+    }
+  }
   interface LocaleNamespaceMap {
     /** Knowledge base and document browser labels. */
     knowledgePanels: KnowledgePanelsKey
+  }
+}
+
+declare module '@deepseek-ai/dsh-client-ui-sidebar-right/client' {
+  interface SidebarRightTabParamsMap {
+    /** Ephemeral passages for one answer. */
+    'knowledge-sources': SourceList
   }
 }
 
@@ -91,11 +112,37 @@ export function apply(ctx: ClientContext): void {
     label: () => t('bases.title'),
   }, KnowledgeBasesGlyph))
 
+  ctx.effect(() => ctx.slots.registerFactory({
+    name: 'knowledge.document', scope: 'root', locale: NS,
+    children: { 'document.view': { kind: 'chain', scope: 'root' } },
+  }, DocumentPreview))
+
+  ctx.inject(['sidebarRight', 'sidebarRightTabs'], (scope) => {
+    const id = '@deepseek-ai/dsh-client-ui-knowledge-panels/sources'
+    scope.effect(() => scope.sidebarRightTabs.register({
+      id, kind: 'knowledge-sources', priority: 'builtin', title: () => t('source.title'),
+    }))
+    scope.slots.inject('conversation.chat.markdown.body', () => scope.slots.register({
+      name: 'conversation.chat.markdown.body', id, locale: NS,
+      inject: sessionId => ({
+        openSources(list) {
+          scope.sidebarRight.openContent('knowledge-sources', list, { key: sessionId })
+        },
+      } satisfies CitationActions),
+    }, CitationBody))
+    scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({
+      name: 'sidebar.right.pane.tab', key: id, locale: NS,
+      inject: () => ({ parsedText, content }),
+    }, SourcePanel))
+    scope.slots.inject('sidebar.right.pane.tab.title', () => scope.slots.register({
+      name: 'sidebar.right.pane.tab.title', key: id, locale: NS,
+    }, SourceTitle))
+  })
+
   ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main',
     key: BASES_PANEL,
     locale: NS,
-    children: { 'document.view': { kind: 'chain', scope: 'root' } },
     inject: (): KnowledgeBasesInjected => ({ directory, folders, folderDocuments, documents, search, content, parsedText }),
   }, KnowledgeBasesPanel))
 }

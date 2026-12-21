@@ -481,8 +481,13 @@ function makeHarness(
     }
     return imageSlotOverride?.(owner) ?? options?.fallback ?? null
   }
-  const renderAssistantSlot: React.ComponentProps<typeof AssistantNodeView>['renderSlot'] = (name, owner, options) =>
-    name === 'conversation.chat.message.images' ? renderImages(name, owner, options) : renderReasoningSlot(name, owner, options)
+  const renderAssistantSlot: React.ComponentProps<typeof AssistantNodeView>['renderSlot'] = (
+    name: string, owner: object, options?: { children?: React.ReactNode; fallback?: React.ReactNode },
+  ) => {
+    if (name === 'conversation.chat.markdown.body') return options?.children
+    if (name === 'conversation.chat.message.images') return renderImages(name, owner, options)
+    return renderReasoningSlot(name, owner)
+  }
   const renderNodeSlot: NodeRenderer = (key, owner, opts) => {
     if (nodeSlotOverride !== undefined) return nodeSlotOverride(key, owner, opts)
     return <HarnessChatNode compaction={compaction} standard={props} owner={owner}

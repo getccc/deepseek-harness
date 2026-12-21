@@ -40,6 +40,7 @@ Load it in a composition that mounts a knowledge provider; it adds `knowledge_se
 |---|---|---|
 | `maxResults` | `10` | The most passages one call may request |
 | `timeoutMs` | `60000` | How long one search may take |
+| `citations` | `false` | Return stable passage markers and citation metadata |
 
 ### A Session starts with no knowledge
 
@@ -118,7 +119,7 @@ Turning knowledge on or off adds or removes a schema, invalidating reuse from th
 
 #### What the model sees
 
-`Searched <the knowledge bases named>.` followed by numbered passages, each `[<n>] <title>` — or `[<n>]` alone when the source supplies no title — and its text. A passage cut to the provider's bound ends `…passage truncated`. When more matched than were returned, the result ends `More passages matched than were returned.` With nothing matching, the whole result is `No passages in <the knowledge bases named> matched.`
+`Searched <the knowledge bases named>.` followed by numbered passages, each `[<n>] <title>` — or `[<n>]` alone when the source supplies no title — and its text. A passage cut to the provider's bound ends `…passage truncated`. When more matched than were returned, the result ends `More passages matched than were returned.` With nothing matching, the whole result is `No passages in <the knowledge bases named> matched.` With `citations` enabled, a stable `【K…】` marker replaces each number. The tool asks the model to retain the marker through PTC filtering and copy it after each supported claim or table row. Result metadata records the passage’s offset and length in the tool text and its document reference when available.
 
 #### Token effect
 
@@ -151,7 +152,7 @@ These limits define when the package is incomplete on its own. They are current 
 - **No document read** — the seam has only a search, so a model that needs more than a passage cannot ask for it.
 - **A model can hold a stale schema** — turning knowledge off between one request and the next leaves a model that already read the tool list able to call it. The call is refused locally, which is the backstop rather than the mechanism.
 - **The scope is not a tool argument** — a model cannot narrow one search to one knowledge base. Scope is the member's choice, and letting a model widen or narrow it would put an authorization-shaped decision in the model's hands.
-- **No Web card yet** — the presentation payload is projected and persisted, and the browser renderer that reads it arrives with the `/knowledge` command.
+- **Citations require recorded markers.** Only answers carrying markers from earlier searches in the same Turn can open the cited passages.
 
 <a id="dev-note"></a>
 ### Dev Note

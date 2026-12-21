@@ -46,6 +46,7 @@ async function renderImages(blocks: AssistantMarkdownProps['blocks'], calls: Mes
   await runtime.sessions.add({ id: 'image-labels' })
   const session = runtime.sessions.retainFor(runtime.ctx, brandString<SessionId>('image-labels'))
   await runtime.root.declare({
+    'conversation.chat.markdown.body': { kind: 'hoc', scope: 'session' },
     'conversation.chat.reasoning.body': { kind: 'single', scope: 'session' },
     'conversation.chat.message.images': { kind: 'single', scope: 'session' },
   }, ({ renderSlot, SessionProvider }) => (

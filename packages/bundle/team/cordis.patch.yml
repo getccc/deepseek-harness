@@ -197,6 +197,7 @@
     - id: tool-knowledge
       name: '@deepseek-ai/dsh-tool-knowledge'
       config:
+        citations: true
         maxResults: 10
         timeoutMs: 60000
 
