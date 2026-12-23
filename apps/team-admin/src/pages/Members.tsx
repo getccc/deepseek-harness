@@ -3,7 +3,9 @@
  * narrowed by the department tree beside them.
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  useCallback, useEffect, useMemo, useState, type ChangeEvent, type Key, type MouseEvent, type ReactNode,
+} from 'react'
 import {
   Avatar, Button, DatePicker, Form, Input, Select, Space, Table, Tag, Tree, Typography,
 } from 'antd'
@@ -37,6 +39,38 @@ type Dialog =
   | { readonly kind: 'unbind'; readonly member: WireMember; readonly roleId: string; readonly roleName: string }
   | { readonly kind: 'status'; readonly member: WireMember }
   | { readonly kind: 'delete'; readonly member: WireMember }
+
+type OpenDialog = (dialog: Dialog) => void
+
+function MemberRole({ member, role, closable, open }: {
+  readonly member: WireMember
+  readonly role: WireMember['roles'][number]
+  readonly closable: boolean
+  readonly open: OpenDialog
+}): ReactNode {
+  const unbind = useCallback((event: MouseEvent) => {
+    event.preventDefault()
+    open({ kind: 'unbind', member, roleId: role.id, roleName: role.name })
+  }, [member, role, open])
+  return <Tag color="blue" closable={closable} onClose={unbind}>{role.name}</Tag>
+}
+
+function MemberStatus({ member, open }: {
+  readonly member: WireMember
+  readonly open: OpenDialog
+}): ReactNode {
+  const toggle = useCallback(() => { open({ kind: 'status', member }) }, [member, open])
+  return <StatusSwitch active={member.status === 'active'} disabled={false} onToggle={toggle} />
+}
+
+function RevokeDevice({ device, open }: {
+  readonly device: WireDevice
+  readonly open: OpenDialog
+}): ReactNode {
+  const { t } = useLocale()
+  const revoke = useCallback(() => { open({ kind: 'device', device }) }, [device, open])
+  return <Button danger size="small" onClick={revoke}>{t('devices.revoke')}</Button>
+}
 
 /** What the create and edit forms collect. */
 interface MemberForm {
@@ -159,6 +193,27 @@ export function Members({
   const mayDisable = held.has('member|member.disable')
   const mayEnable = held.has('member|member.enable')
 
+  const changeTerm = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    const term = event.target.value
+    setDraft(current => ({ ...current, term }))
+  }, [])
+  const changePhone = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    const phone = event.target.value
+    setDraft(current => ({ ...current, phone }))
+  }, [])
+  const changeStatus = useCallback((status: Filters['status']) => {
+    setDraft(current => ({ ...current, status }))
+  }, [])
+  const changeRange = useCallback((range: readonly (Dayjs | null)[] | null) => {
+    setDraft(current => ({ ...current, from: range?.[0] ?? undefined, to: range?.[1] ?? undefined }))
+  }, [])
+  const resetFilters = useCallback(() => {
+    setDraft(NO_FILTERS)
+    setFilters(NO_FILTERS)
+  }, [])
+  const query = useCallback((term: string) => { setFilters({ ...draft, term }) }, [draft])
+  const queryDraft = useCallback(() => { query(draft.term) }, [draft.term, query])
+
   // The tree starts fully open, which it cannot do at mount: the organization
   // and its departments are still being read then, and there is nothing to open.
   useEffect(() => {
@@ -166,43 +221,67 @@ export function Members({
     setExpanded([organization.data.id, ...(departments.data ?? []).map(entry => entry.id)])
   }, [organization.data, departments.data])
 
+  const { replace: replaceMembers } = members
   /** Run one write, put its answer on screen, and close the dialog. */
-  const act = async (write: () => Promise<WireMember[]>): Promise<void> => {
+  const act = useCallback(async (write: () => Promise<WireMember[]>): Promise<void> => {
     try {
-      members.replace(await write())
+      replaceMembers(await write())
       setDialog(undefined)
     } catch (error) {
       report(error)
     }
-  }
+  }, [replaceMembers, report])
 
   // The company is the root of the picker and stands for the whole
   // organization, so a table narrowed by it is narrowed by nothing.
   const company = organization.data?.id
   const selected = department ?? company
-  const narrowed = department === undefined || department === company
-    ? undefined
-    : within(departments.data ?? [], department)
+  const matching = useMemo(() => {
+    const narrowed = department === undefined || department === company
+      ? undefined
+      : within(departments.data ?? [], department)
 
-  const matching = (members.data ?? []).filter((member) => {
-    const term = filters.term.trim().toLowerCase()
-    const named = term === ''
-      || member.loginName.toLowerCase().includes(term)
-      || member.displayName.toLowerCase().includes(term)
-      || (member.email ?? '').toLowerCase().includes(term)
-    const phoned = filters.phone.trim() === '' || (member.phone ?? '').includes(filters.phone.trim())
-    const staged = filters.status === undefined || member.status === filters.status
-    const after = filters.from === undefined || member.createdAt >= filters.from.startOf('day').valueOf()
-    const before = filters.to === undefined || member.createdAt <= filters.to.endOf('day').valueOf()
-    const placed = narrowed === undefined
-      || (member.departmentId !== undefined && narrowed.has(member.departmentId))
-    return named && phoned && staged && after && before && placed
-  })
+    return (members.data ?? []).filter((member) => {
+      const term = filters.term.trim().toLowerCase()
+      const named = term === ''
+        || member.loginName.toLowerCase().includes(term)
+        || member.displayName.toLowerCase().includes(term)
+        || (member.email ?? '').toLowerCase().includes(term)
+      const phoned = filters.phone.trim() === '' || (member.phone ?? '').includes(filters.phone.trim())
+      const staged = filters.status === undefined || member.status === filters.status
+      const after = filters.from === undefined || member.createdAt >= filters.from.startOf('day').valueOf()
+      const before = filters.to === undefined || member.createdAt <= filters.to.endOf('day').valueOf()
+      const placed = narrowed === undefined
+        || (member.departmentId !== undefined && narrowed.has(member.departmentId))
+      return named && phoned && staged && after && before && placed
+    })
+  }, [department, company, departments.data, members.data, filters])
 
-  const everyBranch = [
-    ...(company === undefined ? [] : [company]),
-    ...(departments.data ?? []).map(entry => entry.id),
-  ]
+  const exportMembers = useCallback(() => {
+    downloadCsv(
+      'users',
+      [
+        t('members.loginName'), t('members.displayName'), t('members.phone'),
+        t('members.email'), t('members.gender'), t('members.department'),
+        t('members.roles'), t('members.status'),
+      ],
+      matching.map(member => [
+        member.loginName, member.displayName, member.phone ?? '', member.email ?? '',
+        member.gender ?? '', member.departmentName ?? '',
+        member.roles.map(role => role.name).join(' / '), member.status,
+      ]),
+    )
+  }, [matching, t])
+
+  const toggleBranches = useCallback(() => {
+    setExpanded(current => current.length === 0
+      ? [...(company === undefined ? [] : [company]), ...(departments.data ?? []).map(entry => entry.id)]
+      : [])
+  }, [company, departments.data])
+  const expandBranches = useCallback((keys: Key[]) => { setExpanded(keys.map(String)) }, [])
+  const selectDepartment = useCallback(([key]: Key[]) => {
+    setDepartment(key === undefined ? undefined : String(key))
+  }, [])
 
   // The picker is the organization chart itself, nested the way the
   // organizations page draws it, with no row above the company.
@@ -264,17 +343,7 @@ export function Members({
         : (
           <Space size={[4, 4]} wrap>
             {member.roles.map(role => (
-              <Tag
-                key={role.id}
-                color="blue"
-                closable={mayBind}
-                onClose={(event) => {
-                  event.preventDefault()
-                  setDialog({ kind: 'unbind', member, roleId: role.id, roleName: role.name })
-                }}
-              >
-                {role.name}
-              </Tag>
+              <MemberRole key={role.id} member={member} role={role} closable={mayBind} open={setDialog} />
             ))}
           </Space>
         )),
@@ -298,13 +367,7 @@ export function Members({
       title: t('members.status'),
       key: 'status',
       render: (_value, member) => ((member.status === 'active' ? mayDisable : mayEnable)
-        ? (
-          <StatusSwitch
-            active={member.status === 'active'}
-            disabled={false}
-            onToggle={() => { setDialog({ kind: 'status', member }) }}
-          />
-        )
+        ? <MemberStatus member={member} open={setDialog} />
         : <StatusTag value={member.status} />),
     },
     {
@@ -348,6 +411,64 @@ export function Members({
   ]
 
   const editing = dialog?.kind === 'edit' ? dialog.member : undefined
+  const closeDialog = useCallback(() => { setDialog(undefined) }, [])
+  const addMember = useCallback(() => { setDialog({ kind: 'add' }) }, [])
+  const saveMember = useCallback((values: MemberForm) => act(() => (editing === undefined
+    ? api.addMember({
+      loginName: values.loginName,
+      displayName: values.displayName,
+      secret: values.secret ?? '',
+      ...(values.email === undefined || values.email === '' ? {} : { email: values.email }),
+      ...(values.phone === undefined || values.phone === '' ? {} : { phone: values.phone }),
+      ...(values.gender === undefined ? {} : { gender: values.gender }),
+      ...(values.departmentId === undefined ? {} : { departmentId: values.departmentId }),
+    })
+    // An edit sends every field the form holds, including the ones left
+    // empty: an empty box is how this form says "clear what is stored".
+    : api.updateMember(editing.id, {
+      displayName: values.displayName,
+      email: values.email ?? '',
+      phone: values.phone ?? '',
+      gender: values.gender ?? '',
+      departmentId: values.departmentId ?? '',
+    }))), [act, editing])
+  const bindRole = useCallback((values: { roleId: string }) => act(() => api.bindRole(
+    dialog?.kind === 'bind' ? dialog.member.id : '',
+    values.roleId,
+  )), [act, dialog])
+  const resetPassword = useCallback(async (values: PasswordForm) => {
+    try {
+      const result = await api.resetMemberPassword(
+        dialog?.kind === 'password' ? dialog.member.id : '',
+        values.secret,
+      )
+      setDialog(undefined)
+      if (result.self) globalThis.location.reload()
+    } catch (error) {
+      report(error)
+    }
+  }, [dialog, report])
+  const { replace: replaceDevices } = devices
+  const revokeDevice = useCallback(async () => {
+    try {
+      replaceDevices(await api.revokeDevice(dialog?.kind === 'device' ? dialog.device.id : ''))
+      setDialog(undefined)
+    } catch (error) {
+      report(error)
+    }
+  }, [dialog, replaceDevices, report])
+  const unbindRole = useCallback(() => act(() => api.unbindRole(
+    dialog?.kind === 'unbind' ? dialog.member.id : '',
+    dialog?.kind === 'unbind' ? dialog.roleId : '',
+  )), [act, dialog])
+  const deleteMember = useCallback(() => act(() => api.removeMember(
+    dialog?.kind === 'delete' ? dialog.member.id : '',
+  )), [act, dialog])
+  const changeMemberStatus = useCallback(() => act(() => api.setMemberStatus(
+    dialog?.kind === 'status' ? dialog.member.id : '',
+    dialog?.kind === 'status' && dialog.member.status === 'active' ? 'suspended' : 'active',
+  )), [act, dialog])
+
   const bindable = dialog?.kind === 'bind'
     ? (roles.data ?? []).filter(role => !dialog.member.roles.some(bound => bound.id === role.id))
     : []
@@ -384,7 +505,7 @@ export function Members({
             <Button
               type="link"
               size="small"
-              onClick={() => { setExpanded(expanded.length === 0 ? everyBranch : []) }}
+              onClick={toggleBranches}
             >
               {t(expanded.length === 0 ? 'filter.expandAll' : 'filter.collapseAll')}
             </Button>
@@ -394,8 +515,8 @@ export function Members({
             expandedKeys={[...expanded]}
             selectedKeys={selected === undefined ? [] : [selected]}
             treeData={treeData}
-            onExpand={(keys) => { setExpanded(keys as string[]) }}
-            onSelect={(keys) => { setDepartment(keys[0] as string | undefined) }}
+            onExpand={expandBranches}
+            onSelect={selectDepartment}
           />
         </aside>
         <div className="split-main">
@@ -407,22 +528,22 @@ export function Members({
                   value={draft.term}
                   placeholder={t('members.searchPlaceholder')}
                   style={{ width: 220 }}
-                  onChange={(event) => { setDraft({ ...draft, term: event.target.value }) }}
-                  onSearch={(value) => { setFilters({ ...draft, term: value }) }}
+                  onChange={changeTerm}
+                  onSearch={query}
                 />
                 <Input
                   allowClear
                   value={draft.phone}
                   placeholder={t('members.searchPhone')}
                   style={{ width: 180 }}
-                  onChange={(event) => { setDraft({ ...draft, phone: event.target.value }) }}
+                  onChange={changePhone}
                 />
                 <Select<'active' | 'suspended' | undefined>
                   allowClear
                   value={draft.status}
                   placeholder={t('filter.status')}
                   style={{ width: 150 }}
-                  onChange={(value) => { setDraft({ ...draft, status: value }) }}
+                  onChange={changeStatus}
                   options={[
                     { value: 'active', label: t('status.active') },
                     { value: 'suspended', label: t('status.suspended') },
@@ -433,43 +554,19 @@ export function Members({
                     ? null
                     : [draft.from, draft.to]}
                   placeholder={[t('filter.startTime'), t('filter.endTime')]}
-                  onChange={(range) => {
-                    setDraft({
-                      ...draft,
-                      from: range?.[0] ?? undefined,
-                      to: range?.[1] ?? undefined,
-                    })
-                  }}
+                  onChange={changeRange}
                 />
-                <Button type="primary" onClick={() => { setFilters(draft) }}>{t('filter.query')}</Button>
-                <Button onClick={() => { setDraft(NO_FILTERS); setFilters(NO_FILTERS) }}>
+                <Button type="primary" onClick={queryDraft}>{t('filter.query')}</Button>
+                <Button onClick={resetFilters}>
                   {t('filter.reset')}
                 </Button>
               </>
             )}
             actions={(
               <>
-                <Button
-                  onClick={() => {
-                    downloadCsv(
-                      'users',
-                      [
-                        t('members.loginName'), t('members.displayName'), t('members.phone'),
-                        t('members.email'), t('members.gender'), t('members.department'),
-                        t('members.roles'), t('members.status'),
-                      ],
-                      matching.map(member => [
-                        member.loginName, member.displayName, member.phone ?? '', member.email ?? '',
-                        member.gender ?? '', member.departmentName ?? '',
-                        member.roles.map(role => role.name).join(' / '), member.status,
-                      ]),
-                    )
-                  }}
-                >
-                  {t('filter.export')}
-                </Button>
+                <Button onClick={exportMembers}>{t('filter.export')}</Button>
                 {mayCreate && (
-                  <Button type="primary" onClick={() => { setDialog({ kind: 'add' }) }}>
+                  <Button type="primary" onClick={addMember}>
                     {t('filter.add')}
                   </Button>
                 )}
@@ -533,11 +630,7 @@ export function Members({
                         title: t('action.actions'),
                         key: 'actions',
                         render: (_value, device) => (mayRevokeDevice && device.status !== 'revoked'
-                          ? (
-                            <Button danger size="small" onClick={() => { setDialog({ kind: 'device', device }) }}>
-                              {t('devices.revoke')}
-                            </Button>
-                          )
+                          ? <RevokeDevice device={device} open={setDialog} />
                           : null),
                       },
                     ]}
@@ -564,26 +657,8 @@ export function Members({
             ...(editing.gender === undefined ? {} : { gender: editing.gender }),
             ...(editing.departmentId === undefined ? {} : { departmentId: editing.departmentId }),
           }}
-        onCancel={() => { setDialog(undefined) }}
-        onSubmit={values => act(() => (editing === undefined
-          ? api.addMember({
-            loginName: values.loginName,
-            displayName: values.displayName,
-            secret: values.secret ?? '',
-            ...(values.email === undefined || values.email === '' ? {} : { email: values.email }),
-            ...(values.phone === undefined || values.phone === '' ? {} : { phone: values.phone }),
-            ...(values.gender === undefined ? {} : { gender: values.gender }),
-            ...(values.departmentId === undefined ? {} : { departmentId: values.departmentId }),
-          })
-          // An edit sends every field the form holds, including the ones left
-          // empty: an empty box is how this form says "clear what is stored".
-          : api.updateMember(editing.id, {
-            displayName: values.displayName,
-            email: values.email ?? '',
-            phone: values.phone ?? '',
-            gender: values.gender ?? '',
-            departmentId: values.departmentId ?? '',
-          })))}
+        onCancel={closeDialog}
+        onSubmit={saveMember}
       >
         {editing === undefined && (
           <Typography.Paragraph className="form-grid-wide" type="secondary">
@@ -647,11 +722,8 @@ export function Members({
         title={t('members.bindTitle', { name: dialog?.kind === 'bind' ? dialog.member.displayName : '' })}
         open={dialog?.kind === 'bind'}
         okText={t('action.save')}
-        onCancel={() => { setDialog(undefined) }}
-        onSubmit={values => act(() => api.bindRole(
-          dialog?.kind === 'bind' ? dialog.member.id : '',
-          values.roleId,
-        ))}
+        onCancel={closeDialog}
+        onSubmit={bindRole}
       >
         <Form.Item
           name="roleId"
@@ -668,19 +740,8 @@ export function Members({
           : ''}
         open={dialog?.kind === 'password'}
         okText={t('members.resetPassword')}
-        onCancel={() => { setDialog(undefined) }}
-        onSubmit={async (values) => {
-          try {
-            const result = await api.resetMemberPassword(
-              dialog?.kind === 'password' ? dialog.member.id : '',
-              values.secret,
-            )
-            setDialog(undefined)
-            if (result.self) globalThis.location.reload()
-          } catch (error) {
-            report(error)
-          }
-        }}
+        onCancel={closeDialog}
+        onSubmit={resetPassword}
       >
         <Typography.Paragraph type="secondary">
           {t('members.resetPasswordHint')}
@@ -712,15 +773,8 @@ export function Members({
           : ''}
         body={t('devices.revokeBody')}
         open={dialog?.kind === 'device'}
-        onCancel={() => { setDialog(undefined) }}
-        onConfirm={async () => {
-          try {
-            devices.replace(await api.revokeDevice(dialog?.kind === 'device' ? dialog.device.id : ''))
-            setDialog(undefined)
-          } catch (error) {
-            report(error)
-          }
-        }}
+        onCancel={closeDialog}
+        onConfirm={revokeDevice}
       />
 
       <ConfirmModal
@@ -729,11 +783,8 @@ export function Members({
           : ''}
         body={t('members.unbindBody')}
         open={dialog?.kind === 'unbind'}
-        onCancel={() => { setDialog(undefined) }}
-        onConfirm={() => act(() => api.unbindRole(
-          dialog?.kind === 'unbind' ? dialog.member.id : '',
-          dialog?.kind === 'unbind' ? dialog.roleId : '',
-        ))}
+        onCancel={closeDialog}
+        onConfirm={unbindRole}
       />
 
       <ConfirmModal
@@ -742,8 +793,8 @@ export function Members({
           : ''}
         body={t('members.deleteBody')}
         open={dialog?.kind === 'delete'}
-        onCancel={() => { setDialog(undefined) }}
-        onConfirm={() => act(() => api.removeMember(dialog?.kind === 'delete' ? dialog.member.id : ''))}
+        onCancel={closeDialog}
+        onConfirm={deleteMember}
       />
 
       <ConfirmModal
@@ -758,11 +809,8 @@ export function Members({
           : ''}
         open={dialog?.kind === 'status'}
         danger={dialog?.kind === 'status' && dialog.member.status === 'active'}
-        onCancel={() => { setDialog(undefined) }}
-        onConfirm={() => act(() => api.setMemberStatus(
-          dialog?.kind === 'status' ? dialog.member.id : '',
-          dialog?.kind === 'status' && dialog.member.status === 'active' ? 'suspended' : 'active',
-        ))}
+        onCancel={closeDialog}
+        onConfirm={changeMemberStatus}
       />
     </>
   )
