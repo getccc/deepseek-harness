@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Member filters and device actions in the administration console. */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { App, ConfigProvider } from 'antd'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { api, type WireDevice } from '../src/api.ts'
@@ -79,4 +79,40 @@ it('revokes the selected device only after confirmation', async () => {
   fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
   await waitFor(() => { expect(screen.queryAllByRole('dialog').length).toBe(0) })
   expect(revoke).toHaveBeenCalledExactlyOnceWith('desktop')
+})
+
+it('refreshes the expanded device on Search and Enter without changing filters', async () => {
+  const devices = vi.spyOn(api, 'devices')
+    .mockResolvedValueOnce([device('1.0.0')])
+    .mockResolvedValueOnce([device('1.0.1')])
+    .mockResolvedValueOnce([device('1.0.2')])
+  showMembers(['device|device.inventory.read'])
+  fireEvent.click(await screen.findByRole('button', { name: 'Expand row' }))
+  await screen.findByText('1.0.0')
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+  await screen.findByText('1.0.1')
+  fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter', code: 'Enter', keyCode: 13 })
+  await screen.findByText('1.0.2')
+  expect(devices).toHaveBeenCalledTimes(3)
+})
+
+it('keeps the last device on failure and ignores a slower, superseded search', async () => {
+  let respond!: (devices: WireDevice[]) => void
+  const pending = new Promise<WireDevice[]>((resolve) => { respond = resolve })
+  vi.spyOn(api, 'devices')
+    .mockResolvedValueOnce([device('1.0.0')])
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockReturnValueOnce(pending)
+    .mockResolvedValueOnce([device('1.0.2')])
+  showMembers(['device|device.inventory.read'])
+  fireEvent.click(await screen.findByRole('button', { name: 'Expand row' }))
+  const search = screen.getByRole('button', { name: 'Search' })
+  fireEvent.click(search)
+  await screen.findByText('This site could not answer. Try again shortly.')
+  expect(screen.getByText('1.0.0')).toBeTruthy()
+  fireEvent.click(search)
+  fireEvent.click(search)
+  await screen.findByText('1.0.2')
+  await act(async () => { respond([device('1.0.1')]) })
+  expect(screen.getByText('1.0.2')).toBeTruthy()
 })

@@ -147,7 +147,8 @@ function within(departments: readonly WireDepartment[], rootId: string): Readonl
 }
 
 /**
- * The member directory and everything an administrator does to it.
+ * The member directory. Each search applies the filters and refreshes the
+ * device inventory for administrators who can read it.
  * @param props.held - the `resourceType|action` pairs this member holds.
  * @param props.signedInId - the account this session belongs to, which it cannot delete.
  * @param props.secretPolicy - what a password set here must satisfy.
@@ -211,7 +212,11 @@ export function Members({
     setDraft(NO_FILTERS)
     setFilters(NO_FILTERS)
   }, [])
-  const query = useCallback((term: string) => { setFilters({ ...draft, term }) }, [draft])
+  const { reload: reloadDevices } = devices
+  const query = useCallback((term: string) => {
+    setFilters({ ...draft, term })
+    if (mayReadDevices) reloadDevices()
+  }, [draft, mayReadDevices, reloadDevices])
   const queryDraft = useCallback(() => { query(draft.term) }, [draft.term, query])
 
   // The tree starts fully open, which it cannot do at mount: the organization
