@@ -3499,6 +3499,8 @@ export interface Config extends Omit<ProtocolConfig, 'models'>, ModelListingConf
 export interface Config extends ProtocolConfig, ModelListingConfig {
   /** Credential reference resolved per request; defaults to DEEPSEEK_API_KEY. */
   apiKeyEnv: Volatile<string>
+  /** Force the company Chat Completions endpoint to omit thinking, including for resumed sessions. */
+  disableBuiltInThinking?: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-llm-deepseek-api-key -->

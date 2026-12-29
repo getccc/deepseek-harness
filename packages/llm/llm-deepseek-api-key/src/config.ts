@@ -18,10 +18,13 @@ const OFFICIAL_ORIGIN = new URL(PUBLIC_BASE_URL).origin
 export interface Config extends ProtocolConfig, ModelListingConfig {
   /** Credential reference resolved per request; defaults to DEEPSEEK_API_KEY. */
   apiKeyEnv: Volatile<string>
+  /** Force the company Chat Completions endpoint to omit thinking, including for resumed sessions. */
+  disableBuiltInThinking?: boolean
 }
 export const Config = z.object({
   ...deepSeekConfigFields,
   ...modelListingConfigFields,
+  disableBuiltInThinking: z.boolean(),
   apiKeyEnv: z.string().role('credential-ref').default('DEEPSEEK_API_KEY').volatile(),
 })
 /** Plain deployment inputs for the API-key provider. */

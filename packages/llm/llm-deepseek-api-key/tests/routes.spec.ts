@@ -5,7 +5,7 @@
  */
 import { Readable } from 'node:stream'
 import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { FinishReason, LlmProviderInfo } from '@deepseek-ai/dsh-llm'
 import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
 import { CredentialProvider, credentialRef } from '@deepseek-ai/dsh-credentials'
@@ -153,9 +153,14 @@ function transportOf(ctx: Context): ScriptedTransport {
 }
 
 /** Stream one empty request and return how it finished. */
-async function finishOf(ctx: Context, provider: string, model: string): Promise<FinishReason> {
+async function finishOf(
+  ctx: Context, provider: string, model: string, reasoningEffort?: ReasoningEffortId,
+): Promise<FinishReason> {
   let finish: FinishReason | undefined
-  for await (const chunk of ctx.llm.stream({ provider, model, messages: [] })) {
+  for await (const chunk of ctx.llm.stream({
+    provider, model, messages: [],
+    ...reasoningEffort === undefined ? {} : { reasoningEffort },
+  })) {
     if (chunk.type === 'finish') finish = chunk.reason
   }
   if (finish === undefined) throw new Error('the stream ended without a finish chunk')
@@ -357,9 +362,27 @@ describe('the built-in route', () => {
     await ctx.plugin(ApiKey, {})
 
     await expect(finishOf(ctx, 'built-in', 'company-v4')).resolves.toEqual({ kind: 'stop' })
+    expect(transportOf(ctx).requests[0]?.body).not.toHaveProperty('enable_thinking')
     expect(transportOf(ctx).requests).toEqual([
       expect.objectContaining({ operation: 'chat.completions', modelRef: 'company-v4' }),
     ])
+  })
+
+  it('turns off company thinking for new requests and saved High selections', async () => {
+    vi.stubEnv('DEEPSEEK_API_KEY', '')
+    const ctx = await runtime()
+    await ctx.plugin(ScriptedTransport, { models: [COMPANY_MODEL] })
+    await ctx.plugin(ApiKey, { disableBuiltInThinking: true })
+    const model = await ctx.llm.resolveModelInfo('built-in', COMPANY_MODEL.id)
+    expect(model.reasoning?.defaultEffort).toBe('off')
+    await finishOf(ctx, 'built-in', COMPANY_MODEL.id)
+    await expect(finishOf(ctx, 'built-in', COMPANY_MODEL.id, ReasoningEffortId('high'))).resolves.toEqual({ kind: 'stop' })
+    expect(transportOf(ctx).requests).toHaveLength(2)
+    for (const { body } of transportOf(ctx).requests) {
+      expect(body).toMatchObject({ enable_thinking: false, stream: true })
+      expect(body).not.toHaveProperty('thinking')
+      expect(body).not.toHaveProperty('reasoning_effort')
+    }
   })
 
   it('releases the route with its transport and registers it again when a transport returns', async () => {

@@ -51,6 +51,8 @@ export interface ChatCompletionsAdapterOptions extends Pick<DeepSeekAdapterOptio
   | 'onExtensionsUnaccepted'> {
   /** The mounted transport, read once per operation; absent fails the request with `TRANSPORT`. */
   transport: () => LlmHttpTransport | undefined
+  /** Force the top-level enable_thinking switch off on this transport. */
+  disableThinking?: boolean
 }
 
 function collectImageRefs(
@@ -220,6 +222,9 @@ export class ChatCompletionsAdapter extends LlmAdapter {
     }
     const models = remote === undefined ? connection.models : remote.map(catalogModelOf)
     this.remoteCatalogs.set(provider, models)
+    if (this.config.disableThinking) {
+      return { ...connection, models, defaults: { ...connection.defaults, reasoningEffort: 'off' } }
+    }
     return { ...connection, models }
   }
 
@@ -330,6 +335,12 @@ export class ChatCompletionsAdapter extends LlmAdapter {
         byteQuantum: connection.inlineImageOffloadByteQuantum,
         countQuantum: connection.imageOffloadCountQuantum,
       }, connection.defaults)
+    if (this.config.disableThinking) {
+      // Resumed sessions may still request High. Send only the endpoint's explicit switch.
+      delete body.thinking
+      delete body.reasoning_effort
+      body.enable_thinking = false
+    }
     const extensions = await prepareRequestExtensions(body as Readonly<Record<string, DeepSeekLlmApiJson>>, {
       hostname: transport.destinationHostname,
       signal,

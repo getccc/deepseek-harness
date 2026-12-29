@@ -31,6 +31,8 @@ This package exports the transport library; the provider plugins register routes
 
 `ChatCompletionsAdapter` serves the `built-in` route (`BUILT_IN_PROVIDER`) through a mounted `ctx.llmHttpTransport`: the transport's `listModels()` supplies the catalog, re-read on every model resolution, and each serialized request goes through `send()` as a Chat Completions `chat.completions` operation, so the Runner resolves no provider key. The transport's catalog says what each model accepts: an entry declaring `image` takes images, serialized inline as base64 under `maxInlineRequestImageBytes` rather than through the Files API; an entry without it refuses them before anything leaves the Runner. When the transport is unavailable the route fails with `TRANSPORT` instead of falling back to another endpoint. `createBuiltInAdapter(ctx, …)` binds the same Host services as `createDeepSeekAdapter(ctx, …)`, which builds the Messages adapter without registering it.
 
+With `disableThinking: true`, the Chat Completions adapter defaults to Off and sends only `enable_thinking: false` for thinking control. It omits `thinking` and `reasoning_effort` even when a session supplies a saved effort. The endpoint controls generation. The adapter preserves the returned text.
+
 The adapter accepts the LLM service's [request-only user inputs](../llm/README.md#use-this-package) alongside durable history; omitting request-only identity and attribution does not alter provider content.
 
 ### When to choose it

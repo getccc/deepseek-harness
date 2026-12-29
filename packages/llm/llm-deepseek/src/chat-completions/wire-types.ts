@@ -15,6 +15,8 @@ export type WireRequest = {
   messages: WireMessage[]
   stream: true
   stream_options: { include_usage: true }
+  /** Explicit opt-out for company endpoints that use the template switch. */
+  enable_thinking?: false
   /** Thinking-mode toggle (top level, NOT inside extra_body on the wire). */
   thinking?: { type: 'enabled' | 'disabled' }
   /** Thinking effort (official levels). */

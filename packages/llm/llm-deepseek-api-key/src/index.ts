@@ -221,6 +221,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.inject(['llmHttpTransport'], (scoped) => {
     const builtIn = routeRegistration(scoped, createBuiltInAdapter(scoped, {
       options, transport: () => scoped.get('llmHttpTransport'),
+      disableThinking: config.disableBuiltInThinking === true,
     }), retryPolicy)
     syncBuiltIn = () => { builtIn([BUILT_IN_PROVIDER]) }
     syncBuiltIn()

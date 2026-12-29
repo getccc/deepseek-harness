@@ -54,6 +54,8 @@ The settings namespace is the Cordis entry id, or the plugin name without an ent
 
 While `ctx.llmHttpTransport` is mounted, the plugin also registers the `built-in` route with the transport-carried [Chat Completions adapter](../llm-deepseek/README.md#use-this-package), which lists the transport's catalog and resolves no local key; the route is released with the transport. A Team transport supplies the role-filtered company catalog and carries invocations through the Control Plane gateway.
 
+Set `disableBuiltInThinking: true` to disable thinking on the `built-in` route, including resumed sessions with a saved effort. The official route keeps its own thinking settings.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 

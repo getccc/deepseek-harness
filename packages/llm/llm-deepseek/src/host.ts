@@ -101,7 +101,7 @@ export function createDeepSeekAdapter<C extends DeepSeekConnectionOptions>(
  * @returns an adapter the caller registers under the `built-in` route.
  */
 export function createBuiltInAdapter(
-  ctx: Context, dependencies: Pick<ChatCompletionsAdapterOptions, 'options' | 'transport'>,
+  ctx: Context, dependencies: Pick<ChatCompletionsAdapterOptions, 'options' | 'transport' | 'disableThinking'>,
 ): ChatCompletionsAdapter {
   return new ChatCompletionsAdapter({ ...dependencies, ...hostServices(ctx) })
 }

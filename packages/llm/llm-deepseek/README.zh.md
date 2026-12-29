@@ -31,6 +31,8 @@ Messages 和 Files 直接使用提供方给出的请求头，不自行选择鉴�
 
 `ChatCompletionsAdapter` 通过已挂载的 `ctx.llmHttpTransport` 服务 `built-in` 路由（`BUILT_IN_PROVIDER`）：Transport 的 `listModels()` 提供模型目录，每次解析模型时重新读取；每个序列化后的请求都通过 `send()` 作为 Chat Completions 的 `chat.completions` 操作发出，因此 Runner 不解析任何 provider 密钥。Transport 的目录决定每个模型接受什么：声明了 `image` 的条目接受图片，按 `maxInlineRequestImageBytes` 以 base64 内联序列化，而不经过 Files API；未声明的条目在任何内容离开 Runner 之前就拒绝图片。Transport 不可用时，该路由以 `TRANSPORT` 失败，而不会回退到其他端点。`createBuiltInAdapter(ctx, …)` 绑定的 Host 服务与 `createDeepSeekAdapter(ctx, …)` 相同，后者构建 Messages 适配器但不注册它。
 
+设置 `disableThinking: true` 后，Chat Completions 适配器默认关闭思考，只发送 `enable_thinking: false` 控制思考模式。即使会话传入已保存的推理强度，也会省略 `thinking` 和 `reasoning_effort`。模型服务控制生成过程，适配器保留返回的正文。
+
 适配器接受 LLM 服务的[仅供请求使用的 user 输入](../llm/README.zh.md#use-this-package)，并可将其与持久历史混用；省略请求输入的身份与来源不会改变提供方内容。
 
 ### 何时选择
