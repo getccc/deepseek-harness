@@ -16,6 +16,7 @@ vi.mock('../src/client/pdf/runtime.ts', () => ({ openPdf: vi.fn() }))
 const renderedPdf = vi.hoisted(() => vi.fn(() => null))
 vi.mock('../src/client/pdf/pdf.tsx', () => ({ PdfBody: renderedPdf }))
 import { apply, PDF_BODY_ID } from '../src/client/pdf/index.ts'
+import { PdfPageNoticeAction } from '../src/client/pdf/PageNotice.tsx'
 import { LazyPdfBody, LazyPdfView } from '../src/client/pdf/LazyPdfBody.tsx'
 import { en, ja, es, fr, de, ru, pt, zh } from '../src/client/pdf/locales.ts'
 
@@ -37,11 +38,16 @@ describe('PDF registration', () => {
       key: string
       locale: string
       store: ReturnType<typeof createPdfStore>
-      inject: (sessionId: SessionId, actions: ReturnType<ReturnType<typeof createPdfStore>['create']>['actions']) => PdfBodyInjected
+      inject?: (sessionId: SessionId, actions: ReturnType<ReturnType<typeof createPdfStore>['create']>['actions']) => PdfBodyInjected
+      component: unknown
     }> = []
     const views: Array<{ name: string; locale: string; select: (owner: DocumentViewOwnerProps) => unknown }> = []
     const register = vi.fn((options: { name: string }, component: unknown) => {
       const list: { name: string }[] = options.name === 'document.view' ? views : entries
+      if (options.name === 'sidebar.right.tab.document.action') {
+        expect(component).toBe(PdfPageNoticeAction)
+        return () => {}
+      }
       expect(component).toBe(options.name === 'document.view' ? LazyPdfView : LazyPdfBody)
       list.push(options)
       return () => { list.splice(list.indexOf(options), 1) }
@@ -71,25 +77,25 @@ describe('PDF registration', () => {
       expect(views[0]!.select({ fileName: 'Q3.pdf', content: { kind: 'text', text: 'parsed' } })).toBeNull()
       expect(views[0]!.select({ fileName: 'Q3.pdf.txt', content: { kind: 'bytes', data } })).toBeNull()
       const instance = entries[0]!.store.create()
-      const face = entries[0]!.inject('s1' as SessionId, instance.actions)
+      const face = entries[0]!.inject!('s1' as SessionId, instance.actions)
       const controller = new AbortController()
       face.retainTab('one' as TabId, controller.signal)
       face.retainTab('one' as TabId, controller.signal)
-      instance.actions.page('one' as TabId, 2)
+      instance.actions.position('one' as TabId, { page: 2, top: 410 })
       instance.actions.zoom('one' as TabId, { kind: 'fixed', scale: 1.5 })
-      expect(instance.getSnapshot().byTab['one' as TabId]).toEqual({ page: 2, zoom: { kind: 'fixed', scale: 1.5 } })
+      expect(instance.getSnapshot().byTab['one' as TabId]).toEqual({ position: { page: 2, top: 410 }, zoom: { kind: 'fixed', scale: 1.5 } })
       const kept = new AbortController()
       face.retainTab('kept' as TabId, kept.signal)
-      instance.actions.page('kept' as TabId, 3)
+      instance.actions.position('kept' as TabId, { page: 3 })
       controller.abort()
-      expect(instance.getSnapshot().byTab).toEqual({ kept: { page: 3 } })
+      expect(instance.getSnapshot().byTab).toEqual({ kept: { position: { page: 3 } } })
       kept.abort()
-      instance.actions.page('ended' as TabId, 3)
+      instance.actions.position('ended' as TabId, { page: 3 })
       face.retainTab('ended' as TabId, controller.signal)
       expect(instance.getSnapshot().byTab).toEqual({})
       const other = new AbortController()
       face.retainTab('two' as TabId, other.signal)
-      instance.actions.page('two' as TabId, 2)
+      instance.actions.position('two' as TabId, { page: 2 })
       await fiber.dispose()
       expect(instance.getSnapshot().byTab).toEqual({})
       expect(previews.getSnapshot()).toEqual([])

@@ -4,11 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { RemoteError, responsiveHooks, SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
+import type { TeamProjection } from '@deepseek-ai/dsh-agent-team/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ComponentProps } from 'react'
 import type { OwnerOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelDirectoryState } from '../src/client/directory.ts'
-import { ModelSelect } from '../src/client/ModelSelect.tsx'
+import { ModelSelect as ModelSelectSlot } from '../src/client/ModelSelect.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -16,6 +17,13 @@ import { createDocumentPortal } from '@deepseek-ai/dsh-client-ui-renderer/src/cl
 
 /** The renderer's portal into this test document, as a mounted Slot receives it. */
 const Portal = createDocumentPortal(document)
+
+function ModelSelect({ team, ...props }: Omit<ComponentProps<typeof ModelSelectSlot>, 'useProjection'> & { team?: boolean }) {
+  const projection: TeamProjection | undefined = team === undefined ? undefined : { enabled: team, tasks: [] }
+  const useProjection = (_key: 'agentTeam', select?: (value: TeamProjection | undefined) => unknown) =>
+    select === undefined ? projection : select(projection)
+  return <ModelSelectSlot {...props} useProjection={useProjection} />
+}
 
 // The seat's key domain is model ∪ common; the stub mirrors the real lookup
 // chain: package dictionary, then common vocabulary, then the key.
@@ -28,7 +36,12 @@ const t: ComponentProps<typeof ModelSelect>['t'] = (key, params) => {
     : template.replace(/\{(\w+)\}/g, (match, name: string) => name in params ? String(params[name]) : match)
 }
 
-const renderLabel: ComponentProps<typeof ModelSelect>['renderSlot'] = (_name, _owner, options) => options?.fallback ?? null
+const renderLabel: ComponentProps<typeof ModelSelect>['renderSlot'] = (name, owner, options) => {
+  if (name === 'conversation.input.model.teamIcon' && 'size' in owner && typeof owner.size === 'number') {
+    return <svg data-icon="dsw-icon-agents-outline-regular" width={owner.size} height={owner.size} />
+  }
+  return options?.fallback ?? null
+}
 
 const resolveText: ComponentProps<typeof ModelSelect>['resolveText'] = text => typeof text === 'string' ? text : text.en
 

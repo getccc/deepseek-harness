@@ -39,7 +39,7 @@ async function bench(refuse?: string) {
     office,
     $mount: () => { mounted += 1; return Promise.resolve(() => { mounted -= 1; return Promise.resolve() }) },
   })
-  ctx.provide('remote.office', office)
+  ctx.provide('remote:office', office)
   await ctx.plugin(SlotRegistry).await()
   const slots = ctx.get('slots') as SlotRegistry
   slots.register({

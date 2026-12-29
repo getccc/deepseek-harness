@@ -202,7 +202,7 @@ describe('RecentBrowser', () => {
 function SidebarFrame({ renderSlot }: PropsRenderSlots<'sidebar.workspaces' | 'sidebar.recent' | 'shell.overlay'>) {
   return (
     <>
-      {renderSlot('sidebar.workspaces', { wide: true, expandSidebar: () => {} }, { hookContext: SECTION_HOOK_CONTEXT })}
+      {renderSlot('sidebar.workspaces', { wide: true, collapsed: false, expandSidebar: () => {} }, { hookContext: SECTION_HOOK_CONTEXT })}
       {renderSlot('sidebar.recent', { wide: true, expandSidebar: () => {} })}
       {renderSlot('shell.overlay', {})}
     </>

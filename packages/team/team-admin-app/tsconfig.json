@@ -10,6 +10,6 @@
   "references": [
     { "path": "../../../vendor/cordis" },
     { "path": "../../host/frontend-static" },
-    { "path": "../../host/webserver" }
+    { "path": "../../host/webserver/tsconfig.host.json" }
   ]
 }

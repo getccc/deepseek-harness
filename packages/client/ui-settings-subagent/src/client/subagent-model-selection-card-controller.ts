@@ -160,7 +160,7 @@ export class SubagentModelSelectionCardController {
 
   /**
    * @param scope - bound `subagent-model-selection` configuration form.
-   * @param ctx - the card plugin's context, whose `remote.models` namespace
+   * @param ctx - the card plugin's context, whose `remote:models` namespace
    * answers the Host model catalog.
    */
   constructor(

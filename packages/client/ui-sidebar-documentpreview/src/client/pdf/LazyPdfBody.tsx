@@ -2,11 +2,12 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { LoadingIndicator } from '../LoadingIndicator.tsx'
 import { ZoomViewport, zoomSurfaceClass } from '../zoom/ZoomViewport.tsx'
-import type { PdfBodyProps, PdfViewProps } from './pdf.tsx'
+import type { PdfBodyProps } from './pdf.tsx'
+import type { PdfViewProps } from './PassageView.tsx'
 
 const LoadedPdfBody = lazy(async () => ({ default: (await import('./pdf.tsx')).PdfBody }))
 
-const LoadedPdfView = lazy(async () => ({ default: (await import('./pdf.tsx')).PdfView }))
+const LoadedPdfView = lazy(async () => ({ default: (await import('./PassageView.tsx')).PdfView }))
 
 /**
  * Suspend while the package-local PDF chunk arrives.

@@ -54,7 +54,7 @@ export const inject = ['locale', 'remote', 'slots']
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.remote.$mount(gmoRemote), 'ui-gmo: gmo Remote namespace')
-  ctx.inject(['locale', 'remote.gmo', 'slots'], registerUi)
+  ctx.inject(['locale', 'remote:gmo', 'slots'], registerUi)
 }
 
 /** Register the composer control over a live `gmo` namespace. */

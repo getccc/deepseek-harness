@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PROFILE_TEMPLATES } from '@deepseek-ai/dsh-official-bundles'
 import { prepareProfile } from '../src/profile-boot.ts'
 
-const SHIPPED = Object.keys(PROFILE_TEMPLATES).sort()
+const SHIPPED = Object.keys(PROFILE_TEMPLATES).sort() as (keyof typeof PROFILE_TEMPLATES)[]
 
 let home: string
 let previousHome: string | undefined
@@ -39,10 +39,13 @@ describe('shipped profiles', () => {
     // Pinned so adding a template without deciding its launch story fails here.
     expect(SHIPPED).toEqual([
       'acp',
+      'cua-mcp',
       'headless',
       'sdk',
       'sdk-minimal',
+      'sdk-preset',
       'team',
+      'team-cloud-agent',
       'team-control-plane',
       'web',
     ])
@@ -61,7 +64,7 @@ describe('shipped profiles', () => {
   })
 
   it('gives the Control Plane a tree that shares no bundle with the member profiles', () => {
-    const controlPlane = new Set(PROFILE_TEMPLATES['team-control-plane']?.bundles ?? [])
+    const controlPlane = new Set<string>(PROFILE_TEMPLATES['team-control-plane']?.bundles ?? [])
     expect(controlPlane.size).toBeGreaterThan(0)
     for (const [name, template] of Object.entries(PROFILE_TEMPLATES)) {
       if (name === 'team-control-plane') continue

@@ -142,7 +142,7 @@ describe('Team local-login browser plugin', () => {
     const entry = slots.entries('settings.launcher')[0]!
     expect(entry.component).toBe(TeamAccountLauncher)
     expect(entry.locale).toBe(NS)
-    const injected = (entry.inject as unknown as () => TeamAccountLauncherInjected)()
+    const injected = entry.inject!() as Record<string, unknown> & TeamAccountLauncherInjected
     await expect(injected.loadAccount()).resolves.toEqual({ loginName: 'alice', displayName: 'Alice' })
     expect(fetch).toHaveBeenCalledWith('team/account', {
       credentials: 'same-origin',
@@ -165,7 +165,7 @@ describe('Team local-login browser plugin', () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ loginName: 4 }) })
     stubFetch(fetch)
     await ctx.plugin({ inject: [...inject], apply }).await()
-    const injected = (slots.entries('settings.launcher')[0]!.inject as unknown as () => TeamAccountLauncherInjected)()
+    const injected = slots.entries('settings.launcher')[0]!.inject!() as Record<string, unknown> & TeamAccountLauncherInjected
 
     await expect(injected.loadAccount()).rejects.toThrow('refused with 401')
     await expect(injected.loadAccount()).rejects.toThrow('invalid identity')
@@ -240,7 +240,7 @@ describe('changing the password through the local Host', () => {
     provideNavigation(ctx)
     stubFetch(fetch)
     await ctx.plugin({ inject: [...inject], apply }).await()
-    const injected = (slots.entries('settings.launcher')[0]!.inject as unknown as () => TeamAccountLauncherInjected)()
+    const injected = slots.entries('settings.launcher')[0]!.inject!() as Record<string, unknown> & TeamAccountLauncherInjected
     return { ctx, change: injected.changePassword }
   }
 

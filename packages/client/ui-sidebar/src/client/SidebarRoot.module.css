@@ -20,7 +20,7 @@
   color: var(--dsw-alias-label-primary);
   font-size: 14px;
   /* The sidebar is elevated above the conversation surface, so a revealed
-     scrollbar uses the l2 pair. .quietBars hides it without changing layout. */
+     scrollbar uses the l2 pair. The scroller owns its own fade. */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
@@ -782,10 +782,5 @@
   .railIn .regionArea {
     transition: none;
     animation: none;
-  }
-
-  /* The delay is not motion: keep it and drop only the fade. */
-  .root.quietBars {
-    transition-duration: 0s;
   }
 }

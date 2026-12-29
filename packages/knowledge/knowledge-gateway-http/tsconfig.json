@@ -28,7 +28,7 @@
       "path": "../../account/device-authorization"
     },
     {
-      "path": "../../host/webserver"
+      "path": "../../host/webserver/tsconfig.host.json"
     },
     {
       "path": "../../team/team-governed-wire"

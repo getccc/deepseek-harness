@@ -51,7 +51,7 @@ async function bench(refuse?: string, refuseScope?: string) {
     gmo,
     $mount: () => { mounted += 1; return Promise.resolve(() => { mounted -= 1; return Promise.resolve() }) },
   })
-  ctx.provide('remote.gmo', gmo)
+  ctx.provide('remote:gmo', gmo)
   await ctx.plugin(SlotRegistry).await()
   const slots = ctx.get('slots') as SlotRegistry
   slots.register({

@@ -39,9 +39,9 @@ async function survey(ctx: BootContext): Promise<Group[]> {
   const headers = await ctx.sessionPersistence.list()
   return ctx.workspaceRegistry.list().map(workspace => ({
     title: workspace.title,
-    path: workspace.path,
+    path: ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId),
     sessionIds: headers
-      .filter(snapshot => snapshot.header.cwd === workspace.path)
+      .filter(snapshot => snapshot.header.cwd === ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId))
       .map(snapshot => String(snapshot.header.id))
       .sort(),
   }))

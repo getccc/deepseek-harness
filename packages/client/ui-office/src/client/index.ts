@@ -48,7 +48,7 @@ export const inject = ['locale', 'remote', 'slots']
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.remote.$mount(officeRemote), 'ui-office: office Remote namespace')
-  ctx.inject(['locale', 'remote.office', 'slots'], registerUi)
+  ctx.inject(['locale', 'remote:office', 'slots'], registerUi)
 }
 
 /** Register the composer buttons over a live `office` namespace. */

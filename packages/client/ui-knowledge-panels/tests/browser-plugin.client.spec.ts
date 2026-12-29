@@ -58,7 +58,7 @@ async function bench(declareSeats = true) {
     },
   }
   ctx.provide('remote', { knowledge })
-  ctx.provide('remote.knowledge', knowledge)
+  ctx.provide('remote:knowledge', knowledge)
   await ctx.plugin(SlotRegistry).await()
   const slots = ctx.get('slots') as SlotRegistry
   if (declareSeats) {
@@ -87,7 +87,7 @@ function faceOf(b: Awaited<ReturnType<typeof bench>>): KnowledgeBasesInjected {
 
 describe('ui-knowledge-panels browser apply', () => {
   it('declares every service it binds', () => {
-    expect(inject).toEqual(['locale', 'remote', 'remote.knowledge', 'slots'])
+    expect(inject).toEqual(['locale', 'remote', 'remote:knowledge', 'slots'])
   })
 
   it('node-half apply is an intentional no-op', () => {

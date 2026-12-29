@@ -1,4 +1,5 @@
-/** Builtin PDF registration through document metadata, the keyed body slot, and the complete-document view chain. */
+/** Builtin PDF registration through document metadata, keyed body, and toolbar warning slot. */
+import { PdfPageNoticeAction } from './PageNotice.tsx'
 import type { Context } from '@deepseek-ai/cordis'
 import { retainDocumentTabs } from '../document/tab-lifetime.ts'
 import type {} from '../index.ts'
@@ -9,7 +10,7 @@ import { LazyPdfBody, LazyPdfView } from './LazyPdfBody.tsx'
 import type { BoundActions } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { createPdfStore, type PdfStore } from './store.ts'
-import { ZoomViewport, zoomSurfaceClass } from '../zoom/ZoomViewport.tsx'
+import { ZoomViewport } from '../zoom/ZoomViewport.tsx'
 import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
 
 /** PDF metadata and keyed body share this package-local implementation identity. */
@@ -35,7 +36,10 @@ export function pdfBodyDefinition(title: () => string): DocumentPreviewDefinitio
   }
 }
 
-/** @param ctx - context carrying the locale, document registry, and slot registry. */
+/**
+ * Register the builtin PDF renderer, its locale catalog, body slot, and failed-page toolbar action.
+ * @param ctx - context carrying the locale, document registry, and slot registry.
+ */
 export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('sidebarPdf', { zh, en, ja, es, fr, de, ru, pt }))
   const t = ctx.locale.bind('sidebarPdf')
@@ -47,6 +51,9 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.slots.inject('document.view', () => ctx.slots.register({
     name: 'document.view', select: selectViewBytes(PDF_EXTENSIONS), locale: 'sidebarPdf',
   }, LazyPdfView)))
+  ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.action', () => ctx.slots.register({
+    name: 'sidebar.right.tab.document.action', key: PDF_BODY_ID, locale: 'sidebarPdf', store: presentation.store,
+  }, PdfPageNoticeAction)))
 }
 
 /**
@@ -65,7 +72,6 @@ export function pdfBodyRegistration(ctx: Context): {
     inject: (_sessionId, actions): PdfBodyInjected => ({
       retainTab: (tabId, signal) => { retainTab(tabId, signal, actions.forget) },
       ZoomViewport,
-      zoomSurfaceClass,
     }),
   }
 }

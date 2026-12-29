@@ -13,7 +13,7 @@ import {
 } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+import type { EnvironmentId, WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { EMPTY_CONVERSATION_SNAPSHOT } from '../src/client/contract/snapshot.ts'
@@ -114,7 +114,7 @@ const useTrajectory: SessionSlotProps['useTrajectory'] = () => { throw new Error
 
 function workspace(id = 'w1'): WorkspaceView {
   return {
-    workspaceId: wid(id), path: `/projects/${id}`, title: id, sessionIds: [],
+    workspaceId: wid(id), defaultEnvironmentId: `env-${id}` as EnvironmentId, path: `/projects/${id}`, title: id, sessionIds: [],
     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   }
 }
@@ -146,6 +146,8 @@ function mount(
     nestedSubagent?: boolean
     /** A composer block another plugin raised for this session. */
     composerBlock?: { reason: string }
+    /** What a registered mark of the workspace control renders; absent while no mark is registered. */
+    workspaceMark?: ReactNode
     /** Mutable view ledger used by registration-order regressions. */
     viewTabs?: ViewTab[]
     /** List the selected session as a chat session: no cwd, no workspace. */
@@ -156,6 +158,8 @@ function mount(
     entryActions?: boolean
     /** Isolate header capability checks from the composer's required layout observers. */
     headerOnly?: boolean
+    /** Render the content as an embedded occurrence instead of the main one. */
+    embedded?: boolean
   } = {},
 ) {
   const sessionId = 'sessionId' in options ? options.sessionId : SID
@@ -224,6 +228,7 @@ function mount(
     }
     if (key === 'conversation.hero.workspace') { pickerOwner = owner; return null }
     // Unfilled here, like a composition with no account: the shell's own line.
+    if (key === 'conversation.hero.greeting') return opts?.children ?? null
     if (key === 'conversation.hero.headline') return opts?.fallback ?? null
     if (key === 'conversation.session.header.views.actions') {
       actionsOwner = owner as ConversationViewActionsOwnerProps
@@ -330,6 +335,7 @@ function mount(
           toggleCommandMenu={vi.fn()}
           useBusyEnter={bindSnapshotSelector(createSnapshotStore<'queue' | 'steer'>('queue'))}
           retry={undefined}
+          resumeQueue={undefined}
           useStopShortcut={bindSnapshotSelector(createSnapshotStore<readonly string[]>([]))}
           useNotices={bindSnapshotSelector(wiring.notices)}
           useLexicon={bindSnapshotSelector(wiring.lexicon)}
@@ -347,6 +353,8 @@ function mount(
         />
       )
     }
+    // The mark list sits inside a button, so its outlet is an inline element.
+    if (key === 'conversation.hero.workspace.mark') return <span data-testid={`view-${key}`}>{options.workspaceMark}</span>
     return <div data-testid={`view-${opts?.only ?? key}`} />
   }) as ConversationContentProps['renderSlot']
   const renderSlotChain = ((_key, _owner, opts) => (
@@ -385,6 +393,7 @@ function mount(
       ...allowAllAccess,
       useProjection: (() => undefined),
       useComposerBlock: select => select(options.composerBlock),
+      useWorkspaceMark: select => select('workspaceMark' in options),
       useInput,
       inputActions,
       renderSlot,
@@ -398,7 +407,9 @@ function mount(
     )) as ConversationContentProps['useFactorySlot']
     return (
       <FactoryViewsTestContext.Provider value={common}>
-        <ConversationContent {...({ ...common, ...runtimeProps, ...input, useFactorySlot })} />
+        <ConversationContent
+          {...({ ...common, ...runtimeProps, ...input, ...options.embedded === true && { variant: 'embedded' as const }, useFactorySlot })}
+        />
       </FactoryViewsTestContext.Provider>
     )
   }) as ConversationSlotProps['renderFactorySlot']
@@ -441,23 +452,27 @@ describe('Hero chrome', () => {
     // The occupant is where a greeting by name comes from, so the slot has to
     // carry the headline's own class: an occupant that styled itself would
     // drift from the line it replaces.
-    const renderSlot = vi.fn<Parameters<typeof HeroShell>[0]['renderSlot']>((_name, _owner, opts) => opts?.fallback ?? null)
-    const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot} />)
+    const renderSlot = vi.fn((_key: string, _owner: object, opts?: { fallback?: ReactNode; children?: ReactNode }) =>
+      opts?.fallback ?? opts?.children ?? null)
+    const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as HeroShellProps['renderSlot']} />)
     expect(view.getByText('What is the plan today?')).toBeTruthy()
-    expect(renderSlot).toHaveBeenCalledOnce()
-    expect(renderSlot.mock.calls[0]?.[0]).toBe('conversation.hero.headline')
-    const owner = renderSlot.mock.calls[0]?.[1]
-    if (owner === undefined || !('className' in owner)) {
-      throw new Error('hero headline owner must provide className')
-    }
-    expect(owner.className).toBeTypeOf('string')
+    expect(renderSlot).toHaveBeenCalledWith('conversation.hero.headline', { className: expect.any(String) }, expect.anything())
   })
 
-  it('shows an owner headline instead of the default headline and preview badge', () => {
-    const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={((_name, _owner, options) => options?.fallback) as HeroShellProps['renderSlot']} headline="Review demo #42" />)
-    expect(view.getByText('Review demo #42')).toBeTruthy()
-    expect(view.queryByText('Into the Unknown')).toBeNull()
+  it('shows the deployment greeting instead of the default headline', () => {
+    const renderSlot = (key: string) => key === 'conversation.hero.headline' ? <span>Good morning</span> : null
+    const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} standalone />)
+    expect(view.getByText('Good morning')).toBeTruthy()
     expect(view.queryByText('Preview')).toBeNull()
+  })
+
+  it('keeps an owner headline out of the headline slot', () => {
+    const renderSlot = vi.fn<(key: string) => ReactNode>(() => null)
+    const view = render(
+      <HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} headline="Review demo #42" standalone />,
+    )
+    expect(view.getByText('Review demo #42')).toBeTruthy()
+    expect(renderSlot.mock.calls.map(([key]) => key)).not.toContain('conversation.hero.headline')
   })
 })
 
@@ -953,6 +968,68 @@ describe('ConversationRoot resident composer', () => {
     // choices are only open before the first message.
     expect(b.slotCalls).toContain('conversation.hero.agentPreset')
     expect(b.slotCalls).toContain('conversation.hero.options')
+  })
+
+  it('keeps the workspace control the element it is today while no mark is registered', () => {
+    const b = mount(sessionSnapshotOf({ blank: true }))
+    const chip = b.view.getByRole('button', { name: '选择工作区' })
+    expect(b.slotCalls).not.toContain('conversation.hero.workspace.mark')
+    // The button's own attributes and its three children: nothing names or holds a mark.
+    expect(chip.getAttributeNames().sort()).toEqual(['aria-expanded', 'aria-haspopup', 'aria-label', 'class', 'type'])
+    expect([...chip.children].map(child => child.tagName.toLowerCase())).toEqual(['svg', 'span', 'svg'])
+    expect(chip.textContent).toBe('one')
+    expect(chip.tabIndex).toBe(0)
+  })
+
+  it('seats registered marks inside the workspace control before its folder, and starts its name with their text', () => {
+    const b = mount(sessionSnapshotOf({ blank: true }), undefined, undefined, { workspaceMark: <span>Build machine</span> })
+    const chip = b.view.getByRole('button', { name: 'Build machine 选择工作区' })
+    const marks = within(chip).getByTestId('view-conversation.hero.workspace.mark')
+    // One control: the marks are content of the button, in a seat without a box, before the folder icon.
+    expect([...chip.children].map(child => child.tagName.toLowerCase())).toEqual(['span', 'svg', 'span', 'svg'])
+    expect(chip.firstElementChild).toBe(marks.parentElement)
+    expect(chip.getAttribute('aria-labelledby')).toBe(`${marks.parentElement!.id} ${chip.id}`)
+    expect(chip.getAttribute('aria-label')).toBe('选择工作区')
+    expect(chip.querySelectorAll('button, [tabindex]')).toHaveLength(0)
+    // A click anywhere in it, also on a mark, is the control's one action.
+    fireEvent.click(within(chip).getByText('Build machine'))
+    expect(chip.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('keeps the workspace control\'s own name when the registered marks render nothing for this Session', () => {
+    const b = mount(sessionSnapshotOf({ blank: true }), undefined, undefined, { workspaceMark: null })
+    const chip = b.view.getByRole('button', { name: '选择工作区' })
+    expect(b.slotCalls).toContain('conversation.hero.workspace.mark')
+    expect(chip.textContent).toBe('one')
+  })
+
+  it('shows no mark on the placeholder control, and none while a picked workspace waits for its Session', async () => {
+    const mark = <span>Build machine</span>
+    // No Session yet: the control is the placeholder, which names no workspace to mark.
+    const cold = mount(sessionSnapshotOf(), [], undefined, { sessionId: undefined, workspaceMark: mark })
+    expect(cold.slotCalls).not.toContain('conversation.hero.workspace.mark')
+    cold.view.unmount()
+    // A blank Session whose workspace is gone from the list shows the placeholder as well.
+    const orphan = mount(sessionSnapshotOf({ blank: true }), [], undefined, { workspaceMark: mark })
+    expect(orphan.slotCalls).not.toContain('conversation.hero.workspace.mark')
+    orphan.view.unmount()
+
+    // A picked workspace is named at once, before the Session moves into it: the mark describes the Session it
+    // would leave, so it goes until the move settles.
+    const pending = new Promise<void>(() => {})
+    const b = mount(
+      sessionSnapshotOf({ blank: true }),
+      [{ ...workspace('one'), sessionIds: [SID] }, workspace('second')],
+      vi.fn<WorkspaceSelectedHandler>(async () => { await pending }),
+      { workspaceMark: mark },
+    )
+    expect(b.view.getByRole('button', { name: 'Build machine 选择工作区' })).toBeTruthy()
+    fireEvent.click(b.view.getByRole('button', { name: 'Build machine 选择工作区' }))
+    const owner = b.pickerOwner() as { onPick(id: WorkspaceId): void }
+    await act(async () => { owner.onPick(wid('second')); await Promise.resolve() })
+    const chip = b.view.getByRole('button', { name: '选择工作区' })
+    expect(chip.textContent).toBe('second')
+    expect(within(chip).queryByText('Build machine')).toBeNull()
   })
 
   it('seats the New Session options after the agent-preset chip, and only for a Session', () => {

@@ -63,7 +63,7 @@ export const inject = ['commandUi', 'locale', 'remote', 'slots']
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.remote.$mount(knowledgeRemote), 'ui-knowledge: knowledge Remote namespace')
-  ctx.inject(['commandUi', 'locale', 'remote.knowledge', 'slots'], registerUi)
+  ctx.inject(['commandUi', 'locale', 'remote:knowledge', 'slots'], registerUi)
 }
 
 /** Register the picker and the chip over a live `knowledge` namespace. */

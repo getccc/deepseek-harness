@@ -48,7 +48,7 @@ async function bench(declareZone = true) {
     webAccess,
     $mount: () => { mounted += 1; return Promise.resolve(() => { mounted -= 1; return Promise.resolve() }) },
   })
-  ctx.provide('remote.webAccess', webAccess)
+  ctx.provide('remote:webAccess', webAccess)
   await ctx.plugin(SlotRegistry).await()
   const slots = ctx.get('slots') as SlotRegistry
   if (declareZone) {

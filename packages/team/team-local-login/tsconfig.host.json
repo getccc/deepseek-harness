@@ -12,7 +12,7 @@
   ],
   "references": [
     { "path": "../../../vendor/cordis" },
-    { "path": "../../host/webserver" },
+    { "path": "../../host/webserver/tsconfig.host.json" },
     { "path": "../../client/connection/tsconfig.host.json" },
     { "path": "../team-account-client" }
   ]

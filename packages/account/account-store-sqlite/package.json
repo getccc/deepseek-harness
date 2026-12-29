@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-account-store-sqlite",
   "description": "SQLite-backed account store: one database file holding an organization and its member accounts",
-  "version": "0.3.0-rc.2",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },

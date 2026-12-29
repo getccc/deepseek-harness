@@ -62,7 +62,7 @@ const NS = 'knowledgePanels'
 export const BASES_PANEL = 'knowledge' as MainPanelId
 
 /** Services used to list and preview documents from the Team knowledge directory. */
-export const inject = ['locale', 'remote', 'remote.knowledge', 'slots']
+export const inject = ['locale', 'remote', 'remote:knowledge', 'slots']
 
 /**
  * Read one Remote answer, failing loud enough for a panel to show.

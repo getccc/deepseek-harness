@@ -47,7 +47,7 @@ export const inject = ['locale', 'remote', 'slots']
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.remote.$mount(webAccessRemote), 'ui-web-access: webAccess Remote namespace')
-  ctx.inject(['locale', 'remote.webAccess', 'slots'], registerUi)
+  ctx.inject(['locale', 'remote:webAccess', 'slots'], registerUi)
 }
 
 /** Register the composer chip over a live `webAccess` namespace. */

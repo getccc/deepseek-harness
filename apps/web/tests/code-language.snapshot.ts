@@ -1,4 +1,7 @@
-/** Recorded read metadata and the file preview share syntax highlighting while CSV defaults to Spreadsheet. */
+/**
+ * Recorded reads highlight Python stubs, PowerShell, and CSV. The CodeMirror file preview highlights the first two and
+ * shows CSV, which defaults to Spreadsheet, as plain text.
+ */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'

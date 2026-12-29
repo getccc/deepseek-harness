@@ -58,7 +58,6 @@ kind: "package-group"
 | [`subagent/`](subagent/README.zh.md) | subagent 能力系列：提供方注册表约定和面向模型的委托工具 |
 | [`jobs/`](jobs/README.zh.md) | 通用后台任务运行时和面向模型的作业控制工具 |
 | [`experimental/`](experimental/README.zh.md) | 仍在评估中的能力；[状态与支持策略](experimental/README.zh.md#status) |
-| [`workflow/`](workflow/README.zh.md) | 工作流 seam、PTC 进程引擎、面向模型的 `workflow` 工具 |
 | [`knowledge/`](knowledge/README.zh.md) | 私有知识系列：已授权目录、段落检索、会话范围 |
 | [`bi/`](bi/README.zh.md) | BI 分析系列：项目目录、已保存图表的列表与执行、会话范围 |
 | [`gmo/`](gmo/README.zh.md) | GMO供应链系列：分类目录、结果列表与提问、会话范围 |
@@ -76,6 +75,7 @@ kind: "package-group"
 | [`mcp/`](mcp/README.zh.md) | 将外部 Model Context Protocol 服务器的工具接入为原生工具 |
 | [`session/`](session/README.zh.md) | 持久会话数据平面：持久化 seam + 后端、投影 seam、基于日志的标题、会话上报 |
 | [`session-query/`](session-query/README.zh.md) | 会话检索系列：逻辑语料库、有界读取、血缘、语义过滤、SQLite 全文搜索 |
+| [`session-search/`](session-search/README.zh.md) | 独立的会话全文搜索 seam 与索引后端 |
 | [`settings/`](settings/README.zh.md) | 用户设置 seam + 基于文件的提供方 |
 | [`credentials/`](credentials/README.zh.md) | 凭据引用与凭据记录 seam + 环境变量优先于 `.env` 的提供方 + 需要向人询问的授权流程 |
 | [`account/`](account/README.zh.md) | DeepSeek 账号登录与仅限 Host 的请求凭据 |

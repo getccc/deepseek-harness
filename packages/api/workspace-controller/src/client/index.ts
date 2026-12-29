@@ -18,11 +18,12 @@ export { ClientWorkspaceModel } from './model.ts'
 export type {
   WorkspaceFollowSink, WorkspaceListPhase, WorkspaceRemote, WorkspaceSnapshot,
 } from './model.ts'
-export { WorkspaceArchiveError, WorkspaceController, WorkspaceCreateError, WorkspaceOpenPathError } from './service.ts'
-export type { IWorkspaces, WorkspacePathOpener, WorkspaceSource } from './service.ts'
+export { WorkspaceArchiveError, WorkspaceCommandError, WorkspaceController, WorkspaceCreateError, WorkspaceOpenPathError } from './service.ts'
+export type { EnvironmentSource, UnavailableDirectorySource, IWorkspaces, WorkspacePathOpener, WorkspaceSource } from './service.ts'
 export type {
-  SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, WorkspaceId,
-  WorkspaceView,
+  DirectoryResource, EnvironmentId, EnvironmentResource, EnvironmentView,
+  SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap,
+  WorkspaceId, WorkspaceView,
 } from '../types.ts'
 
 type WorkspaceBaselineFrame = Extract<WorkspaceFollowFrame, { type: 'baseline' }>
@@ -41,7 +42,7 @@ declare module '@deepseek-ai/cordis' {
 }
 
 /** Required Client Remote services. */
-export const inject = ['remote', 'remote.workspace', 'remote.desktopFiles']
+export const inject = ['remote', 'remote:workspace', 'remote:desktopFiles']
 
 /**
  * Install Client Workspace state, commands, and reconnecting follow control.
@@ -119,6 +120,12 @@ function acceptIncrement(accept: WorkspaceFollowSink, frame: WorkspaceFollowIncr
       return
     case 'pinned':
       accept.replacePinned(frame.pinnedSessionIds)
+      return
+    case 'environment':
+      accept.upsertEnvironment(frame.environment)
+      return
+    case 'environmentRemoved':
+      accept.removeEnvironment(frame.environmentId)
       return
     /* v8 ignore next -- the generated Remote codec validates this closed union */
     default:

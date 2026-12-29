@@ -58,7 +58,6 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`subagent/`](subagent/README.md) | Subagent capability family: provider-registry contract and model-facing delegation tools |
 | [`jobs/`](jobs/README.md) | Generic background-job runtime and model-facing job control tools |
 | [`experimental/`](experimental/README.md) | Capabilities under evaluation; [status and support policy](experimental/README.md#status) |
-| [`workflow/`](workflow/README.md) | Workflow seam, PTC process engine, and the model-facing `workflow` tool |
 | [`knowledge/`](knowledge/README.md) | Private knowledge family: authorized directory, passage search, Session scope |
 | [`bi/`](bi/README.md) | BI analysis family: project directory, saved-chart listing and run, Session scope |
 | [`gmo/`](gmo/README.md) | GMO supply-chain family: category directory, results and questions, Session scope |
@@ -76,6 +75,7 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`mcp/`](mcp/README.md) | External Model Context Protocol servers exposed as native tools |
 | [`session/`](session/README.md) | Durable session data plane: persistence seam + backends, projection seam, log-backed titles, session reporting |
 | [`session-query/`](session-query/README.md) | Session retrieval family: logical corpus, bounded reads, lineage, semantic filtering, SQLite full-text search |
+| [`session-search/`](session-search/README.md) | Standalone session full-text search seam and indexing backends |
 | [`settings/`](settings/README.md) | User-settings seam + file-backed provider |
 | [`credentials/`](credentials/README.md) | Credential-reference and credential-record seam + env-over-`.env` provider + authorization flows that ask a human |
 | [`account/`](account/README.md) | DeepSeek account sign-in and Host-only request credentials |

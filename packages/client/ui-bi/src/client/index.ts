@@ -54,7 +54,7 @@ export const inject = ['locale', 'remote', 'slots']
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.remote.$mount(biRemote), 'ui-bi: bi Remote namespace')
-  ctx.inject(['locale', 'remote.bi', 'slots'], registerUi)
+  ctx.inject(['locale', 'remote:bi', 'slots'], registerUi)
 }
 
 /** Register the composer control over a live `bi` namespace. */
