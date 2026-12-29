@@ -7,7 +7,7 @@ import type { PdfViewProps } from './PassageView.tsx'
 
 const LoadedPdfBody = lazy(async () => ({ default: (await import('./pdf.tsx')).PdfBody }))
 
-const LoadedPdfView = lazy(async () => ({ default: (await import('./PassageView.tsx')).PdfView }))
+const LoadedPdfView = lazy(async () => ({ default: (await import('./pdf.tsx')).PassageView }))
 
 /**
  * Suspend while the package-local PDF chunk arrives.
