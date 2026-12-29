@@ -181,10 +181,18 @@ describe('dsh-team bundle', () => {
     expect(patch.find(row => row.id === 'llm-deepseek')?.inject).toEqual(['llmHttpTransport'])
   })
 
+  it('disables thinking on the company route and budgets a million-token window', () => {
+    expect(patchRows().find(row => row.id === 'llm-deepseek')?.config).toMatchObject({
+      disableBuiltInThinking: true, defaultContextWindow: 1_000_000,
+    })
+  })
+
   it('retries a stream the upstream model closed without [DONE], beside the default transient codes', () => {
     const policy = patchRows().find(row => row.id === 'llm-deepseek')?.config?.['retryPolicy']
     expect(policy).toEqual({
       mode: 'normal',
+      maxRetries: 2,
+      backoff: { initialDelayMs: 1500, maxDelayMs: 10000, jitterRatio: 0.2 },
       retryableCodes: ['EMPTY_RESPONSE', 'RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT', 'STREAM_CLOSED'],
     })
   })

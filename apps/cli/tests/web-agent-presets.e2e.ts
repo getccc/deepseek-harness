@@ -113,7 +113,7 @@ async function bootWeb(
   extra: PatchOptions[] = [],
   profilePackages: readonly string[] = [],
   profileBundles?: readonly string[],
-  surface: 'web' | 'desktop' | 'spec' = 'spec',
+  surface: 'web' | 'desktop' | 'team' | 'spec' = 'spec',
 ): Promise<Context> {
   const storageRoot = join(profileHome, 'storages')
   const overrides: PatchOptions[] = [
@@ -351,6 +351,9 @@ describe('the shipped Web composition', () => {
       setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
     })
     try {
+      expect(ctx.agentPresets.serviceFor(handle.agent, 'compaction')).toMatchObject({
+        config: { auto: true, thresholdRatio: 0.8 },
+      })
       // The EXACT catalog, not a spot-check: an omission is this design's
       // quietest failure mode, because a row that registers into the wrong
       // layer mounts cleanly and simply contributes nothing. `glob`/`grep` are
@@ -564,6 +567,25 @@ describe('the shipped Web composition', () => {
       await handle.dispose()
     }
   })
+
+  it('uses the Team pressure threshold across all shipped presets', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-team-pressure-'))
+    onTestFinished(() => rm(root, { recursive: true, force: true }))
+    const team = await bootWeb(root, [], [], undefined, 'team')
+    try {
+      for (const preset of ['standard', 'chat', 'minimal', 'ptc', 'cordis']) {
+        const handle = await team.agents.create({
+          sessionId: brandString<SessionId>(`team-pressure-${preset}`),
+          setup: agentCtx => team.agentPresets.mount(agentCtx, preset).then(() => undefined),
+        })
+        try {
+          expect(team.agentPresets.serviceFor(handle.agent, 'compaction')).toMatchObject({
+            config: { auto: true, thresholdRatio: 0.65 },
+          })
+        } finally { await handle.dispose() }
+      }
+    } finally { await team.fiber.dispose() }
+  }, 120_000)
 
   it('automatically compacts minimal history under context pressure', async () => {
     const adapter = new MinimalCompactionAdapter()

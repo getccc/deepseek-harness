@@ -35,6 +35,8 @@ dsh --profile team
 
 The profile composes `dsh-base`, then `dsh-web-app`, then this layer, and opens `http://127.0.0.1:3090/team/open`. A locked browser sees the local account form; it is never sent to the Control Plane administration origin.
 
+The five shipped Team presets start automatic compaction at 650,000 estimated tokens in the default 1,000,000-token window. Output reservations and headroom can lower the threshold. The company route sends `enable_thinking: false`. Transient failures allow at most two retries, with local delays of 1.5 and 3 seconds and 20% jitter. A confirmed context overflow goes to compaction recovery.
+
 In WeWork, members use the `@wework/webi-charts` connector from Plugins to query WebI. The Team profile leaves BI project selection and chart queries to separately installed plugins.
 
 Install **GMO supply chain** (`@wework/gmo-supply-chain`) from **Plugins → Discover** to choose an authorized category in a work task. The Team profile ships the four GMO modules disabled. The plugin enables them together and sets the query limits. The deployment supplies the Control Plane address and trusted CA.
@@ -96,7 +98,7 @@ The package is a static patch-list carrier: it mounts no service, emits no event
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as the layer overrides one transport address and inserts no prompt section, tool, or request context of its own.
+None, as this bundle adds no prompt section, tool, or request context of its own.
 
 #### KV Cache effect
 

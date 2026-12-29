@@ -35,6 +35,8 @@ dsh --profile team
 
 该 profile 依次组合 `dsh-base`、`dsh-web-app` 与本层，并打开 `http://127.0.0.1:3090/team/open`。未解锁的浏览器会看到本地账户表单，绝不会被送到 Control Plane 管理端源。
 
+Team 自带的五种预设在默认 1,000,000 token 窗口下，估算用量达到 650,000 token 时触发自动压缩。输出预留和安全余量可能降低阈值。公司模型请求发送 `enable_thinking: false`。瞬时故障最多重试两次，本地等待时间分别为 1.5 秒和 3 秒，上下随机浮动 20%。模型明确报告上下文超限时，由压缩机制处理。
+
 在 WeWork 中，成员通过「插件空间」的 `@wework/webi-charts` 连接器查询 WebI。Team 默认配置将 BI 项目选择和图表查询交给单独安装的插件。
 
 从**插件空间 → 发现**安装 **GMO供应链**（`@wework/gmo-supply-chain`）后，成员可以在工作任务中选择已授权的分类。Team 随附的四个 GMO 模块默认停用。插件统一启用这些模块并设置查询上限，部署配置提供 Control Plane 地址和受信任的 CA 证书。
@@ -96,7 +98,7 @@ Team 开启 `tool-knowledge.citations`，回答可以引用同一轮多次知识
 <a id="model-experience"></a>
 ## 模型体验
 
-无，因为本层只覆盖一个传输地址，自身不插入提示词分段、工具或请求上下文。
+无，因为本层自身不插入提示词分段、工具或请求上下文。
 
 #### KV Cache 影响
 

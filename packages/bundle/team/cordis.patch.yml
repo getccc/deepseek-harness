@@ -76,8 +76,15 @@
 - id: llm-deepseek
   inject: [llmHttpTransport]
   config:
+    disableBuiltInThinking: true
+    defaultContextWindow: 1000000
     retryPolicy:
       mode: normal
+      maxRetries: 2
+      backoff:
+        initialDelayMs: 1500
+        maxDelayMs: 10000
+        jitterRatio: 0.2
       retryableCodes: [EMPTY_RESPONSE, RATE_LIMIT, SERVER, TIMEOUT, TRANSPORT, STREAM_CLOSED]
 
 # A DeepSeek account sign-in would let a member run tasks on a personal

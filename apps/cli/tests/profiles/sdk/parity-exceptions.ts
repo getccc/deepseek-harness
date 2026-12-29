@@ -15,6 +15,8 @@ const sdkTransport = 'The SDK serves JSON-RPC over stdio instead of a Web server
 /** Every accepted difference; an entry that no longer matches an observed difference fails the comparison. */
 export const parityExceptions: readonly ParityException[] = [
   { kind: 'config', key: 'persona:/config/prefix', reason: persona },
+  { kind: 'config', key: 'compaction-basic:/config',
+    reason: 'The Web preset selects 0.65 only for Team. The static dump retains the expression. Desktop and SDK use the plugin default.' },
   { kind: 'section', key: 'deployment:persona-prefix', reason: persona },
   { kind: 'tool', key: 'list_subagent_models', side: 'desktop', reason: modelSelection },
   { kind: 'schema', key: 'subagent:/parameters/properties/provider', reason: modelSelection },
