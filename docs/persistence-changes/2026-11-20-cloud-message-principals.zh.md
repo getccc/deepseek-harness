@@ -27,20 +27,20 @@ id: 2026-11-20-cloud-message-principals
 baseline: false
 changes:
   - root: "event:agent/inbox/spliced"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "82cc8dd076f189279991f035038305478bab126d7f3586825e99e0a90bfad942"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "fe6cae0168d2783150108018d78136a81dbe3d07e00064c5cc8a36764e478a24"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "f755354dd946189b103f31f42f8c9518c95130716241b5a4241fd01ca6b80b59"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "e27139294e7ca306f5b380206d8d5c22cf4adf61c14920cca899db567662fcc9"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "fbcfb87ab4dd1af0c1575a91087f37b2c1f0929c4fa7106c019c7df35d742d34"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "7219caaa6d882b122072e9b8a266621bb2c66d1333367b1d8dae5d9a3004dbe5"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "5109cbd862ef8bde035713ab9ceee5936e08a9ece94f7fc28697ad641b427891"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "d82d21f2a8305347c8c6951fe3c37d5a2eb95a69cb8ef75f486c9d8644ed3d17"
     decision: same-version
 ```
 
