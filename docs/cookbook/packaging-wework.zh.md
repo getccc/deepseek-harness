@@ -29,7 +29,7 @@ pnpm --dir "$WEWORK_PLUGINS_ROOT" --filter @wework/company-plugins run build
 |---|---|
 | `DSH_TEAM_RUNNER_EXECUTABLE`、`DSH_TEAM_OFFICE_SIDECAR` | 使用本次 `dist-exe/` 里的 Runner 及同批伴随程序。用目标架构的 Runner 执行 `DSH_RUNTIME_DOWNLOAD=office`，取它报告的 Office 目录。 |
 | `DSH_TEAM_PLUGIN_TREE` | 准备目标平台的完整插件目录，包含兼容的 `dsh-univer-office`、`@dsh-external/dsh-echarts` 和 `@wework/company-plugins`。在打包专用配置档安装指定的企业目录包。内网 npm 落后时，对选定且已构建的企业目录包执行 `npm pack`，用生成的包配备目录。入口会校验连接器所需最低版本，并比对工作树与待打包目录的版本、入口文件和 bundle 补丁内容。 |
-| `DSH_TEAM_CONTROL_PLANE_URL`、`DSH_TEAM_CONTROL_PLANE_CA` | 使用企业 HTTPS 地址及其 CA 证书。用该证书读取 `/team/plugins/index.json`，将 `WEWORK_WEBI_VERSION` 设为与运行时兼容、预期展示且 `versions[].pluginType` 为 `connector` 的已上架 WebI 版本。安装器内置企业目录入口。WebI 连接器与 EHS 普通插件均由成员自行安装。 |
+| `DSH_TEAM_CONTROL_PLANE_CA` | WeWork 打包入口固定使用 `https://wework.amecnsh.com:3095`，从同一网关的 `/updates/` 检查更新。提供该网关的 CA 证书。用该证书读取 `/team/plugins/index.json`，将 `WEWORK_WEBI_VERSION` 设为与运行时兼容、预期展示且 `versions[].pluginType` 为 `connector` 的已上架 WebI 版本。安装器内置企业目录入口。WebI 连接器与 EHS 普通插件均由成员自行安装。 |
 | `DSH_TEAM_TRAY_ICON`、`DSH_TEAM_PPT_TEMPLATE`、`DSH_TEAM_SKILLS` | 提供部署使用的 `trayTemplate.png` 及同目录的 `trayTemplate@2x.png`、Welinkin PPT 模板，以及含 `amec-ppt`、`office-word`、`office-excel` 的技能目录。WeWork 专用入口负责设置产品名、应用标识、主图标和技能名。 |
 | macOS 电脑操作助手 | 提供匹配的官方 `DSH_TEAM_CUA_HELPER`。本地测试也可通过 `WEWORK_LOCAL_CUA_DIRECTORY` 指向本地编译助手生成的含 `current.json` 的架构目录。正式分发须使用官方签名并公证的助手。[原生助手构建说明](../../packages/computer-use/cua-macos/native/README.zh.md) |
 
@@ -97,7 +97,7 @@ pnpm --filter @deepseek-ai/dsh-team-runner-desktop run package:wework --win nsis
 
 ## 4. 验收最终安装包
 
-Mac 上只读挂载新 DMG，直接验收里面的应用。保留 `DSH_TEAM_APP_VERSION`、`DSH_TEAM_CONTROL_PLANE_URL`、`WEWORK_PLUGINS_ROOT`、`WEWORK_WEBI_VERSION` 和本次打包模式。验收使用 Playwright Chromium，也可用 `WEWORK_TEST_BROWSER` 指向本机 Chrome 可执行文件。
+Mac 上只读挂载新 DMG，直接验收里面的应用。保留 `DSH_TEAM_APP_VERSION`、`WEWORK_PLUGINS_ROOT`、`WEWORK_WEBI_VERSION` 和本次打包模式。验收使用 Playwright Chromium，也可用 `WEWORK_TEST_BROWSER` 指向本机 Chrome 可执行文件。
 
 ```sh
 (
@@ -113,7 +113,7 @@ Mac 上只读挂载新 DMG，直接验收里面的应用。保留 `DSH_TEAM_APP_
 )
 ```
 
-验收程序核对包内产品名、目标客户端版本、Runner 实际报告的 DSH 版本、企业目录和登录页图标。Mac 还会核对 `com.welinkin.work`、应用版本，并将安装图标与白鸽原图逐像素比对。程序用包内 CA 获取真实企业索引，将同一份数据交给临时测试账号服务，登录包内 Team Runner。验收程序在**连接器 → 内网连接器**打开 WebI 安装确认框核对版本，并核对**发现**中的 EHS 条目和 WebI 分类。两张截图保存在验收目录。
+验收程序核对包内产品名、目标客户端版本、Runner 实际报告的 DSH 版本、企业目录和登录页图标。Mac 还会核对 `com.welinkin.work`、应用版本，并将安装图标与白鸽原图逐像素比对。程序用包内 CA 获取真实企业索引，将同一份数据交给临时测试账号服务，登录包内 Team Runner。验收程序在**内网连接器**打开 WebI 安装确认框核对版本，并核对**内网插件空间**中的 EHS 条目和 WebI 分类。两张截图保存在验收目录。
 
 如本次改动涉及企业插件的升级加载，再用上一版已初始化的测试配置档副本启动新包，核对重启后的分类、成员已装插件及停用选择。Windows 在测试账号里运行安装程序，核对安装器和应用图标、产品版本，并对安装后的 `resources` 目录运行 `verify:wework`。正式分发另验平台签名，以及 Mac 公证票据或 Windows Authenticode 状态。
 

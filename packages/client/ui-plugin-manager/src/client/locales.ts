@@ -1,4 +1,13 @@
 /** Plugin management interface copy. */
+import type { LocalizedText } from '@deepseek-ai/dsh-package-manifest'
+
+/** Names for company packages distributed without localized titles. */
+export const companyTitles: ReadonlyMap<string, LocalizedText> = new Map([
+  ['@wework/ehs-environment-reports', { zh: 'EHS环境检测报告汇总', en: 'EHS environmental monitoring reports' }],
+  ['@wework/webi-charts', { zh: 'WebI 图表（测试版）', en: 'WebI charts (beta)' }],
+  ['@wework/weontology', { zh: 'WeOntology 本体查询', en: 'WeOntology queries' }],
+  ['@wework/gmo-supply-chain', { zh: 'GMO供应链', en: 'GMO supply chain' }],
+])
 
 /** Git template a field still holding it reports as needing the actual address; no guide entry shows it. */
 export const INSTALL_GIT_EXAMPLE = 'https://github.com/author/dsh-plugin'

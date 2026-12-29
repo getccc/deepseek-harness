@@ -134,6 +134,30 @@ describe('packageView', () => {
     expect(packageView(BUNDLE, PLUGINS).rows[0]?.diagnostic).toBeUndefined()
   })
 
+  it.each([
+    ['@wework/ehs-environment-reports', 'EHS环境检测报告汇总'],
+    ['@wework/webi-charts', 'WebI 图表（测试版）'],
+    ['@wework/gmo-supply-chain', 'GMO供应链'],
+    ['@wework/weontology', 'WeOntology 本体查询'],
+  ])('shows the company title for %s without changing package or component identity', (name, zh) => {
+    const meta = { title: name, description: 'Installed description', icon: 'icon.svg' }
+    const rows = [{ rowId: 'root', moduleName: name, meta }, { rowId: 'extra', moduleName: name + '/extra' }]
+    const view = packageView({ ...BUNDLE, name, meta, rows }, [])
+    expect(view).toMatchObject({ name, meta: { ...meta, title: { zh } } })
+    expect(view.rows[0]).toMatchObject({ moduleName: name, meta: { ...meta, title: { zh } } })
+    expect(view.rows[1]?.meta).toBeUndefined()
+    expect(packageView({ ...BUNDLE, name }, []).meta?.title).toEqual(view.meta?.title)
+  })
+
+  it('keeps the titles supplied by a company package and its component', () => {
+    const name = '@wework/weontology'
+    const meta = { title: 'WeOntology' }
+    const rows = [{ rowId: 'studio', moduleName: name, meta: { title: 'Studio' } }]
+    const view = packageView({ ...BUNDLE, name, meta, rows }, [])
+    expect(view.meta).toEqual(meta)
+    expect(view.rows[0]?.meta?.title).toBe('Studio')
+  })
+
   it('joins a bundle with the entries its rows run as', () => {
     expect(packageView(BUNDLE, PLUGINS)).toEqual({
       name: 'dsh-better-sidebar', version: '0.16.0', description: 'A sidebar.', source: 'dsh-better-sidebar@^0.16.0',

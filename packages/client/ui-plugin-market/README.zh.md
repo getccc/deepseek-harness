@@ -1,5 +1,5 @@
 ---
-description: "Web 插件页的「发现」标签页：搜索已配置的插件索引，查看条目并安装或更新。"
+description: "Web 插件页的「内网插件空间」标签页：搜索已配置的插件索引，查看条目并安装或更新。"
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-「发现」是**插件**页的第二个标签页，位于**已安装**之后。它列出插件索引提供的组合包（bundle）；用户可以管理索引源、在插件索引之间切换、搜索、按分类和标签筛选、排序、打开条目页面、在确认后安装条目，以及把从 Git 安装的组合包更新到较新的 Git 版本。条目页面以带图片的 Markdown 显示每个条目的详细介绍。Host 的 [`pluginMarket`](../../boot/plugin-market/README.zh.md) 服务负责获取和校验索引；本包只负责展示。
+在**插件空间**中打开**内网插件空间**。它列出插件索引提供的组合包（bundle）；用户可以管理索引源、在插件索引之间切换、搜索、按分类和标签筛选、排序、打开条目页面、在确认后安装条目，以及把从 Git 安装的组合包更新到较新的 Git 版本。条目页面以带图片的 Markdown 显示每个条目的详细介绍。Host 的 [`pluginMarket`](../../boot/plugin-market/README.zh.md) 服务负责获取和校验索引；本包只负责展示。
 
 ## 目录
 
@@ -24,9 +24,9 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-对于组织目录，「发现」提供普通插件。「连接器」中的每个内网连接器显示安装按钮或启用开关。开启时，连接器可显示账号引导。打开已安装的连接器，可在详情页管理账号并升级到内网仓库提供的版本。
+对于组织目录，「内网插件空间」提供普通插件。「内网连接器」中的每个连接器显示安装按钮或启用开关。开启时，连接器可显示账号引导。打开已安装的连接器，可在详情页管理账号并升级到内网仓库提供的版本。
 
-打开**插件**并选择**发现**。没有索引源时，该标签页显示空状态，其中的**添加索引源**按钮打开**索引源**对话框。对话框按插件索引标题列出每个索引源（首次读取前按主机名），并显示其 URL、最近一次读取失败的错误和删除按钮。对话框还会提醒你只添加信任的索引源。新添加的索引源成为所选插件索引。
+打开**插件空间**并选择**内网插件空间**。没有索引源时，该标签页显示空状态，其中的**添加索引源**按钮打开**索引源**对话框。对话框按插件索引标题列出每个索引源（首次读取前按主机名），并显示其 URL、最近一次读取失败的错误和删除按钮。对话框还会提醒你只添加信任的索引源。新添加的索引源成为所选插件索引。
 
 粘贴 JSON 地址或 Git 仓库地址，例如 `https://github.com/acme/plugins` 或 `git@github.com:acme/plugins.git`。对话框会识别 Git 仓库地址，其余地址按直接返回 JSON 的索引源读取。自托管仓库的 HTTPS 地址如果没有 `.git` 后缀，可以使用 `git+https://`。将**索引文件路径**和 **Git 引用**留空即可读取默认分支上根目录的 `index.json`。要使用私有仓库，请先配置 [Host 上的 Git 访问权限](../../boot/plugin-market/README.zh.md#use-this-package)。无法保存索引源时，对话框会保留已填写的内容并显示原因。
 
@@ -40,7 +40,7 @@ Host 的 [`pluginMarket.search`](../../boot/plugin-market/README.zh.md#use-this-
 
 详细介绍部分以当前界面语言显示默认版本的详细介绍：按 [`pluginMarket` 说明的顺序](../../boot/plugin-market/README.zh.md#plugin-detail-documents)，依次为该版本 locale 中 `meta.detail` 指定的文件、其包 README、其仓库 README。文档加载期间，该部分显示三行骨架屏；没有文档的条目不显示该部分；读取失败时说明原因，例如超过大小限制、来源无法访问或仓库拒绝访问，并提供**重试**。原始 HTML 会被省略；文档高度超过该部分的高度上限时，在该部分内滚动。相对路径的图片从 Host 上该文档旁的位置加载，绝对 HTTP(S) 地址的图片不带 referrer 直接加载，相对链接保持为文本。该部分使用共享的 [`DetailDocument`](../ui-primitives/README.zh.md#component-catalog) 原语。
 
-读取插件索引时显示卡片骨架屏。读取索引源列表或插件索引失败时，标签页内显示带**重试**按钮的灰色提示条。重试时保留提示条，按钮原位转圈。再次失败时显示短暂提示并恢复按钮。读取插件索引失败时保留上一次的列表，Host 给出的原因显示在**索引源**中对应索引源的下方。「发现」在收到 `plugin-market/changed` 和连接重置时重新读取索引源，在收到 `plugin-manager/changed` 时重新计算安装状态。
+读取插件索引时显示卡片骨架屏。读取索引源列表或插件索引失败时，标签页内显示带**重试**按钮的灰色提示条。重试时保留提示条，按钮原位转圈。再次失败时显示短暂提示并恢复按钮。读取插件索引失败时保留上一次的列表，Host 给出的原因显示在**索引源**中对应索引源的下方。「内网插件空间」在收到 `plugin-market/changed` 和连接重置时重新读取索引源，在收到 `plugin-manager/changed` 时重新计算安装状态。
 
 -----
 
@@ -49,7 +49,7 @@ Host 的 [`pluginMarket.search`](../../boot/plugin-market/README.zh.md#use-this-
 
 详细介绍的读取结果保存在第二个快照存储中，以索引 URL、条目、版本和语言为键；该部分在渲染时开始读取；npm 版本的读取先询问 Host 的注册表比较，npmmirror 响应最快时传入 `npmFileSources: ['npmmirror']`；只有某个键最新一次的读取才会让该部分得到结果；**重试**要求 Host 重新读取，而不是返回其缓存的结果；连接重置时丢弃所有读取结果，因为重启后的 Host 不再知道其图片使用的文档 id，所以每个已显示的部分会重新读取其文档。图片 URL 基于 `document.baseURI` 解析 `api/plugin-market/detail-file`，因此保留部署前缀，并在 Desktop 中使用 `dsh-app://app/` origin；[`MarkdownText`](../ui-primitives/README.zh.md) 对该路由接受此 origin。
 
-本插件把标签为**发现**的 `discover` 条目注册到 `plugins.tab`，即 [`ui-plugin-manager`](../ui-plugin-manager/README.zh.md) 声明的标签页 slot；owner props 提供 `install({ spec, registry?, title, version })`、`update({ packageName, version, spec })` 和 `openPackage(name)`；发现页向 `install` 传入条目的本地化标题和所选版本，向 `update` 传入 Host 列表标有 `update` 的版本及其安装 spec。一个不依赖 React 的控制器在快照存储中拥有索引源读取、索引源编辑，以及所选索引的查询和已加载的页；选择另一个插件市场时从初始查询开始。之后的页发送第一页的 `fetchedAt`，来自已替换文档的页会让列表重新加载一次；再次被替换时读取失败。列表保留其结果所回答的查询，因此新查询加载期间或失败后，空状态文案仍与显示的结果一致；**重试**重新执行失败的读取：某个查询的前几页，或下一页。profile 的组合包变化时，重新加载所有已加载的页以刷新安装状态；索引不再声明的过滤条件或排序键会从查询中移除。尚未发送的搜索文本、打开的条目和确认对话框是组件状态。`presentation.ts` 中的纯函数根据文本得出查询顺序、移除未声明的 id、使用当前界面语言的 `Intl.Collator` 对声明排序，以及列出来源信息。图标以 `referrerpolicy="no-referrer"` 延迟加载，失败时回退到默认插画。
+本插件把标签为**内网插件空间**的 `discover` 条目注册到 `plugins.tab`，即 [`ui-plugin-manager`](../ui-plugin-manager/README.zh.md) 声明的标签页 slot；owner props 提供 `install({ spec, registry?, title, version })`、`update({ packageName, version, spec })` 和 `openPackage(name)`；内网插件空间向 `install` 传入条目的本地化标题和所选版本，向 `update` 传入 Host 列表标有 `update` 的版本及其安装 spec。一个不依赖 React 的控制器在快照存储中拥有索引源读取、索引源编辑，以及所选索引的查询和已加载的页；选择另一个插件市场时从初始查询开始。之后的页发送第一页的 `fetchedAt`，来自已替换文档的页会让列表重新加载一次；再次被替换时读取失败。列表保留其结果所回答的查询，因此新查询加载期间或失败后，空状态文案仍与显示的结果一致；**重试**重新执行失败的读取：某个查询的前几页，或下一页。profile 的组合包变化时，重新加载所有已加载的页以刷新安装状态；索引不再声明的过滤条件或排序键会从查询中移除。尚未发送的搜索文本、打开的条目和确认对话框是组件状态。`presentation.ts` 中的纯函数根据文本得出查询顺序、移除未声明的 id、使用当前界面语言的 `Intl.Collator` 对声明排序，以及列出来源信息。图标以 `referrerpolicy="no-referrer"` 延迟加载，失败时回退到默认插画。
 
 -----
 
@@ -66,7 +66,7 @@ Host 的 [`pluginMarket.search`](../../boot/plugin-market/README.zh.md#use-this-
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **只支持 Git 更新**——「发现」只更新从 Git 提交安装的组合包。对于从注册表安装的组合包，**有新版本**会打开其在「已安装」中的页面，由该页面的版本区块从注册表更新。对于插件索引中有较新版本的其他组合包，包括较新版本来自 npm、来自另一个仓库或不兼容的 Git 副本，**有新版本**会打开其在「已安装」中的页面，但该页面不提供更新；需要先卸载再安装。
+- **只支持 Git 更新**——「内网插件空间」只更新从 Git 提交安装的组合包。对于从注册表安装的组合包，**有新版本**会打开其在「已安装」中的页面，由该页面的版本区块从注册表更新。对于插件索引中有较新版本的其他组合包，包括较新版本来自 npm、来自另一个仓库或不兼容的 Git 副本，**有新版本**会打开其在「已安装」中的页面，但该页面不提供更新；需要先卸载再安装。
 - **只支持纯 Markdown**——详细介绍文档省略原始 HTML（包括 HTML 图片和排版），相对链接（包括页内锚点）不可点击。
 - **远程图标**——URL 图标由浏览器请求，会向图片主机暴露用户的 IP 地址。Web UI 通过 HTTPS 提供时，浏览器会拦截或升级来自 `http:` 索引的 `http:` 图标，加载失败的图标显示默认插画。
 

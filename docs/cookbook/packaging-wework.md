@@ -29,7 +29,7 @@ pnpm --dir "$WEWORK_PLUGINS_ROOT" --filter @wework/company-plugins run build
 |---|---|
 | `DSH_TEAM_RUNNER_EXECUTABLE`, `DSH_TEAM_OFFICE_SIDECAR` | Use the new `dist-exe/` Runner with its adjacent binaries. Run that target’s executable with `DSH_RUNTIME_DOWNLOAD=office` and use the Office directory it reports. |
 | `DSH_TEAM_PLUGIN_TREE` | Stage a complete target-platform plugin tree with `dsh-univer-office`, `@dsh-external/dsh-echarts` and `@wework/company-plugins`. Use compatible Office/chart versions. Install the exact company tarball in the staging profile. If the registry is behind, use `npm pack` on the selected built company package. The builder compares its version, entry bytes and bundle patch with the staged copy and enforces the connector-capable minimum. |
-| `DSH_TEAM_CONTROL_PLANE_URL`, `DSH_TEAM_CONTROL_PLANE_CA` | Use the enterprise HTTPS origin and its CA certificate. Read `/team/plugins/index.json` with this CA. Set `WEWORK_WEBI_VERSION` to the expected compatible published WebI version whose `versions[].pluginType` is `connector`. The installer carries the company directory. Members install the WebI connector and the ordinary EHS plugin themselves. |
+| `DSH_TEAM_CONTROL_PLANE_CA` | The WeWork installer uses `https://wework.amecnsh.com:3095` and checks for updates under `/updates/` on that gateway. Provide the gateway CA certificate. Read `/team/plugins/index.json` with this CA. Set `WEWORK_WEBI_VERSION` to the expected compatible published WebI version whose `versions[].pluginType` is `connector`. The installer carries the company directory. Members install the WebI connector and the ordinary EHS plugin themselves. |
 | `DSH_TEAM_TRAY_ICON`, `DSH_TEAM_PPT_TEMPLATE`, `DSH_TEAM_SKILLS` | Supply the deployment’s `trayTemplate.png` and adjacent `trayTemplate@2x.png`, Welinkin PowerPoint template, and skills directory with `amec-ppt`, `office-word` and `office-excel`. The WeWork entry sets the product name, bundle ID, app artwork and skill names. |
 | Computer Use on macOS | Supply the matching official `DSH_TEAM_CUA_HELPER`, or set `WEWORK_LOCAL_CUA_DIRECTORY` to the architecture directory with `current.json` from a local native helper build for local testing. A release requires the official signed and notarized helper. [Native helper build](../../packages/computer-use/cua-macos/native/README.md) |
 
@@ -97,7 +97,7 @@ For a local delivery, keep the installers, checksums and acceptance evidence on 
 
 ## 4. Accept the finished installer
 
-On Mac, mount the new DMG read-only and run the check against its application. Keep `DSH_TEAM_APP_VERSION`, `DSH_TEAM_CONTROL_PLANE_URL`, `WEWORK_PLUGINS_ROOT`, `WEWORK_WEBI_VERSION` and the selected build mode in the verification environment. The check uses Playwright Chromium. Set `WEWORK_TEST_BROWSER` to an installed Chrome executable if needed.
+On Mac, mount the new DMG read-only and run the check against its application. Keep `DSH_TEAM_APP_VERSION`, `WEWORK_PLUGINS_ROOT`, `WEWORK_WEBI_VERSION` and the selected build mode in the verification environment. The check uses Playwright Chromium. Set `WEWORK_TEST_BROWSER` to an installed Chrome executable if needed.
 
 ```sh
 (
@@ -113,7 +113,7 @@ On Mac, mount the new DMG read-only and run the check against its application. K
 )
 ```
 
-The check compares the packaged name, target client version, DSH version reported by the bundled Runner, company directory and login artwork. On Mac it also checks `com.welinkin.work`, the bundle version and the installed icon’s pixels against the pigeon PNG. It fetches the actual company index with the packaged CA, serves those bytes through a temporary test-account service, and signs a disposable member into the packaged Team Runner. It verifies the WebI row and its version in the Install confirmation under **Connectors → Intranet connectors**. The **Discover** listing contains EHS and excludes WebI. The two screenshots go into the evidence directory.
+The check compares the packaged name, target client version, DSH version reported by the bundled Runner, company directory and login artwork. On Mac it also checks `com.welinkin.work`, the bundle version and the installed icon’s pixels against the pigeon PNG. It fetches the actual company index with the packaged CA, serves those bytes through a temporary test-account service, and signs a disposable member into the packaged Team Runner. It verifies the WebI row and its version in the Install confirmation under **Intranet connectors**. The **Intranet plugin space** listing contains EHS and excludes WebI. The two screenshots go into the evidence directory.
 
 For an upgrade affecting plugin provisioning, also open a disposable copy of a previously provisioned profile with the new package. Verify placement after restart and preserve member-installed plugins and disabled choices. On Windows, run the installer in a test Windows account, verify the application and installer icons and product version, and run `verify:wework` on its installed `resources` directory. For a distribution, verify the platform signature and the Mac notarization ticket or Windows Authenticode status.
 

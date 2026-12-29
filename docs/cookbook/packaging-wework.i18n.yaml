@@ -12,8 +12,8 @@
   en: 0f6b6cdf4da75f8c
   zh: 7a9c9f8b0a19ad69
 /package-the-wework-desktop-client/2-prepare-the-enterprise-inputs:
-  en: cd513b85418b2140
-  zh: 563c50e71883c305
+  en: 748ff0d15083005b
+  zh: 1e807b6b04725bef
 /package-the-wework-desktop-client/2-prepare-the-enterprise-inputs/build-the-windows-runner-with-github-actions:
   en: 4e6f570dbe3ffae7
   zh: 2f0134e1f082463a
@@ -21,5 +21,5 @@
   en: b782d94ee9b07c79
   zh: e130d1c4dd286fbc
 /package-the-wework-desktop-client/4-accept-the-finished-installer:
-  en: 4591eace90dbc0cf
-  zh: 50635883073bf38e
+  en: ae75b04440fea036
+  zh: dbd36b001db98a9c

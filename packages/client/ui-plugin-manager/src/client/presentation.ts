@@ -13,6 +13,7 @@ export type Translate = PropsLocale<'pluginManager'>['t']
 const REGISTRY_COPY = new Map<string, PluginManagerLocaleKey>([
   ['registry.npmmirror.com', 'registryNpmmirror'],
   ['10.1.120.90:3095', 'registryWeWork'],
+  ['wework.amecnsh.com:3095', 'registryWeWork'],
 ])
 
 /** npm's own registry, which reads by name rather than by host. */

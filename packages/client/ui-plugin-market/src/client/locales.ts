@@ -2,7 +2,7 @@
 
 /** Simplified Chinese dictionary and key source of truth. */
 export const zh = {
-  title: '发现',
+  title: '内网插件空间',
   refresh: '刷新',
   loading: '正在读取索引',
   retry: '重试',
@@ -65,7 +65,6 @@ export const zh = {
   incompatible: '此版本与当前的 DSH {runtime} 不兼容，它要求 DSH {range}',
   noCompatibleVersion: '没有与当前 DSH {runtime} 兼容的版本',
   exempted: '此版本与当前 DSH 不兼容，但你已为它设置了兼容性豁免',
-  backToList: '发现',
   factSource: '来源',
   factPackage: '软件包',
   factRegistry: '注册表',
@@ -104,7 +103,7 @@ export type PluginMarketLocaleKey = keyof typeof zh
 
 /** English dictionary. */
 export const en = {
-  title: 'Discover',
+  title: 'Intranet plugin space',
   refresh: 'Refresh',
   loading: 'Reading the index',
   retry: 'Retry',
@@ -167,7 +166,6 @@ export const en = {
   incompatible: 'This version is not compatible with the running DSH {runtime}; it requires DSH {range}.',
   noCompatibleVersion: 'No version is compatible with DSH {runtime}',
   exempted: 'This version is not compatible with the running DSH, but you set a compatibility exemption for it.',
-  backToList: 'Discover',
   factSource: 'Source',
   factPackage: 'Package',
   factRegistry: 'Registry',
@@ -203,7 +201,7 @@ export const en = {
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
-  'title': '見つける',
+  title: '社内プラグインスペース',
   'refresh': '更新',
   'loading': 'インデックスを読み込み中',
   'retry': '再試行',
@@ -266,7 +264,6 @@ export const ja = {
   'incompatible': 'このバージョンは実行中の DSH {runtime} と互換性がありません。DSH {range} が必要です。',
   'noCompatibleVersion': 'DSH {runtime} と互換性のあるバージョンはありません',
   'exempted': 'このバージョンは実行中の DSH と互換性がありませんが、互換性の例外が設定されています。',
-  'backToList': '見つける',
   'factSource': 'ソース',
   'factPackage': 'パッケージ',
   'factRegistry': 'レジストリ',
@@ -302,7 +299,7 @@ export const ja = {
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
-  title: 'Descubrir',
+  title: 'Plugins de la intranet',
   refresh: 'Actualizar',
   loading: 'leyendo el índice',
   retry: 'Reintentar',
@@ -365,7 +362,6 @@ export const es = {
   incompatible: 'Esta versión no es compatible con DSH {runtime} en ejecución; requiere DSH {range}.',
   noCompatibleVersion: 'Ninguna versión es compatible con DSH {runtime}',
   exempted: 'Esta versión no es compatible con DSH en ejecución, pero usted establece una exención de compatibilidad para ella.',
-  backToList: 'Descubrir',
   factSource: 'Fuente',
   factPackage: 'Paquete',
   factRegistry: 'Registro',
@@ -401,7 +397,7 @@ export const es = {
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
-  title: 'Découvrez',
+  title: 'Extensions intranet',
   refresh: 'Actualiser',
   loading: "Lire l'index",
   retry: 'Réessayer',
@@ -464,7 +460,6 @@ export const fr = {
   incompatible: "Cette version n'est pas compatible avec le DSH {runtime} en cours d'exécution ; cela nécessite DSH {range}.",
   noCompatibleVersion: "Aucune version n'est compatible avec DSH {runtime}",
   exempted: "Cette version n'est pas compatible avec le DSH en cours d'exécution, mais vous avez défini une exemption de compatibilité pour celui-ci.",
-  backToList: 'Découvrez',
   factSource: 'Source',
   factPackage: 'Forfait',
   factRegistry: 'Registre',
@@ -500,7 +495,7 @@ export const fr = {
 
 /** German dictionary, checked against the English keys. */
 export const de = {
-  title: 'Entdecken',
+  title: 'Intranet-Plugins',
   refresh: 'Aktualisieren',
   loading: 'Den Index lesen',
   retry: 'Erneut versuchen',
@@ -563,7 +558,6 @@ export const de = {
   incompatible: 'Diese Version ist nicht mit dem laufenden DSH {runtime} kompatibel; es erfordert DSH {range}.',
   noCompatibleVersion: 'Keine Version ist mit DSH {runtime} kompatibel',
   exempted: 'Diese Version ist nicht mit der laufenden Version DSH kompatibel, Sie haben jedoch eine Kompatibilitätsausnahme dafür festgelegt.',
-  backToList: 'Entdecken',
   factSource: 'Quelle',
   factPackage: 'Paket',
   factRegistry: 'Registrierung',
@@ -599,7 +593,7 @@ export const de = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
-  title: 'Каталог плагинов',
+  title: 'Плагины интрасети',
   refresh: 'Обновить',
   loading: 'Чтение индекса',
   retry: 'Повторить',
@@ -662,7 +656,6 @@ export const ru = {
   incompatible: 'Эта версия несовместима с работающим DSH {runtime}; ей требуется DSH {range}.',
   noCompatibleVersion: 'Ни одна версия не совместима с DSH {runtime}',
   exempted: 'Эта версия несовместима с работающим DSH, но вы установили для нее исключение совместимости.',
-  backToList: 'Каталог плагинов',
   factSource: 'Источник',
   factPackage: 'Пакет',
   factRegistry: 'Реестр',
@@ -698,7 +691,7 @@ export const ru = {
 
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
-  title: 'Descubra',
+  title: 'Plugins da intranet',
   refresh: 'Atualizar',
   loading: 'Lendo o índice',
   retry: 'Tentar novamente',
@@ -761,7 +754,6 @@ export const pt = {
   incompatible: 'Esta versão não é compatível com o DSH {runtime} em execução; requer DSH {range}.',
   noCompatibleVersion: 'Nenhuma versão é compatível com DSH {runtime}',
   exempted: 'Esta versão não é compatível com o DSH em execução, mas você definiu uma isenção de compatibilidade para ela.',
-  backToList: 'Descubra',
   factSource: 'Fonte',
   factPackage: 'Pacote',
   factRegistry: 'Registro',

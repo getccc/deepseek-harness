@@ -39,6 +39,7 @@ import type { SettingsDescribeFace, ConfigForms } from '@deepseek-ai/dsh-client-
 import type { ConfigLedger } from './config-ledger.ts'
 import type { PluginTabInstall, PluginTabUpdate } from './slot-contract.ts'
 import type { PluginTab } from './tab-ledger.ts'
+import { companyTitles } from './locales.ts'
 import { shortName } from './presentation.ts'
 import { BundleDetailController, type BundleDetailsState } from './detail-store.ts'
 import type { LocaleSnapshot } from '@deepseek-ai/dsh-client-locale/client'
@@ -573,6 +574,13 @@ export function rowKey(entryId: string): string {
   return `row:${entryId}`
 }
 
+/** The Host uses the manifest name as the title when a package exports no localized title. */
+function displayMeta(name: string, meta: PluginLocalizedMeta | undefined): PluginLocalizedMeta | undefined {
+  if (meta?.title !== undefined && meta.title !== name) return meta
+  const title = companyTitles.get(name)
+  return title === undefined ? meta : { ...meta, title }
+}
+
 /**
  * One bundle as the page shows it: its rows joined with the Host's entries.
  * @param bundle - the Host's bundle.
@@ -580,7 +588,9 @@ export function rowKey(entryId: string): string {
  * @returns the package view.
  */
 export function packageView(bundle: BundleInfo, plugins: readonly PluginInfo[]): PackageView {
+  const meta = displayMeta(bundle.name, bundle.meta)
   const rows = bundle.rows.map((row): PackageRow => {
+    const rowMeta = displayMeta(row.moduleName, row.meta)
     const live = row.entryId === undefined ? undefined : plugins.find(plugin => plugin.entryId === row.entryId)
     return {
       rowId: row.rowId,
@@ -588,7 +598,7 @@ export function packageView(bundle: BundleInfo, plugins: readonly PluginInfo[]):
       enabled: live?.enabled ?? false,
       phase: live?.fiberPhase ?? null,
       ...live?.diagnostic === undefined ? {} : { diagnostic: live.diagnostic },
-      ...row.meta === undefined ? {} : { meta: row.meta },
+      ...rowMeta === undefined ? {} : { meta: rowMeta },
       ...row.entryId === undefined ? {} : { entryId: row.entryId },
       ...live?.readOnlyReason === undefined ? {} : { readOnlyReason: live.readOnlyReason },
     }
@@ -608,7 +618,7 @@ export function packageView(bundle: BundleInfo, plugins: readonly PluginInfo[]):
     ...bundle.version === undefined ? {} : { version: bundle.version },
     ...bundle.source === undefined ? {} : { source: bundle.source },
     ...bundle.description === undefined ? {} : { description: bundle.description },
-    ...bundle.meta === undefined ? {} : { meta: bundle.meta },
+    ...meta === undefined ? {} : { meta },
     ...bundle.readOnlyReason === undefined ? {} : { readOnlyReason: bundle.readOnlyReason },
     ...bundle.error === undefined ? {} : { error: bundle.error },
   }

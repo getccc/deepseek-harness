@@ -8,6 +8,9 @@ import { readCuaApplication } from '../../scripts/cua-helper/payload.ts'
 import { SHIPPED_PLUGIN_BUNDLES } from './src/profile.ts'
 import { resolveAppVersion, resolvePluginTree, resolveUpdateOrigin } from './scripts/packaging-inputs.mjs'
 
+/** Enterprise gateway shared by the WeWork installers and their verification. */
+export const WEWORK_GATEWAY = 'https://wework.amecnsh.com:3095'
+
 function requireFile(path, label) {
   if (!path || !statSync(path, { throwIfNoEntry: false })?.isFile()) {
     throw new Error(`${label} must name a file. Received ${path ?? '(missing)'}`)
@@ -72,9 +75,8 @@ function configureWeWork(env) {
   desktopVersion(version, 'DSH_TEAM_APP_VERSION')
   if (lt(version, floor)) throw new Error(`WeWork ${version} is below the verified floor ${floor}`)
   verifyWeWorkTree(checkout, env.DSH_TEAM_PLUGIN_TREE)
-  if (!env.DSH_TEAM_CONTROL_PLANE_URL || new URL(env.DSH_TEAM_CONTROL_PLANE_URL).protocol !== 'https:') {
-    throw new Error('Set DSH_TEAM_CONTROL_PLANE_URL to the WeWork deployment HTTPS origin')
-  }
+  env.DSH_TEAM_CONTROL_PLANE_URL = WEWORK_GATEWAY
+  env.DSH_TEAM_UPDATE_ORIGIN = new URL('/updates/', WEWORK_GATEWAY).href
   requireFile(env.DSH_TEAM_CONTROL_PLANE_CA, 'DSH_TEAM_CONTROL_PLANE_CA')
   const published = ['latest-mac.yml', 'latest.yml'].map(file => updateVersion(env, file)).sort(rcompare)[0]
   if (lt(version, published)) throw new Error(`WeWork ${version} is below the published desktop version ${published}`)

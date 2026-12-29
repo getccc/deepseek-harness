@@ -39,7 +39,7 @@ beforeEach(() => {
   env = {
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(WEWORK_|DSH_TEAM_)/u.test(key))),
     WEWORK_PLUGINS_ROOT: root, WEWORK_UPDATE_METADATA_DIR: root, WEWORK_VERSION_FLOOR: '1.2.9', DSH_TEAM_APP_VERSION: '1.2.10',
-    DSH_TEAM_CONTROL_PLANE_URL: 'https://team.example', DSH_TEAM_CONTROL_PLANE_CA: file('ca.crt'),
+    DSH_TEAM_CONTROL_PLANE_CA: file('ca.crt'),
     DSH_TEAM_RUNNER_EXECUTABLE: file('runner.exe'), DSH_TEAM_PTC_BOOTSTRAP: file('process.mjs'),
     DSH_TEAM_PLUGIN_TREE: join(root, 'plugins'), DSH_TEAM_OFFICE_SIDECAR: join(root, 'office'),
     DSH_TEAM_SKILLS: join(root, 'skills'), DSH_TEAM_PPT_TEMPLATE: file('template.pptx'), DSH_TEAM_TRAY_ICON: file('trayTemplate.png'),
@@ -54,13 +54,22 @@ it('packages the company identity, pigeon and plugins even when the invoking she
   const config: unknown = JSON.parse(result.stdout)
   expect(config).toMatchObject({
     productName: 'WeWork', appId: 'com.welinkin.work', win: { icon: join(root, 'branding/wework.png') },
-    extraMetadata: { version: '1.2.10' },
+    extraMetadata: { version: '1.2.10', teamControlPlaneUrl: 'https://wework.amecnsh.com:3095' },
   })
   expect(config).toHaveProperty('extraMetadata.teamPluginTreeFingerprint')
   expect(config).toHaveProperty('extraResources', expect.arrayContaining([
     { from: join(root, 'trayTemplate.png'), to: 'runner/trayTemplate.png' },
     { from: join(root, 'trayTemplate@2x.png'), to: 'runner/trayTemplate@2x.png' },
   ]))
+})
+
+it('uses the WeWork gateway for login and updates even with stale Team deployment settings', () => {
+  const result = configure({ DSH_TEAM_CONTROL_PLANE_URL: 'https://team.example', DSH_TEAM_UPDATE_ORIGIN: 'https://old.example/files/' })
+  expect(result.status, result.stderr).toBe(0)
+  expect(JSON.parse(result.stdout)).toMatchObject({
+    extraMetadata: { teamControlPlaneUrl: 'https://wework.amecnsh.com:3095' },
+    publish: [{ url: 'https://wework.amecnsh.com:3095/updates/' }],
+  })
 })
 
 it('rejects builds lower than a published version on either platform or a higher verified local version', () => {

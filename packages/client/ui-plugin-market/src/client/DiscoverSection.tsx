@@ -254,7 +254,7 @@ function EntryDetail({ entry, listing, t, face, hooks, language, onBack, onInsta
     <div className={css.detail} data-market-detail={entry.name}>
       <button type="button" className={css.crumb} onClick={onBack}>
         <IconChevronDownOutlineRegular className={css.crumbIcon} aria-hidden="true" />
-        <span>{t('backToList')}</span>
+        <span>{t('title')}</span>
       </button>
       <div className={css.detailHead}>
         <span className={css.icon} aria-hidden="true"><MarketIcon src={entry.icon} size={ICON} /></span>

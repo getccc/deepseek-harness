@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { extractFile } from '@electron/asar'
 import { chromium } from 'playwright'
 import { startAccountControlPlane, PASSWORD } from '../../../packages/team/team-account-client/tests/control-plane-fixture.ts'
-import { verifyWeWorkTree } from '../electron-builder.wework.mjs'
+import { verifyWeWorkTree, WEWORK_GATEWAY } from '../electron-builder.wework.mjs'
 import { deploymentPatch, resolveDeployment, runnerEnvironment } from '../src/deployment.ts'
 import { provisionProfile } from '../src/profile.ts'
 import { resolveAppVersion } from './packaging-inputs.mjs'
@@ -26,8 +26,7 @@ assert.equal(runtimeVersion, JSON.parse(readFileSync(join(root, 'package.json'),
 const meta = JSON.parse(extractFile(resolve(resources, 'app.asar'), 'package.json').toString('utf8'))
 assert.equal(meta.productName, 'WeWork')
 assert.equal(meta.version, resolveAppVersion(process.env))
-assert.ok(process.env.DSH_TEAM_CONTROL_PLANE_URL, 'Set the expected DSH_TEAM_CONTROL_PLANE_URL')
-assert.equal(new URL(meta.teamControlPlaneUrl).origin, new URL(process.env.DSH_TEAM_CONTROL_PLANE_URL).origin)
+assert.equal(meta.teamControlPlaneUrl, WEWORK_GATEWAY)
 assert.deepEqual(meta.teamOfficeSkills, { ppt: 'amec-ppt', word: 'office-word', excel: 'office-excel' })
 assert.match(meta.teamPluginTreeFingerprint ?? '', /^[a-f0-9]{16}$/u)
 if ((process.env.WEWORK_PACKAGE_MODE ?? 'local') === 'local') assert.equal(meta.teamReleaseKey, undefined)
@@ -126,7 +125,7 @@ try {
   const card = (parent, name) => parent.locator(`[data-market-entry="${name}"]`)
   const install = row => row.getByRole('button', { name: /^(安装|Install)(\s|$)/iu })
   mkdirSync(evidence, { recursive: true })
-  await panel.getByRole('tab', { name: /^(连接器|Connectors)$/u }).click()
+  await panel.getByRole('tab', { name: /^(内网连接器|Intranet connectors)$/u }).click()
   const intranet = panel.locator('[data-intranet-catalog]')
   await card(intranet.locator('ul[aria-busy="false"]'), webi).waitFor()
   assert.equal(await intranet.getByRole('button', { name: /^(刷新|Refresh)$/u }).count(), 0)
@@ -137,7 +136,7 @@ try {
   await confirmation.getByText(expectedWebi, { exact: true }).waitFor()
   await confirmation.getByRole('button', { name: /^(取消|Cancel)$/u }).click()
   await page.screenshot({ path: join(evidence, 'connectors.png') })
-  await panel.getByRole('tab', { name: /^(发现|Discover)$/u }).click()
+  await panel.getByRole('tab', { name: /^(内网插件空间|Intranet plugin space)$/u }).click()
   await install(card(panel, ehs)).waitFor()
   assert.equal(await card(panel, webi).count(), 0)
   await page.screenshot({ path: join(evidence, 'discover.png') })
