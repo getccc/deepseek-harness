@@ -50,7 +50,7 @@ dsh --profile web --no-open --port 8080
 
 ### 配置
 
-`chat` 预设通过[原生工具注册表](../../core/tool-registry-native/README.zh.md#use-this-package)将模型可调用的工具限制为 `web_search` 和 `web_fetch`。每个工具仍取决于 [Web 提供方是否可用](../../web/tool-web/README.zh.md)。聊天模式省略[工作目录这一行](../../context/working-directory-context/README.zh.md#use-this-package)，保留日期、星期、平台和语言提醒。
+聊天模式省略[工作目录这一行](../../context/working-directory-context/README.zh.md#use-this-package)，即使 SDK 启动时指定了目录。联网开关控制 `web_search` 和 `web_fetch`，两者均需要[可用的 Web 提供方](../../web/tool-web/README.zh.md)。Team 中具有知识库范围的会话还可使用已注册的 `knowledge_search`。
 
 `minimal` agent preset 使用持久 Shell、`read_image` 工具和固定 persona，支持自动历史压缩以及会话空闲时的 `/compact` 命令。它复用 Host token meter，并拥有隔离的压缩后端。[压缩配置与保留策略](../../compaction/compaction-basic/README.zh.md#use-this-package) 沿用现有后端。图片读取复用 Host 文件系统和附件存储，要求模型支持图片输入；不加载文本读取、写入和编辑工具。
 
@@ -103,7 +103,7 @@ dsh --profile web --no-open --host "$(hostname -i | awk '{print $1}')" --public-
 
 ### 按会话的 agent 设置
 
-每个浏览器会话选择一个随发行版交付的 preset：默认 `standard`，不带工作区开始的对话则用 `chat` preset，其唯一的工具是置于 composer 联网开关之后的网页搜索与抓取。Agent 预设设置页可更改默认项并编辑预设的子插件；保存结果持久化到 `$DSH_HOME/profiles/web/cordis.patch.yml`。只有 Host 提供可编辑的 profile 时，Creator 的插件管理工具才会启用。
+每个浏览器会话选择一个随发行版交付的 preset：默认 `standard`，不带工作区开始的对话则用 `chat` preset，由输入框中的开关控制联网。Agent 预设设置页可更改默认项并编辑预设的子插件；保存结果持久化到 `$DSH_HOME/profiles/web/cordis.patch.yml`。只有 Host 提供可编辑的 profile 时，Creator 的插件管理工具才会启用。
 
 两种模式均通过 `cordis_inspect` 提供只读运行时检查；参见[其上下文影响](../../extensions/tool-cordis/README.zh.md#model-experience)。标准模式、PTC 模式和创造模式包含 `dsh-doc` skill，用于 DSH 相关问题以及你要求的插件或预设工作。该 skill 引导 agent 查阅已安装版本的文档和源码。加载方式及其对上下文的影响参见[模型体验](#model-experience)。
 

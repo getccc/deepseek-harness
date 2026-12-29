@@ -50,7 +50,7 @@ Saved model selections override the composition default. The settings card accep
 
 ### Configuration
 
-The `chat` preset limits model calls to `web_search` and `web_fetch` through its [native tool registry](../../core/tool-registry-native/README.md#use-this-package). Each tool still depends on [Web provider availability](../../web/tool-web/README.md). Chat omits the [working directory line](../../context/working-directory-context/README.md#use-this-package) and keeps the date, weekday, platform and language reminder.
+The `chat` preset omits the [working directory line](../../context/working-directory-context/README.md#use-this-package) even when the SDK starts with a directory. The web switch controls `web_search` and `web_fetch`, which require [available Web providers](../../web/tool-web/README.md). Team sessions with a knowledge scope can also use `knowledge_search` when registered.
 
 The `minimal` agent preset uses a persistent shell, the `read_image` tool, and a fixed persona, with automatic history compaction and the idle-session `/compact` command. It shares the Host token meter and owns an isolated compaction backend. [Compaction configuration and retention](../../compaction/compaction-basic/README.md#use-this-package) follow the existing backend. Image reads reuse the Host filesystem and attachment store and require an image-capable model; text read, write, and edit tools remain excluded.
 
@@ -103,7 +103,7 @@ When you launch `dsh --profile web` over SSH, the URL line still prints but the 
 
 ### Per-session agent setup
 
-Each browser session selects a shipped preset: `standard` by default, and the `chat` preset for a conversation started without a workspace, whose only tools are web search and fetch behind the composer's web switch. The Agent presets settings page changes the default and edits preset child plugins; saves persist in `$DSH_HOME/profiles/web/cordis.patch.yml`. Creator's plugin-management tool is enabled only when the Host provides an editable profile.
+Each browser session selects a shipped preset: `standard` by default, and the `chat` preset for a conversation started without a workspace, with web access controlled by the composer. The Agent presets settings page changes the default and edits preset child plugins; saves persist in `$DSH_HOME/profiles/web/cordis.patch.yml`. Creator's plugin-management tool is enabled only when the Host provides an editable profile.
 
 Both modes expose read-only runtime inspection through `cordis_inspect`; see [its context effects](../../extensions/tool-cordis/README.md#model-experience). Standard, PTC, and Creator include the `dsh-doc` skill for questions about DSH and requested plugin or preset work. It guides the agent to the installed version's documentation and source. See [Model Experience](#model-experience) for loading and context effects.
 
