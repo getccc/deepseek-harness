@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write apps/team-admin/README.md
 /team-administration-console:
-  en: bb9bb563a3261421
-  zh: 4f28029f97884889
+  en: f081771c75acff25
+  zh: 9233aa2f44fdd6b5

@@ -19,6 +19,8 @@ export const CONSOLE_COMPONENTS = [
   'system/RolesPage',
   'system/MenusPage',
   'resources/ModelsPage',
+  'resources/ApiKeysPage',
+  'monitoring/ApiCallsPage',
   'resources/KnowledgeBasesPage',
   'resources/BiProjectsPage',
   'resources/GmoCategoriesPage',
@@ -52,6 +54,8 @@ export type MenuIcon = typeof MENU_ICONS[number]
  * @returns the label to draw.
  */
 export function menuLabel(menu: WireMenu, t: (key: CopyKey) => string): string {
+  if (menu.componentPath === 'resources/ApiKeysPage' && menu.name === 'API 密钥管理') return t('apiKeys.title')
+  if (menu.componentPath === 'monitoring/ApiCallsPage' && menu.name === 'API 调用监控') return t('apiKeys.calls')
   return menu.labelKey !== undefined && isCopyKey(menu.labelKey) ? t(menu.labelKey) : menu.name
 }
 

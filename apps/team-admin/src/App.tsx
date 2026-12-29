@@ -36,7 +36,7 @@ import {
 } from '@ant-design/icons'
 import {
   App as AntApp, Avatar, Button, ConfigProvider, Dropdown, Empty, Layout, Menu as AntMenu, Space, Spin,
-  Tabs, Typography, theme,
+  Tabs, Typography, theme, type TabsProps,
 } from 'antd'
 import { api, holdCsrf, type WireMenu, type WireSecretPolicy, type WireSession } from './api.ts'
 import { WEWORK_LOGO_HEIGHT, WEWORK_LOGO_SOURCE, WEWORK_LOGO_WIDTH } from './brand.ts'
@@ -52,6 +52,7 @@ import { Releases } from './pages/Releases.tsx'
 import { Plugins } from './pages/Plugins.tsx'
 import { KnowledgeBases } from './pages/KnowledgeBases.tsx'
 import { AgentApps } from './pages/AgentApps.tsx'
+import { ApiKeys, ApiCalls } from './pages/ModelApi.tsx'
 import { Models } from './pages/Models.tsx'
 import { TokenUsage } from './pages/TokenUsage.tsx'
 import { Overview } from './pages/Overview.tsx'
@@ -82,6 +83,8 @@ const VIEWS: Record<ConsoleComponent, (props: ViewProps) => ReactNode> = {
   ),
   'system/RolesPage': ({ held }) => <Roles held={held} />,
   'system/MenusPage': ({ held }) => <Menus held={held} />,
+  'resources/ApiKeysPage': () => <ApiKeys />,
+  'monitoring/ApiCallsPage': () => <ApiCalls />,
   'resources/ModelsPage': ({ held }) => <Models held={held} />,
   'resources/KnowledgeBasesPage': ({ held }) => <KnowledgeBases held={held} />,
   'resources/BiProjectsPage': ({ held }) => <BiProjects held={held} />,
@@ -208,18 +211,22 @@ function Console({
     setOpenGroups(reachable.filter(menu => menu.kind === 'catalog').map(menu => menu.id))
   }, [pages, active, reachable])
 
-  const open = (id: string): void => {
+  const selectMenu = useCallback(({ key: id }: { key: string }): void => {
+    if (!byId.has(id)) return
     setOpenIds(current => (current.includes(id) ? current : [...current, id]))
     setActive(id)
-  }
+  }, [byId])
 
-  const close = (id: string): void => {
+  const toggleFolded = useCallback(() => { setFolded(value => !value) }, [])
+
+  const editTab = useCallback<NonNullable<TabsProps['onEdit']>>((id, action) => {
+    if (action !== 'remove') return
     const remaining = openIds.filter(open2 => open2 !== id)
     setOpenIds(remaining)
     // Closing the tab in front moves to the one before it, which is where the
     // reader was; closing any other leaves the front tab where it is.
     if (active === id) setActive(remaining.at(-1))
-  }
+  }, [openIds, active])
 
   const signOut = async (): Promise<void> => {
     // A session the server has already forgotten is still ended here: the
@@ -285,9 +292,9 @@ function Console({
           mode="inline"
           selectedKeys={active === undefined ? [] : [active]}
           openKeys={[...openGroups]}
-          onOpenChange={(keys) => { setOpenGroups(keys) }}
+          onOpenChange={setOpenGroups}
           items={items}
-          onSelect={({ key }) => { if (byId.has(key)) open(key) }}
+          onSelect={selectMenu}
         />
       </Layout.Sider>
       <Layout>
@@ -296,7 +303,7 @@ function Console({
             type="text"
             aria-label={t('members.orgTree')}
             icon={railed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => { setFolded(!folded) }}
+            onClick={toggleFolded}
           />
           <Space size={4} className="header-actions">
             <Dropdown
@@ -336,7 +343,7 @@ function Console({
             hideAdd
             {...(active === undefined ? {} : { activeKey: active })}
             onChange={setActive}
-            onEdit={(key, action) => { if (action === 'remove') close(key as string) }}
+            onEdit={editTab}
             items={openIds.map(id => ({
               key: id,
               label: menuLabel(byId.get(id) as WireMenu, t),
@@ -374,6 +381,7 @@ export function App(): ReactNode {
   const [session, setSession] = useState<WireSession | undefined>(undefined)
   const [asking, setAsking] = useState(true)
 
+  const clearSession = useCallback(() => { setSession(undefined) }, [])
   const accept = useCallback((next: WireSession) => {
     holdCsrf(next.csrf)
     setSession(next)
@@ -399,7 +407,7 @@ export function App(): ReactNode {
           ? <div className="auth"><Spin size="large" /></div>
           : session === undefined
             ? <Login onSignedIn={accept} />
-            : <Console session={session} onSignedOut={() => { setSession(undefined) }} />}
+            : <Console session={session} onSignedOut={clearSession} />}
       </AntApp>
     </ConfigProvider>
   )

@@ -141,7 +141,7 @@ function tickStep(peak: number): number {
  * The width of one element, kept current as it is resized.
  * @returns a ref for the element and its content width in pixels.
  */
-function useElementWidth(): readonly [RefObject<HTMLDivElement>, number] {
+function useElementWidth(): readonly [RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {

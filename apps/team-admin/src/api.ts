@@ -222,8 +222,62 @@ function usageQuery(range: UsageRange): string {
   return params.toString()
 }
 
+/** Scope and usage limits enforced independently for each integration. */
+export interface KeyPolicy {
+  name: string
+  models: string[]
+  ips: string[]
+  daily: number
+  rpm: number
+  concurrency: number
+  expires: number | null
+}
+
+/** Public key metadata. The secret is returned only by create and rotate. */
+export interface ModelKey extends KeyPolicy {
+  id: string
+  version: number
+  prefix: string
+  enabled: boolean
+  revoked: boolean
+  used: number
+  created: number
+  lastAt: number | null
+}
+
+/** Mutations include the version the administrator saw before confirming. */
+export type KeyChange =
+  | { action: 'create'; policy: KeyPolicy }
+  | { action: 'edit'; id: string; version: number; policy: KeyPolicy }
+  | { action: 'rotate' | 'disable' | 'enable' | 'revoke'; id: string; version: number }
+
+/** A single application request without the prompt or the provider's answer. */
+export interface ModelCall {
+  id: string
+  at: number
+  name: string
+  model: string
+  status: number
+  reason: string
+  ms: number
+  input: number
+  output: number
+  kind: 'reported' | 'estimated' | 'released' | 'pending'
+}
+
+/** Counts cover the selected range across all result pages. */
+export interface CallReport {
+  apps: { id: string; name: string }[]
+  rows: ModelCall[]
+  summary: { total: number; failed: number; latency: number; tokens: number }
+}
+
 /** Everything the console asks the Control Plane for. */
 export const api = {
+  modelKeys: (): Promise<{ keys: ModelKey[]; models: string[]; offsetMinutes: number }> => call('GET', '/model-keys'),
+  changeKey: (change: KeyChange): Promise<{ id: string; secret?: string }> => call('POST', '/model-keys', change),
+  modelCalls: (app: string, days: number, page: number): Promise<CallReport> =>
+    call('GET', '/model-calls?' + new URLSearchParams({ app, days: String(days), page: String(page) }).toString()),
   /** Read the catalog from the deployment's independent plugin-center extension. */
   pluginCatalog: (): Promise<WirePluginCatalog> => call('GET', '/plugin-catalog'),
   /** Verify an internal npm bundle and save its version as a draft. */
