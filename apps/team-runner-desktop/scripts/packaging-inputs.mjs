@@ -4,7 +4,7 @@ import { createHash, createPublicKey } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { satisfies } from 'semver'
-import { readCuaApplication, verifyCuaHelperPayload } from '../../../scripts/cua-helper/payload.ts'
+import { CUA_ARCHITECTURES, readCuaApplication, verifyCuaHelperPayload } from '../../../scripts/cua-helper/payload.ts'
 
 /** Environment variable naming the release this build is. */
 export const APP_VERSION_ENV = 'DSH_TEAM_APP_VERSION'
@@ -230,6 +230,6 @@ export function resolveCuaHelper(env, windows, architecture, sourceDigest) {
   if (root === undefined || root === '') {
     throw new Error(`${CUA_HELPER_ENV} must name the extracted artifact from scripts/cua-helper/package.ts`)
   }
-  verifyCuaHelperPayload(root, { sourceDigest })
+  verifyCuaHelperPayload(root, { sourceDigest, architectures: CUA_ARCHITECTURES })
   return readCuaApplication(join(root, 'native/bin', `darwin-${architecture}`)).application
 }
