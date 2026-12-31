@@ -163,14 +163,18 @@ function scheduleRunnerRestart(): void {
 }
 
 /** Read enterprise metadata added by the packaging configuration. */
-function packagedControlPlaneUrl(): string {
+function packagedDeployment() {
   const manifest = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')) as {
     teamControlPlaneUrl?: unknown
+    teamImplicitThinkingModels?: unknown
   }
   if (typeof manifest.teamControlPlaneUrl !== 'string') {
     throw new Error('this desktop build has no Team Control Plane address')
   }
-  return manifest.teamControlPlaneUrl
+  if (typeof manifest.teamImplicitThinkingModels !== 'string') {
+    throw new Error('this desktop build has no Team thinking configuration')
+  }
+  return { url: manifest.teamControlPlaneUrl, implicitModels: manifest.teamImplicitThinkingModels }
 }
 
 /**
@@ -296,10 +300,9 @@ function startRunner(): void {
     throw new Error('The Computer Use helper is missing; reinstall the complete WeWork application')
   }
   const skills = officeSkills()
+  const packaged = app.isPackaged ? packagedDeployment() : undefined
   const deployment = resolveDeployment({
-    controlPlaneUrl: app.isPackaged
-      ? packagedControlPlaneUrl()
-      : process.env['DSH_TEAM_CONTROL_PLANE_URL'] ?? '',
+    controlPlaneUrl: packaged?.url ?? process.env['DSH_TEAM_CONTROL_PLANE_URL'] ?? '',
     ...certificateAuthority === undefined ? {} : { controlPlaneCa: certificateAuthority },
     runnerVersion: app.getVersion(),
     callbackUrl: 'http://127.0.0.1:3090/team/callback',
@@ -324,6 +327,7 @@ function startRunner(): void {
   const child = spawn(executable, ['--profile', 'team', '--patch', patchPath, '--no-open'], {
     env: {
       ...runnerEnvironment(process.env, home, officeSidecar, cuaHelper, pluginPnpm, deployment.ptcLaunch),
+      DSH_TEAM_IMPLICIT_THINKING_MODELS: packaged?.implicitModels ?? process.env['DSH_TEAM_IMPLICIT_THINKING_MODELS'],
       DSH_TEAM_WEBI_DESKTOP: '1', DSH_TEAM_WEBI_DIRECT_IP: '1',
     },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
@@ -715,7 +719,7 @@ if (!app.requestSingleInstanceLock()) {
     // before the window exists and before the login item is touched.
     launchRunner()
     const controlPlaneUrl = app.isPackaged
-      ? packagedControlPlaneUrl()
+      ? packagedDeployment().url
       : process.env['DSH_TEAM_CONTROL_PLANE_URL']
     if (controlPlaneUrl !== undefined && controlPlaneUrl !== '') pinControlPlaneAuthority(controlPlaneUrl)
     const gate = releaseGate()

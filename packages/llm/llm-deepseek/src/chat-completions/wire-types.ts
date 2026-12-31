@@ -15,8 +15,8 @@ export type WireRequest = {
   messages: WireMessage[]
   stream: true
   stream_options: { include_usage: true }
-  /** Explicit opt-out for company endpoints that use the template switch. */
-  enable_thinking?: false
+  /** Template switch for company endpoints that read a boolean. */
+  enable_thinking?: boolean
   /** Thinking-mode toggle (top level, NOT inside extra_body on the wire). */
   thinking?: { type: 'enabled' | 'disabled' }
   /** Thinking effort (official levels). */
@@ -134,6 +134,8 @@ export type WireDelta = {
    * open a reasoning block); absent entirely in non-thinking mode.
    */
   reasoning_content?: string | null
+  /** Alternate reasoning field on compatible gateways. */
+  reasoning?: string | null
   tool_calls?: WireToolCallDelta[]
 }
 

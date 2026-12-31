@@ -58,6 +58,7 @@ Every deployment-varying fact is a packaging environment variable, so one source
 | `DSH_TEAM_OFFICE_SIDECAR` | yes | The prepared Office sidecar directory: a Node runtime at `node/bin/node` (`node.exe` on Windows) and the `@deepseek-ai/libreoffice-kit` packages, including this platform's engine, under `node_modules`. Packaging fails when any is missing. See Preparing the Office sidecar below. |
 | `DSH_TEAM_CUA_HELPER` | macOS | Extracted official `cua-helper.tgz` artifact containing `native/bin` and `cua-helper.json`, built from the current helper sources; both CPU variants and all application bytes are verified. Windows ignores it. |
 | `DSH_TEAM_CONTROL_PLANE_URL` | yes | The Control Plane origin this build belongs to. |
+| `DSH_TEAM_IMPLICIT_THINKING_MODELS` | no | Comma-separated company model refs that omit the opening `<think>` tag when thinking is enabled. Leave unset for an empty list. |
 | `DSH_TEAM_CONTROL_PLANE_CA` | no | The certificate that signed the Control Plane's TLS certificate. |
 | `DSH_TEAM_RELEASE_KEY` | no | Base64url DER SPKI of the Ed25519 release public key. A build without it never checks for an update, because it has no trust root for one. |
 | `DSH_TEAM_PLUGIN_TREE` | no | An installed profile's `node_modules`, carrying the out-of-tree plugins. |

@@ -56,6 +56,66 @@ describe('translate: text', () => {
 })
 
 describe('translate: reasoning', () => {
+  it('separates a leading think block at every stream split and preserves literal tags in the answer', async () => {
+    const reply = '  \n<think>one < two</think>answer with <think>example</think>'
+    for (let split = 0; split <= reply.length; split++) {
+      const payloads = [reply.slice(0, split), reply.slice(split)].map(content => ({ choices: [{ delta: { content } }] }))
+      const output = await collect(translate(feed(firstChunk, ...payloads, DONE)))
+      expect(output.flatMap(chunk => chunk.type === 'reasoning-delta' ? [chunk.text] : []).join('')).toBe('one < two')
+      expect(output.flatMap(chunk => chunk.type === 'text-delta' ? [chunk.text] : []).join('')).toBe('answer with <think>example</think>')
+      expect(output.flatMap(chunk => chunk.type === 'block-end' ? [chunk.block] : [])).toEqual([
+        { type: 'reasoning', text: 'one < two' },
+        { type: 'text', text: 'answer with <think>example</think>' },
+      ])
+    }
+  })
+
+  it('prefers a native reasoning field and accepts explicit tags even on implicit-thinking models', async () => {
+    for (const deltas of [
+      [{ reasoning_content: 'work' }, { content: 'answer' }],
+      [{ content: '<thi' }, { content: 'nk>work</think>answer' }],
+      [{ content: 'work' }, { content: '</thi' }, { content: 'nk>answer' }],
+    ]) {
+      const frames = deltas.map(delta => ({ choices: [{ delta }] }))
+      const output = await collect(translate(feed(firstChunk, ...frames, DONE), true))
+      expect(output.flatMap(chunk => chunk.type === 'block-end' ? [chunk.block] : [])).toEqual([
+        { type: 'reasoning', text: 'work' }, { type: 'text', text: 'answer' },
+      ])
+    }
+  })
+
+  it('keeps partial opening tags as text and never exposes unfinished reasoning as an answer', async () => {
+    for (const content of ['<thi', '   ', '<thing>', 'here is <think>', '```xml\n<think>sample</think>']) {
+      const output = await collect(translate(feed({ choices: [{ delta: { content } }] }, DONE)))
+      expect(output).toContainEqual({ type: 'text-delta', index: 0, text: content })
+    }
+    const output = await collect(translate(feed({ choices: [{ delta: { content: '<think>pending</th' } }] }, DONE)))
+    expect(output.some(chunk => chunk.type === 'text-delta')).toBe(false)
+    expect(output.at(-1)).toMatchObject({ type: 'finish', reason: { kind: 'error', failure: { code: 'STREAM_CLOSED' } } })
+  })
+
+  it('keeps the provider finish reason when an output limit interrupts thinking', async () => {
+    const output = await collect(translate(feed(
+      { choices: [{ delta: { content: '<think>partial' }, finish_reason: 'length' }] },
+      DONE,
+    )))
+    expect(output.at(-1)).toEqual({ type: 'finish', reason: { kind: 'max-tokens' } })
+    expect(output.some(chunk => chunk.type === 'text-delta')).toBe(false)
+  })
+
+  it('accepts native reasoning fields and leaves tool arguments untouched', async () => {
+    const output = await collect(translate(feed(
+      { choices: [{ delta: { reasoning: 'one' } }] },
+      { choices: [{ delta: { reasoning: 'duplicate', reasoning_content: 'two' } }] },
+      { choices: [{ delta: { tool_calls: [{ index: 0, id: 'id', function: { name: 'test', arguments: '<think>' } }] }, finish_reason: 'tool_calls' }] },
+      DONE,
+    )))
+    expect(output.flatMap(chunk => chunk.type === 'block-end' ? [chunk.block] : [])).toEqual([
+      { type: 'reasoning', text: 'onetwo' },
+      { type: 'tool-call', id: 'id', name: 'test', arguments: '<think>' },
+    ])
+  })
+
   it('does NOT open a reasoning block for the empty first-chunk signature', async () => {
     const chunks = await collect(translate(feed(
       firstChunk,

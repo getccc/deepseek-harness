@@ -20,11 +20,14 @@ export interface Config extends ProtocolConfig, ModelListingConfig {
   apiKeyEnv: Volatile<string>
   /** Force the company Chat Completions endpoint to omit thinking, including for resumed sessions. */
   disableBuiltInThinking?: boolean
+  /** Company model refs whose thinking template supplies the opening tag before streaming. */
+  builtInImplicitThinkingModels?: string[]
 }
 export const Config = z.object({
   ...deepSeekConfigFields,
   ...modelListingConfigFields,
   disableBuiltInThinking: z.boolean(),
+  builtInImplicitThinkingModels: z.array(z.string().pattern(/^\S+$/u)).default([]),
   apiKeyEnv: z.string().role('credential-ref').default('DEEPSEEK_API_KEY').volatile(),
 })
 /** Plain deployment inputs for the API-key provider. */

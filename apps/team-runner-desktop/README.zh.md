@@ -58,6 +58,7 @@ pnpm --filter @deepseek-ai/dsh-team-runner-desktop package:mac
 | `DSH_TEAM_OFFICE_SIDECAR` | 是 | 已准备好的 Office sidecar 目录：`node/bin/node`（Windows 为 `node.exe`）处的 Node 运行时，以及 `node_modules` 下的 `@deepseek-ai/libreoffice-kit` 软件包，其中包括本平台的引擎包。缺少任何一项时打包失败。见下文“准备 Office sidecar”。 |
 | `DSH_TEAM_CUA_HELPER` | macOS 必需 | 官方 `cua-helper.tgz` 解压后的目录，包含 `native/bin` 和 `cua-helper.json`，必须与当前 helper 源码匹配；校验两个 CPU 版本及全部应用文件。Windows 忽略此变量。 |
 | `DSH_TEAM_CONTROL_PLANE_URL` | 是 | 这份构建所属的 Control Plane 源。 |
+| `DSH_TEAM_IMPLICIT_THINKING_MODELS` | 否 | 开启推理时省略 `<think>` 起始标签的企业模型引用，以英文逗号分隔。未设置时列表为空。 |
 | `DSH_TEAM_CONTROL_PLANE_CA` | 否 | 签发 Control Plane TLS 证书的那份证书。 |
 | `DSH_TEAM_RELEASE_KEY` | 否 | Ed25519 发布公钥的 base64url DER SPKI 编码。没有它的构建从不检查更新，因为它没有可据以判断更新的信任根。 |
 | `DSH_TEAM_PLUGIN_TREE` | 否 | 一个已安装 profile 的 `node_modules`，携带树外插件。 |

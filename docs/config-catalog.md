@@ -3615,6 +3615,8 @@ export interface Config extends ProtocolConfig, ModelListingConfig {
   apiKeyEnv: Volatile<string>
   /** Force the company Chat Completions endpoint to omit thinking, including for resumed sessions. */
   disableBuiltInThinking?: boolean
+  /** Company model refs whose thinking template supplies the opening tag before streaming. */
+  builtInImplicitThinkingModels?: string[]
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-llm-deepseek-api-key -->

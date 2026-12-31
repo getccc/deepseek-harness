@@ -37,6 +37,10 @@ const appVersion = resolveAppVersion(process.env)
 // build without one never checks for an update at all: with no trust root,
 // there is nothing an installed application may safely replace itself with.
 const releaseKey = resolveReleaseKey(process.env)
+const implicitModels = process.env.DSH_TEAM_IMPLICIT_THINKING_MODELS ?? ''
+if (implicitModels && !/^[^,\s]+(?:,[^,\s]+)*$/u.test(implicitModels)) {
+  throw new Error('DSH_TEAM_IMPLICIT_THINKING_MODELS expects comma-separated model references without spaces')
+}
 
 if (runner === undefined || !existsSync(runner)) {
   throw new Error('DSH_TEAM_RUNNER_EXECUTABLE must name the built Team Runner executable')
@@ -125,6 +129,7 @@ const config = {
     version: appVersion,
     productName: process.env.DSH_TEAM_PRODUCT_NAME ?? 'DeepSeek Team Runner',
     teamControlPlaneUrl: controlPlaneUrl,
+    teamImplicitThinkingModels: implicitModels,
     // Identifies the shipped plugin tree, so an upgrade recopies it only when
     // the plugins actually changed.
     ...pluginTree === undefined ? {} : { teamPluginTreeFingerprint: pluginTreeFingerprint(pluginTree) },

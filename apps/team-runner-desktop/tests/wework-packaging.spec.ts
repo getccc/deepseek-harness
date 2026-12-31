@@ -48,6 +48,13 @@ beforeEach(() => {
 
 afterEach(() => { rmSync(root, { recursive: true, force: true }) })
 
+it('records only well-formed implicit thinking model lists', () => {
+  const result = configure({ DSH_TEAM_IMPLICIT_THINKING_MODELS: 'test-model,other' })
+  expect(result.status, result.stderr).toBe(0)
+  expect(JSON.parse(result.stdout)).toHaveProperty('extraMetadata.teamImplicitThinkingModels', 'test-model,other')
+  expect(configure({ DSH_TEAM_IMPLICIT_THINKING_MODELS: 'a,,b' }).stderr).toContain('DSH_TEAM_IMPLICIT_THINKING_MODELS')
+})
+
 it('packages the company identity, pigeon and plugins even when the invoking shell sets another product', () => {
   const result = configure({ DSH_TEAM_APP_ICON: file('unrelated.png'), DSH_TEAM_PRODUCT_NAME: 'Other', DSH_TEAM_APP_ID: 'other' })
   expect(result.status, result.stderr).toBe(0)

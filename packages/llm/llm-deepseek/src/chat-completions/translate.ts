@@ -12,7 +12,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { EMPTY_RESPONSE_CODE, LlmError } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, FinishReason, StreamChunk, TokenUsage, ToolCallId } from '@deepseek-ai/dsh-llm'
 import { DONE } from './sse.ts'
-import type { WireChunk, WireUsage } from './wire-types.ts'
+import type { WireChunk, WireDelta, WireUsage } from './wire-types.ts'
 
 /** One open block under assembly. */
 interface OpenBlock {
@@ -100,15 +100,64 @@ function closeBlock(block: OpenBlock): ContentBlock {
   }
 }
 
+const THINK_OPEN = '<think>'
+const THINK_CLOSE = '</think>'
+
+/** Only a leading wrapper denotes reasoning. Once the answer starts, code and examples are literal. */
+class ThinkingPrefix {
+  private phase: 'prefix' | 'reasoning' | 'answer' = 'prefix'
+  private pending = ''
+
+  get unfinished(): boolean {
+    return this.phase === 'reasoning'
+  }
+
+  read(content: string, implicit: boolean): WireDelta {
+    if (this.phase === 'answer') return { content }
+    let text = this.pending + content
+    this.pending = ''
+    if (this.phase === 'prefix') {
+      const prefix = text.trimStart()
+      if (prefix.startsWith(THINK_OPEN)) {
+        text = prefix.slice(THINK_OPEN.length)
+      } else if (THINK_OPEN.startsWith(prefix)) {
+        this.pending = text
+        return {}
+      } else if (!implicit) {
+        this.phase = 'answer'
+        return { content: text }
+      }
+      this.phase = 'reasoning'
+    }
+    const end = text.indexOf(THINK_CLOSE)
+    if (end >= 0) {
+      this.phase = 'answer'
+      return { reasoning_content: text.slice(0, end), content: text.slice(end + THINK_CLOSE.length) }
+    }
+    // Retain only a possible delimiter across SSE events.
+    const last = text.lastIndexOf('<')
+    if (last >= 0 && THINK_CLOSE.startsWith(text.slice(last))) {
+      this.pending = text.slice(last)
+      text = text.slice(0, last)
+    }
+    return { reasoning_content: text }
+  }
+
+  flush(): WireDelta {
+    return this.unfinished ? { reasoning_content: this.pending } : { content: this.pending }
+  }
+}
+
 /**
  * Consume SSE data payloads (ending with `[DONE]`) and yield StreamChunks.
  * Malformed JSON payloads abort the stream with `MALFORMED_RESPONSE`.
  * @param payloads - SSE data payloads from {@link parseSse}, `[DONE]`-terminated.
+ * @param implicitThinking - treat the initial content as reasoning until a closing tag unless a native reasoning field arrives first.
  * @returns deltas as they arrive; `block-end`s, `usage`, and `finish` are all deferred to the `[DONE]` sentinel.
  *   A `stop` (or absent) finish with no opened blocks is a degenerate provider completion and maps to an
  *   `EMPTY_RESPONSE` error finish instead of a successful empty message.
  */
-export async function* translate(payloads: AsyncIterable<string>): AsyncGenerator<StreamChunk> {
+export async function* translate(payloads: AsyncIterable<string>, implicitThinking = false): AsyncGenerator<StreamChunk> {
   let nextIndex = 0
   let textBlock: OpenBlock | undefined
   let reasoningBlock: OpenBlock | undefined
@@ -123,8 +172,35 @@ export async function* translate(payloads: AsyncIterable<string>): AsyncGenerato
     return block
   }
 
+  function* append(delta: WireDelta): Generator<StreamChunk> {
+    const reasoning = delta.reasoning_content
+    if (typeof reasoning === 'string' && reasoning.length > 0) {
+      if (!reasoningBlock) {
+        reasoningBlock = open('reasoning')
+        yield { type: 'block-start', index: reasoningBlock.index, blockType: 'reasoning' }
+      }
+      reasoningBlock.text += reasoning
+      yield { type: 'reasoning-delta', index: reasoningBlock.index, text: reasoning }
+    }
+
+    const content = delta.content
+    if (typeof content === 'string' && content.length > 0) {
+      if (!textBlock) {
+        textBlock = open('text')
+        yield { type: 'block-start', index: textBlock.index, blockType: 'text' }
+      }
+      textBlock.text += content
+      yield { type: 'text-delta', index: textBlock.index, text: content }
+    }
+  }
+
+  const prefix = new ThinkingPrefix()
   for await (const payload of payloads) {
     if (payload === DONE) {
+      yield* append(prefix.flush())
+      if (prefix.unfinished && (pendingFinish === undefined || pendingFinish.kind === 'stop')) {
+        pendingFinish = { kind: 'error', failure: { message: 'model stopped inside a thinking block', code: 'STREAM_CLOSED' } }
+      }
       for (const block of order) {
         yield { type: 'block-end', index: block.index, block: closeBlock(block) }
       }
@@ -152,26 +228,10 @@ export async function* translate(payloads: AsyncIterable<string>): AsyncGenerato
     for (const choice of chunk.choices ?? []) {
       const delta = choice.delta
 
-      // Reasoning first: thinking mode interleaves it before text. The
-      // empty-string first chunk must not open a block.
-      const reasoning = delta?.reasoning_content
-      if (typeof reasoning === 'string' && reasoning.length > 0) {
-        if (!reasoningBlock) {
-          reasoningBlock = open('reasoning')
-          yield { type: 'block-start', index: reasoningBlock.index, blockType: 'reasoning' }
-        }
-        reasoningBlock.text += reasoning
-        yield { type: 'reasoning-delta', index: reasoningBlock.index, text: reasoning }
-      }
-
-      const content = delta?.content
-      if (typeof content === 'string' && content.length > 0) {
-        if (!textBlock) {
-          textBlock = open('text')
-          yield { type: 'block-start', index: textBlock.index, blockType: 'text' }
-        }
-        textBlock.text += content
-        yield { type: 'text-delta', index: textBlock.index, text: content }
+      const native = delta?.reasoning_content || delta?.reasoning
+      if (typeof native === 'string' && native.length > 0) yield* append({ reasoning_content: native })
+      if (typeof delta?.content === 'string' && delta.content.length > 0) {
+        yield* append(prefix.read(delta.content, implicitThinking && reasoningBlock === undefined))
       }
 
       for (const call of delta?.tool_calls ?? []) {

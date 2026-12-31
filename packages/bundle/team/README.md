@@ -35,7 +35,11 @@ dsh --profile team
 
 The profile composes `dsh-base`, then `dsh-web-app`, then this layer, and opens `http://127.0.0.1:3090/team/open`. A locked browser sees the local account form; it is never sent to the Control Plane administration origin.
 
-The five shipped Team presets start automatic compaction at 650,000 estimated tokens in the default 1,000,000-token window. Output reservations and headroom can lower the threshold. The company route sends `enable_thinking: false`. Transient failures allow at most two retries, with local delays of 1.5 and 3 seconds and 20% jitter. A confirmed context overflow goes to compaction recovery.
+The five shipped Team presets start automatic compaction at 650,000 estimated tokens in the default 1,000,000-token window. Output reservations and headroom can lower the threshold. A confirmed context overflow goes to compaction recovery.
+
+Set `DSH_TEAM_IMPLICIT_THINKING_MODELS` to the comma-separated model refs that start inside a thinking block. The list defaults to empty.
+
+For transient model failures, Team retries up to eight times. Local delays start at 2 seconds and double up to 15 seconds, with 20% jitter and a hard cap of 15 seconds per delay. Even at minimum jitter the waits total 71.2 seconds. A provider’s `Retry-After` can change that schedule. Reconnecting retries the interrupted request in the same turn. Stop cancels the wait.
 
 In WeWork, members use the `@wework/webi-charts` connector from Plugins to query WebI. The Team profile leaves BI project selection and chart queries to separately installed plugins.
 

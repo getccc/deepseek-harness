@@ -28,3 +28,7 @@ it.each([
 ])('rejects %j', (options, message) => {
   expect(() => resolveAdapterOptions({ models: [{ id: 'custom' }], ...options })).toThrow(message)
 })
+
+it('rejects blank model references for implicit thinking', () => {
+  expect(() => Config({ builtInImplicitThinkingModels: [' '] })).toThrow()
+})

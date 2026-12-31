@@ -340,6 +340,7 @@ describe('ModelSelect reasoning effort', () => {
     { provider: 'deepseek-official', defaultEffort: 'high', rows: ['Low', 'High'] },
     { provider: 'deepseek-account', defaultEffort: 'high', rows: ['Low', 'High'] },
     { provider: 'deepseek-official', defaultEffort: 'off', rows: ['Off', 'Low', 'High'] },
+    { provider: 'built-in', defaultEffort: 'high', rows: ['Off', 'Low', 'High'] },
     { provider: 'gateway', defaultEffort: 'high', rows: ['Off', 'Low', 'High'] },
   ])('lists $rows for $provider with the model default $defaultEffort', ({ provider, defaultEffort, rows }) => {
     const directory = createSnapshotStore(state({

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
 import { createTestAgent } from '@deepseek-ai/dsh-agent-loop-testkit'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
@@ -208,6 +210,32 @@ describe('retry projection', () => {
 })
 
 describe('provider-routed retry policy', () => {
+  it('keeps the Team request alive across a minute offline even with the shortest jitter', async () => {
+    vi.useFakeTimers()
+    const patch = parseEntryYaml(readFileSync(new URL('../../../bundle/team/cordis.patch.yml', import.meta.url), 'utf8')) as
+      { id?: string; config?: { retryPolicy?: NormalRetryPolicyConfig } }[]
+    const policy = patch.find(row => row.id === 'llm-deepseek')?.config?.retryPolicy
+    const adapter = new ScriptedAdapter([
+      ...Array.from({ length: 8 }, () => new LlmError('offline', 'TRANSPORT')),
+      textResponse('recovered'),
+    ])
+    ;({ ctx: context } = await harness(adapter, { mock: policy }, undefined, { random: () => 0 }))
+    const agent = await createTestAgent(context, brandString<SessionId>('retry-team'), { provider: 'mock', model: 'mock' })
+    const first = waitForRetry(context, agent, 1)
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await first
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(agent.session.snapshotEvents().some(event => event.type === 'turn/end')).toBe(false)
+    expect(adapter.requests).toHaveLength(8)
+    const idle = waitForIdle(context, agent)
+    await vi.runAllTimersAsync()
+    await idle
+    expect(adapter.requests).toHaveLength(9)
+    expect(agent.session.snapshotEvents().filter(event => event.type === 'llm/retry').map(event => event.data.delayMs))
+      .toEqual([1600, 3200, 6400, 12000, 12000, 12000, 12000, 12000])
+    expect(agent.session.deriveMessages().at(-1)?.content).toEqual([{ type: 'text', text: 'recovered' }])
+  })
+
   it('records the scheduled delay before retrying the request', async () => {
     vi.useFakeTimers()
     const adapter = new ScriptedAdapter([

@@ -12,7 +12,7 @@ import { CredentialProvider, credentialRef } from '@deepseek-ai/dsh-credentials'
 import type {
   CredentialInfo, CredentialRecord, CredentialRecordEntry, CredentialRecordInfo, CredentialRef, ResolvedCredential,
 } from '@deepseek-ai/dsh-credentials'
-import { LlmHttpTransport } from '@deepseek-ai/dsh-llm-http-transport'
+import { LlmHttpTransport, TransportFailedError } from '@deepseek-ai/dsh-llm-http-transport'
 import type { TransportModel, TransportRequest, TransportResponse } from '@deepseek-ai/dsh-llm-http-transport'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
@@ -94,6 +94,7 @@ class ScriptedCredentials extends CredentialProvider {
 /** The catalog a scripted transport lists. */
 interface TransportScript {
   models: readonly TransportModel[] | undefined
+  response?: string
 }
 
 /** A mounted transport listing a scripted catalog and answering every request with one text generation. */
@@ -110,7 +111,7 @@ class ScriptedTransport extends LlmHttpTransport {
     return Promise.resolve({
       status: 200,
       headers: { 'content-type': 'text/event-stream' },
-      body: Readable.from([Buffer.from(SSE_TEXT)]),
+      body: Readable.from([Buffer.from(this.script.response ?? SSE_TEXT)]),
     })
   }
 
@@ -362,10 +363,70 @@ describe('the built-in route', () => {
     await ctx.plugin(ApiKey, {})
 
     await expect(finishOf(ctx, 'built-in', 'company-v4')).resolves.toEqual({ kind: 'stop' })
-    expect(transportOf(ctx).requests[0]?.body).not.toHaveProperty('enable_thinking')
+    expect(transportOf(ctx).requests[0]?.body).toMatchObject({ enable_thinking: true, reasoning_effort: 'high' })
     expect(transportOf(ctx).requests).toEqual([
       expect.objectContaining({ operation: 'chat.completions', modelRef: 'company-v4' }),
     ])
+  })
+
+  it('applies the selected company effort and omits effort when switched off', async () => {
+    vi.stubEnv('DEEPSEEK_API_KEY', '')
+    const ctx = await runtime()
+    await ctx.plugin(ScriptedTransport, { models: [COMPANY_MODEL] })
+    await ctx.plugin(ApiKey, { disableBuiltInThinking: false })
+    const { reasoning } = await ctx.llm.resolveModelInfo('built-in', COMPANY_MODEL.id)
+    expect(reasoning?.efforts.map(level => level.id)).toEqual(['off', 'low', 'high', 'max'])
+    expect(reasoning?.defaultEffort).toBe('high')
+    for (const effort of ['low', 'high', 'max', 'off']) {
+      await expect(finishOf(ctx, 'built-in', COMPANY_MODEL.id, ReasoningEffortId(effort))).resolves.toEqual({ kind: 'stop' })
+      const body = transportOf(ctx).requests.at(-1)?.body
+      if (effort === 'off') {
+        expect(body).toMatchObject({ enable_thinking: false, thinking: { type: 'disabled' } })
+        expect(body).not.toHaveProperty('reasoning_effort')
+      } else {
+        expect(body).toMatchObject({ enable_thinking: true, thinking: { type: 'enabled' }, reasoning_effort: effort })
+      }
+    }
+  })
+
+  it('streams reasoning before a bare closing tag only on enabled, configured company models', async () => {
+    vi.stubEnv('DEEPSEEK_API_KEY', '')
+    const ctx = await runtime()
+    const other = { ...COMPANY_MODEL, id: 'other' }
+    const response = ['work', '</th', 'ink>answer'].map(content =>
+      'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n').join('') + 'data: [DONE]\n\n'
+    await ctx.plugin(ScriptedTransport, { models: [COMPANY_MODEL, other], response })
+    await ctx.plugin(ApiKey, { builtInImplicitThinkingModels: [COMPANY_MODEL.id] })
+    async function blocks(model: string, effort: string) {
+      const stream = ctx.llm.stream({ provider: 'built-in', model, messages: [], reasoningEffort: ReasoningEffortId(effort) })
+      const result = []
+      for await (const chunk of stream) {
+        if (chunk.type === 'block-end') result.push(chunk.block)
+      }
+      return result
+    }
+    for (const effort of ['low', 'high', 'max']) {
+      await expect(blocks(COMPANY_MODEL.id, effort)).resolves.toEqual([
+        { type: 'reasoning', text: 'work' }, { type: 'text', text: 'answer' },
+      ])
+    }
+    const literal = [{ type: 'text', text: 'work</think>answer' }]
+    await expect(blocks(COMPANY_MODEL.id, 'off')).resolves.toEqual(literal)
+    await expect(blocks(other.id, 'high')).resolves.toEqual(literal)
+  })
+
+  it('turns a failed catalog read into a TRANSPORT finish and rechecks it on the next request', async () => {
+    vi.stubEnv('DEEPSEEK_API_KEY', '')
+    const ctx = await runtime()
+    await ctx.plugin(ScriptedTransport, { models: [COMPANY_MODEL] })
+    await ctx.plugin(ApiKey, {})
+    const transport = transportOf(ctx)
+    const listing = vi.spyOn(transport, 'listModels').mockRejectedValueOnce(new TransportFailedError('unreachable'))
+    await expect(finishOf(ctx, 'built-in', COMPANY_MODEL.id)).resolves.toMatchObject({ kind: 'error', failure: { code: 'TRANSPORT' } })
+    expect(transport.requests).toHaveLength(0)
+    await expect(finishOf(ctx, 'built-in', COMPANY_MODEL.id)).resolves.toEqual({ kind: 'stop' })
+    expect(listing).toHaveBeenCalledTimes(2)
+    expect(transport.requests).toHaveLength(1)
   })
 
   it('turns off company thinking for new requests and saved High selections', async () => {

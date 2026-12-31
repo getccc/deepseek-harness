@@ -54,7 +54,7 @@ kind: "package-reference"
 
 挂载了 `ctx.llmHttpTransport` 时，插件还用经 Transport 承载的 [Chat Completions 适配器](../llm-deepseek/README.zh.md#use-this-package)注册 `built-in` 路由：它列出 Transport 的目录，不解析任何本地密钥；Transport 卸载时该路由随之释放。Team Transport 提供按角色过滤的公司目录，并经 Control Plane 网关承载调用。
 
-设置 `disableBuiltInThinking: true` 可关闭 `built-in` 路由的思考模式，恢复已有推理强度设置的会话时也生效。官方路由沿用自己的思考设置。
+设置 `disableBuiltInThinking: true` 可关闭 `built-in` 路由的思考模式，恢复已有推理强度设置的会话时也生效。官方路由沿用自己的思考设置。`builtInImplicitThinkingModels`（默认 `[]`）列出省略起始标签 `<think>` 的企业模型引用。开启推理后，适配器将 `</think>` 之前的内容写入推理块。若先收到原生推理字段，则沿用原生字段。
 
 <a id="understand-the-implementation"></a>
 ## 理解实现

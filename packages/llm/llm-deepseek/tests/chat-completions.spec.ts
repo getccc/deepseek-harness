@@ -26,7 +26,7 @@ import { BUILT_IN_PROVIDER, ChatCompletionsAdapter, httpErrorCode } from '../src
 import type { ChatCompletionsAdapterOptions } from '../src/chat-completions/adapter.ts'
 import { resolveAdapterOptions } from '../src/config.ts'
 import type { Options } from '../src/config.ts'
-import { chunks, prepareExtensions, requestImageStore, user } from './helpers.ts'
+import { assemble, chunks, prepareExtensions, requestImageStore, user } from './helpers.ts'
 
 declare module '@deepseek-ai/dsh-deepseek-llm-api-extensions' {
   interface DeepSeekLlmApiExtensionMap {
@@ -109,7 +109,7 @@ class ScriptedTransport extends LlmHttpTransport {
 }
 
 /** Host services a test supplies in place of the plugin's. */
-interface HostServices extends Pick<ChatCompletionsAdapterOptions, 'resolveImageAccess' | 'onExtensionsOmitted'> {
+interface HostServices extends Pick<ChatCompletionsAdapterOptions, 'resolveImageAccess' | 'onExtensionsOmitted' | 'onExtensionsUnaccepted'> {
   attachments?: AttachmentStore
   prepare?: ChatCompletionsAdapterOptions['prepareExtensions']
 }
@@ -188,6 +188,21 @@ describe('ChatCompletionsAdapter on the built-in route', () => {
     expect(output.at(-1)).toEqual({ type: 'finish', reason: { kind: 'stop' } })
   })
 
+  it('replays tagged reasoning in reasoning_content without adding it to the next prompt text', async () => {
+    const frames = ['<th', 'ink>', 'analysis', '</thi', 'nk>answer'].map(content =>
+      'data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n')
+    const transport = new ScriptedTransport([COMPANY_TEXT], () => Promise.resolve(sseResponse(frames.join('') + 'data: [DONE]\n\n')))
+    const adapter = adapterOver(transport)
+    const { message } = await assemble(adapter.stream(request()))
+    expect(message.content).toEqual([{ type: 'reasoning', text: 'analysis' }, { type: 'text', text: 'answer' }])
+    await chunks(adapter.stream(request({ messages: [user(), message, user('next')] })))
+    expect(transport.requests[1]?.body['messages']).toEqual([
+      { role: 'user', content: 'hello' },
+      { role: 'assistant', content: 'answer', reasoning_content: 'analysis' },
+      { role: 'user', content: 'next' },
+    ])
+  })
+
   it('leaves the output cap and correlation off a request that names neither', async () => {
     const transport = new ScriptedTransport([COMPANY_TEXT])
     await chunks(adapterOver(transport).stream(request()))
@@ -212,7 +227,7 @@ describe('ChatCompletionsAdapter on the built-in route', () => {
       sessionId: 'session-1',
       signal: expect.any(AbortSignal) as AbortSignal,
     }))
-    expect(transport.requests[0]?.body).toMatchObject({ thinking: { type: 'disabled' } })
+    expect(transport.requests[0]?.body).toMatchObject({ thinking: { type: 'disabled' }, enable_thinking: false })
   })
 
   it('merges request extension fields and accepts them only after a 2xx answer', async () => {
@@ -232,6 +247,17 @@ describe('ChatCompletionsAdapter on the built-in route', () => {
 
     await chunks(adapterOver(new ScriptedTransport([COMPANY_TEXT]), {}, { prepare }).stream(request()))
     expect(accept).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a successful reply out of retry recovery when extension acknowledgement fails', async () => {
+    const error = new Error('acknowledgement unavailable')
+    const onExtensionsUnaccepted = vi.fn()
+    const adapter = adapterOver(new ScriptedTransport([COMPANY_TEXT]), {}, {
+      prepare: () => Promise.resolve({ fields: { dsh_chat_completions_test: { version: 1 } }, accept: () => Promise.reject(error) }),
+      onExtensionsUnaccepted,
+    })
+    expect((await chunks(adapter.stream(request()))).at(-1)).toEqual({ type: 'finish', reason: { kind: 'stop' } })
+    expect(onExtensionsUnaccepted).toHaveBeenCalledExactlyOnceWith({ provider: BUILT_IN_PROVIDER, model: COMPANY_TEXT.id, error })
   })
 
   it('sends the base request and reports extension fields that fail to serialize', async () => {
@@ -536,17 +562,21 @@ describe('ChatCompletionsAdapter on the built-in route', () => {
     })
   })
 
-  it('reports a model catalog that never answered as TRANSPORT before any request is built', async () => {
+  it('delivers an unreachable catalog as a retryable stream failure and lists again on recovery', async () => {
     const carrier = new TransportFailedError('unreachable', 'fetch failed')
     const transport = new ScriptedTransport([COMPANY_TEXT])
-    vi.spyOn(transport, 'listModels').mockRejectedValue(carrier)
-
-    await expect(adapterOver(transport).prepareCall(BUILT_IN_PROVIDER, 'company-v4')).rejects.toMatchObject({
+    vi.spyOn(transport, 'listModels').mockRejectedValueOnce(carrier)
+    const adapter = adapterOver(transport)
+    const failed = await adapter.prepareCall(BUILT_IN_PROVIDER, COMPANY_TEXT.id)
+    expect(() => failed.stream(request())).toThrow(expect.objectContaining({
       code: 'TRANSPORT',
       message: 'The model catalog could not be reached through the built-in model transport',
       cause: carrier,
-    })
+    }))
     expect(transport.requests).toHaveLength(0)
+    const recovered = await adapter.prepareCall(BUILT_IN_PROVIDER, COMPANY_TEXT.id)
+    await chunks(recovered.stream(request()))
+    expect(transport.requests).toHaveLength(1)
   })
 
   it('leaves a catalog refusal as the transport reported it', async () => {

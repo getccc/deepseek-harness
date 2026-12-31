@@ -53,6 +53,8 @@ export interface ChatCompletionsAdapterOptions extends Pick<DeepSeekAdapterOptio
   transport: () => LlmHttpTransport | undefined
   /** Force the top-level enable_thinking switch off on this transport. */
   disableThinking?: boolean
+  /** Models starting inside a thinking block when enabled. Omit for explicit wrappers only. */
+  implicitThinkingModels?: ReadonlySet<string>
 }
 
 function collectImageRefs(
@@ -182,7 +184,19 @@ export class ChatCompletionsAdapter extends LlmAdapter {
   }
 
   override async prepareCall(provider: string, model: string, _signal?: AbortSignal): Promise<PreparedAdapterCall> {
-    const connection = await this.routeConnection(provider, this.config.options())
+    const options = this.config.options()
+    let connection: DeepSeekConnectionOptions
+    try {
+      connection = await this.routeConnection(provider, options)
+    } catch (error) {
+      if (!(error instanceof LlmError && error.cause instanceof TransportFailedError && error.cause.reason === 'unreachable')) throw error
+      // Only stream failures reach request recovery. A failed listing never authorizes a send.
+      const models = this.remoteCatalogs.get(provider) ?? []
+      return {
+        model: modelInfo(this.withCatalog(options, models), provider, model),
+        stream: () => { throw error },
+      }
+    }
     return {
       model: modelInfo(connection, provider, model),
       stream: options => this.streamWithConnection(options, connection),
@@ -222,6 +236,10 @@ export class ChatCompletionsAdapter extends LlmAdapter {
     }
     const models = remote === undefined ? connection.models : remote.map(catalogModelOf)
     this.remoteCatalogs.set(provider, models)
+    return this.withCatalog(connection, models)
+  }
+
+  private withCatalog(connection: DeepSeekConnectionOptions, models: readonly DeepSeekCatalogModel[]): DeepSeekConnectionOptions {
     if (this.config.disableThinking) {
       return { ...connection, models, defaults: { ...connection.defaults, reasoningEffort: 'off' } }
     }
@@ -340,6 +358,8 @@ export class ChatCompletionsAdapter extends LlmAdapter {
       delete body.thinking
       delete body.reasoning_effort
       body.enable_thinking = false
+    } else if (body.thinking !== undefined) {
+      body.enable_thinking = body.thinking.type === 'enabled'
     }
     const extensions = await prepareRequestExtensions(body as Readonly<Record<string, DeepSeekLlmApiJson>>, {
       hostname: transport.destinationHostname,
@@ -405,6 +425,7 @@ export class ChatCompletionsAdapter extends LlmAdapter {
       throw new LlmError('DeepSeek API returned no response body', 'EMPTY_RESPONSE')
     }
 
-    yield* translate(parseSse(response.body, onActivity))
+    const implicit = body.enable_thinking === true && this.config.implicitThinkingModels?.has(options.model) === true
+    yield* translate(parseSse(response.body, onActivity), implicit)
   }
 }
