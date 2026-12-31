@@ -54,7 +54,7 @@ it('packages the company identity, pigeon and plugins even when the invoking she
   const config: unknown = JSON.parse(result.stdout)
   expect(config).toMatchObject({
     productName: 'WeWork', appId: 'com.welinkin.work', win: { icon: join(root, 'branding/wework.png') },
-    extraMetadata: { version: '1.2.10', teamControlPlaneUrl: 'https://wework.amecnsh.com:3095' },
+    extraMetadata: { version: '1.2.10', teamControlPlaneUrl: 'https://weworkops.amecnsh.com' },
   })
   expect(config).toHaveProperty('extraMetadata.teamPluginTreeFingerprint')
   expect(config).toHaveProperty('extraResources', expect.arrayContaining([
@@ -67,8 +67,8 @@ it('uses the WeWork gateway for login and updates even with stale Team deploymen
   const result = configure({ DSH_TEAM_CONTROL_PLANE_URL: 'https://team.example', DSH_TEAM_UPDATE_ORIGIN: 'https://old.example/files/' })
   expect(result.status, result.stderr).toBe(0)
   expect(JSON.parse(result.stdout)).toMatchObject({
-    extraMetadata: { teamControlPlaneUrl: 'https://wework.amecnsh.com:3095' },
-    publish: [{ url: 'https://wework.amecnsh.com:3095/updates/' }],
+    extraMetadata: { teamControlPlaneUrl: 'https://weworkops.amecnsh.com' },
+    publish: [{ url: 'https://weworkops.amecnsh.com/updates/' }],
   })
 })
 

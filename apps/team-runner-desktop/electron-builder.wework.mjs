@@ -9,7 +9,7 @@ import { SHIPPED_PLUGIN_BUNDLES } from './src/profile.ts'
 import { resolveAppVersion, resolvePluginTree, resolveUpdateOrigin } from './scripts/packaging-inputs.mjs'
 
 /** Enterprise gateway shared by the WeWork installers and their verification. */
-export const WEWORK_GATEWAY = 'https://wework.amecnsh.com:3095'
+export const WEWORK_GATEWAY = 'https://weworkops.amecnsh.com'
 
 function requireFile(path, label) {
   if (!path || !statSync(path, { throwIfNoEntry: false })?.isFile()) {

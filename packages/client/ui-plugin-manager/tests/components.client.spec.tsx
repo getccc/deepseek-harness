@@ -3158,7 +3158,7 @@ describe('PluginManagerPage', () => {
     const mirrorLabels = screen.getAllByRole('radio').map(radio => radio.parentElement?.textContent)
     expect(mirrorLabels).toEqual([MIRROR_OPTION, en.registryCustom])
     expect(new Set(mirrorLabels).size).toBe(mirrorLabels.length)
-    for (const resolved of ['https://10.1.120.90:3095/npm/', 'https://wework.amecnsh.com:3095/npm/']) {
+    for (const resolved of ['https://weworkops.amecnsh.com/npm/', 'https://10.1.120.90:3095/npm/', 'https://wework.amecnsh.com:3095/npm/']) {
       set({ install: { ...open, registryOpen: true, registries: { ...REGISTRIES, resolved } } })
       expect(screen.getByRole('button', { name: `${en.registryToggle} ${en.registryWeWork}` })).toBeTruthy()
       expect(screen.getByRole('radio', { name: en.registryWeWork })).toBeTruthy()

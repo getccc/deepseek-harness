@@ -10,7 +10,7 @@
  * node scripts/publish-release.mjs \
  *   --directory release/signed-20260920-wework \
  *   --version 1.0.0 --minimum-from 1.0.0 \
- *   --base-url https://10.1.120.90:3095/updates/ \
+ *   --base-url https://weworkops.amecnsh.com/updates/ \
  *   --key ~/.dsh/wework-release.key
  * ```
  */
